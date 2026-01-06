@@ -112,7 +112,17 @@
             <div class="row mb-3">
                 <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.LinkEntraObjectId)</label>
                 <div class="col-sm-9">
-                    @Html.TextBoxFor(m => m.LinkEntraObjectId, new { @class = "form-control", placeholder = "00000000-0000-0000-0000-000000000000" })
+                    <select class="form-select" name="LinkEntraObjectId">
+                        <option value="">Selecteer een Entra gebruiker</option>
+                        @foreach (var entraUser in Model.EntraUsers)
+                        {
+                            var label = string.IsNullOrWhiteSpace(entraUser.DisplayName)
+                            ? entraUser.UserPrincipalName
+                            : $"{entraUser.DisplayName} ({entraUser.UserPrincipalName ?? entraUser.Email})";
+                            <option value="@entraUser.Id">@label</option>
+                        }
+                    </select>
+                    @Html.ValidationMessageFor(m => m.LinkEntraObjectId, "", new { @class = "text-danger" })
                 </div>
             </div>
             <div class="text-end">

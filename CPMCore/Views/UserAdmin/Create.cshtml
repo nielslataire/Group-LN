@@ -1,0 +1,109 @@
+﻿@model CPMCore.Models.CreateUserViewModel
+@{
+    ViewData["Title"] = "Gebruiker toevoegen";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<section class="card">
+    <header class="card-header">
+        <h2 class="card-title">@ViewData["Title"]</h2>
+        <p class="card-subtitle">Voeg een nieuwe CPMCore-gebruiker toe.</p>
+    </header>
+    <div class="card-body">
+        @using (Html.BeginForm("Create", "UserAdmin", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row mb-3">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.UserName)</label>
+                <div class="col-sm-9">
+                    @Html.TextBoxFor(m => m.UserName, new { @class = "form-control" })
+                    @Html.ValidationMessageFor(m => m.UserName, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="row mb-3">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.Email)</label>
+                <div class="col-sm-9">
+                    @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email" })
+                    @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="row mb-3">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.Name)</label>
+                <div class="col-sm-9">
+                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control" })
+                </div>
+            </div>
+            <div class="row mb-3">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.Forename)</label>
+                <div class="col-sm-9">
+                    @Html.TextBoxFor(m => m.Forename, new { @class = "form-control" })
+                </div>
+            </div>
+            <div class="row mb-3">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.JobFunction)</label>
+                <div class="col-sm-9">
+                    @Html.TextBoxFor(m => m.JobFunction, new { @class = "form-control" })
+                </div>
+            </div>
+            <div class="row mb-4">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.Cellphone)</label>
+                <div class="col-sm-9">
+                    @Html.TextBoxFor(m => m.Cellphone, new { @class = "form-control" })
+                </div>
+            </div>
+            <div class="row mb-4">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.IsActive)</label>
+                <div class="col-sm-9">
+                    <div class="form-check">
+                        @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input" })
+                        <label class="form-check-label">Toegang toestaan</label>
+                    </div>
+                </div>
+            </div>
+            <div class="row mb-4">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.SelectedPermissions)</label>
+                <div class="col-sm-9">
+                    <div class="row">
+                        @for (var i = 0; i < Model.AvailablePermissions.Count; i++)
+                        {
+                            var permission = Model.AvailablePermissions[i];
+                            <div class="col-sm-6 mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="SelectedPermissions" value="@permission" @(Model.SelectedPermissions.Contains(permission) ? "checked" : string.Empty) />
+                                    <label class="form-check-label">@permission</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="row mb-4">
+                <label class="col-sm-3 col-form-label text-sm-end">@Html.DisplayNameFor(m => m.SelectedEntraObjectId)</label>
+                <div class="col-sm-9">
+                    <select class="form-select" name="SelectedEntraObjectId">
+                        <option value="">Geen Entra koppeling</option>
+                        @foreach (var entraUser in Model.EntraUsers)
+                        {
+                            var label = string.IsNullOrWhiteSpace(entraUser.DisplayName)
+                            ? entraUser.UserPrincipalName
+                            : $"{entraUser.DisplayName} ({entraUser.UserPrincipalName ?? entraUser.Email})";
+                            if (entraUser.Id == Model.SelectedEntraObjectId)
+                            {
+                                <option value="@entraUser.Id" selected>@label</option>
+                            }
+                            else
+                            {
+                                <option value="@entraUser.Id">@label</option>
+                            }
+                        }
+                    </select>
+                    @Html.ValidationMessageFor(m => m.SelectedEntraObjectId, "", new { @class = "text-danger" })
+                </div>
+            </div>
+            <div class="text-end">
+                <a class="btn btn-outline-secondary" href="@Url.Action("Index")">Annuleren</a>
+                <button type="submit" class="btn btn-primary">Opslaan</button>
+            </div>
+        }
+    </div>
+</section>
