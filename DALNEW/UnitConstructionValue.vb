@@ -18,7 +18,10 @@ Partial Public Class UnitConstructionValue
     Public Property PaymentGroupId As Nullable(Of Integer)
     Public Property UnitId As Integer
 
+    Public Property FinishingOptionId As Nullable(Of Integer)
+
     Public Overridable Property InvoicingPaymentGroup As InvoicingPaymentGroup
     Public Overridable Property Units As Units
+    Public Overridable Property UnitFinishingOption As UnitFinishingOption
 
 End Class
