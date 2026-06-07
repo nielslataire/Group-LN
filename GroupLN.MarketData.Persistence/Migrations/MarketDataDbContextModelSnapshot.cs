@@ -218,6 +218,18 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DeveloperName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DeveloperPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DeveloperWebsite")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<int?>("EPCLabel")
                         .HasColumnType("int");
 
@@ -225,8 +237,22 @@ namespace GroupLN.MarketData.Persistence.Migrations
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
 
+                    b.Property<string>("EnergyFeatures")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<DateTime>("FirstSeenAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("Floor")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GarageCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("GardenArea")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("HouseNumber")
                         .HasMaxLength(20)
@@ -234,6 +260,11 @@ namespace GroupLN.MarketData.Persistence.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("IsProjectGroup")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<decimal?>("LandArea")
                         .HasPrecision(10, 2)
@@ -254,12 +285,23 @@ namespace GroupLN.MarketData.Persistence.Migrations
                         .HasPrecision(9, 6)
                         .HasColumnType("decimal(9,6)");
 
+                    b.Property<decimal?>("MaxPrice")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("decimal(14,2)");
+
                     b.Property<bool>("NewBuild")
                         .HasColumnType("bit");
+
+                    b.Property<long?>("ParentMarketAssetId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("PostalCode")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ProjectExternalId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("PropertySubType")
                         .HasColumnType("int");
@@ -267,12 +309,29 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.Property<int>("PropertyType")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SaleStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ShowerCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("Street")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<decimal?>("TerraceArea")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int?>("ToiletCount")
+                        .HasColumnType("int");
+
                     b.Property<int>("TransactionType")
                         .HasColumnType("int");
+
+                    b.Property<string>("UnitExternalId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -291,7 +350,13 @@ namespace GroupLN.MarketData.Persistence.Migrations
 
                     b.HasIndex("LastSeenAt");
 
+                    b.HasIndex("ParentMarketAssetId")
+                        .HasDatabaseName("IX_MarketAsset_ParentMarketAssetId");
+
                     b.HasIndex("PostalCode");
+
+                    b.HasIndex("ProjectExternalId")
+                        .HasDatabaseName("IX_MarketAsset_ProjectExternalId");
 
                     b.HasIndex("PropertyType");
 
@@ -505,8 +570,19 @@ namespace GroupLN.MarketData.Persistence.Migrations
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
 
+                    b.Property<string>("EnergyFeatures")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("Floor")
+                        .HasColumnType("int");
+
                     b.Property<int?>("GarageCount")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("GardenArea")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<bool>("IsNewBuild")
                         .HasColumnType("bit");
@@ -522,11 +598,28 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.Property<long>("MarketListingId")
                         .HasColumnType("bigint");
 
+                    b.Property<decimal?>("MaxPrice")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("decimal(14,2)");
+
                     b.Property<string>("RawJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("SaleStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ShowerCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("SnapshotDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("TerraceArea")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int?>("ToiletCount")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -546,6 +639,16 @@ namespace GroupLN.MarketData.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.MarketAsset", b =>
+                {
+                    b.HasOne("GroupLN.MarketData.Core.Entities.MarketAsset", "ParentAsset")
+                        .WithMany("ChildUnits")
+                        .HasForeignKey("ParentMarketAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentAsset");
                 });
 
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.MarketAssetMatchCandidate", b =>
@@ -609,6 +712,8 @@ namespace GroupLN.MarketData.Persistence.Migrations
 
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.MarketAsset", b =>
                 {
+                    b.Navigation("ChildUnits");
+
                     b.Navigation("Listings");
 
                     b.Navigation("MatchCandidates");
