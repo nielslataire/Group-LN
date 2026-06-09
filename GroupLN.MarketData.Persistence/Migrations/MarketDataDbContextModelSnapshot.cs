@@ -473,6 +473,12 @@ namespace GroupLN.MarketData.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("CandidateMarketAssetId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ComparedFieldsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -490,13 +496,21 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.Property<bool>("IsRejected")
                         .HasColumnType("bit");
 
+                    b.Property<string>("MatchLevel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("MatchReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<decimal>("MatchScore")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)");
+
+                    b.Property<string>("MatchType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("datetime2");
@@ -511,13 +525,26 @@ namespace GroupLN.MarketData.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CandidateMarketAssetId")
+                        .HasDatabaseName("IX_MarketAssetMatchCandidate_CandidateAssetId");
+
                     b.HasIndex("ExistingMarketAssetId");
 
                     b.HasIndex("IsConfirmed");
 
                     b.HasIndex("IsRejected");
 
+                    b.HasIndex("MatchLevel")
+                        .HasDatabaseName("IX_MarketAssetMatchCandidate_MatchLevel");
+
                     b.HasIndex("MatchScore");
+
+                    b.HasIndex("MatchType")
+                        .HasDatabaseName("IX_MarketAssetMatchCandidate_MatchType");
+
+                    b.HasIndex("ExistingMarketAssetId", "CandidateMarketAssetId")
+                        .HasDatabaseName("IX_MarketAssetMatchCandidate_Pair")
+                        .HasFilter("[CandidateMarketAssetId] IS NOT NULL");
 
                     b.HasIndex("SourceId", "ExternalId")
                         .HasDatabaseName("IX_MarketAssetMatchCandidate_Source_ExternalId");
