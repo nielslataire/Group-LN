@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using NetTopologySuite.Geometries;
 
 #nullable disable
 
@@ -182,6 +183,102 @@ namespace GroupLN.MarketData.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.GeoMunicipalSection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Geometry>("Boundary")
+                        .IsRequired()
+                        .HasColumnType("geometry");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NameDutch")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NameFrench")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NameGerman")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NisCodeMunicipality")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PseudoNis")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ZipCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NisCodeMunicipality")
+                        .HasDatabaseName("IX_GeoMunicipalSection_NisCodeMunicipality");
+
+                    b.HasIndex("PseudoNis")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_GeoMunicipalSection_PseudoNis");
+
+                    b.HasIndex("ZipCode")
+                        .HasDatabaseName("IX_GeoMunicipalSection_ZipCode");
+
+                    b.ToTable("GeoMunicipalSection", (string)null);
+                });
+
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.GeoMunicipality", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Geometry>("Boundary")
+                        .IsRequired()
+                        .HasColumnType("geometry");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NameDutch")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NameFrench")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NameGerman")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NisCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NisCode")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_GeoMunicipality_NisCode");
+
+                    b.ToTable("GeoMunicipality", (string)null);
+                });
+
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.MarketAreaStatistics", b =>
                 {
                     b.Property<long>("Id")
@@ -348,6 +445,12 @@ namespace GroupLN.MarketData.Persistence.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<int?>("GeoMunicipalSectionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GeoMunicipalityId")
+                        .HasColumnType("int");
+
                     b.Property<string>("HouseNumber")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -374,6 +477,16 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.Property<decimal?>("LivingArea")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
+
+                    b.Property<int?>("LocationResolutionConfidence")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LocationResolutionSource")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("LocationResolvedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<decimal?>("Longitude")
                         .HasPrecision(9, 6)
@@ -442,6 +555,12 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.HasIndex("City");
 
                     b.HasIndex("FirstSeenAt");
+
+                    b.HasIndex("GeoMunicipalSectionId")
+                        .HasDatabaseName("IX_MarketAsset_GeoMunicipalSectionId");
+
+                    b.HasIndex("GeoMunicipalityId")
+                        .HasDatabaseName("IX_MarketAsset_GeoMunicipalityId");
 
                     b.HasIndex("IsActive");
 
@@ -905,10 +1024,24 @@ namespace GroupLN.MarketData.Persistence.Migrations
 
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.MarketAsset", b =>
                 {
+                    b.HasOne("GroupLN.MarketData.Core.Entities.GeoMunicipalSection", "GeoMunicipalSection")
+                        .WithMany("MarketAssets")
+                        .HasForeignKey("GeoMunicipalSectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("GroupLN.MarketData.Core.Entities.GeoMunicipality", "GeoMunicipality")
+                        .WithMany("MarketAssets")
+                        .HasForeignKey("GeoMunicipalityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("GroupLN.MarketData.Core.Entities.MarketAsset", "ParentAsset")
                         .WithMany("ChildUnits")
                         .HasForeignKey("ParentMarketAssetId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("GeoMunicipalSection");
+
+                    b.Navigation("GeoMunicipality");
 
                     b.Navigation("ParentAsset");
                 });
@@ -992,6 +1125,16 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.Navigation("Listings");
 
                     b.Navigation("Runs");
+                });
+
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.GeoMunicipalSection", b =>
+                {
+                    b.Navigation("MarketAssets");
+                });
+
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.GeoMunicipality", b =>
+                {
+                    b.Navigation("MarketAssets");
                 });
 
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.MarketAsset", b =>
