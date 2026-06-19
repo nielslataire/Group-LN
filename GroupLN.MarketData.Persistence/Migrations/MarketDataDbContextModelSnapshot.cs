@@ -1092,6 +1092,96 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.ToTable("MarketListingSnapshot", (string)null);
                 });
 
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.ProjectAiExtractionCache", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ExtractedCity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ExtractedDeveloper")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ExtractedHouseNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ExtractedJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ExtractedNumberOfUnits")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExtractedPostalCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ExtractedProjectName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ExtractedStreet")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("InputHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsMarketingTitle")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ProjectNameConfidence")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RawTitle")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SourceName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InputHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProjectAiExtractionCache_InputHash");
+
+                    b.HasIndex("SourceName", "ExternalId")
+                        .HasDatabaseName("IX_ProjectAiExtractionCache_Source_ExternalId");
+
+                    b.ToTable("ProjectAiExtractionCache", (string)null);
+                });
+
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.ProjectGroupKpi", b =>
                 {
                     b.Property<long>("Id")
@@ -1221,6 +1311,92 @@ namespace GroupLN.MarketData.Persistence.Migrations
                     b.HasIndex("SnapshotDate");
 
                     b.ToTable("ProjectGroupSnapshot", (string)null);
+                });
+
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.ProjectPhotoHash", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DownloadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HashAlgorithm")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ImageOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<long>("MarketAssetId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("NormalizedImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<long?>("PerceptualHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PerceptualHashVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ProjectExternalId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SourceName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentHash")
+                        .HasDatabaseName("IX_ProjectPhotoHash_ContentHash");
+
+                    b.HasIndex("MarketAssetId")
+                        .HasDatabaseName("IX_ProjectPhotoHash_MarketAssetId");
+
+                    b.HasIndex("NormalizedImageUrl")
+                        .HasDatabaseName("IX_ProjectPhotoHash_NormalizedImageUrl");
+
+                    b.HasIndex("PerceptualHash")
+                        .HasDatabaseName("IX_ProjectPhotoHash_PerceptualHash");
+
+                    b.HasIndex("SourceName", "ProjectExternalId")
+                        .HasDatabaseName("IX_ProjectPhotoHash_Source_ExternalId");
+
+                    b.ToTable("ProjectPhotoHash", (string)null);
                 });
 
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.CanonicalProject", b =>
@@ -1366,6 +1542,17 @@ namespace GroupLN.MarketData.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Asset");
+                });
+
+            modelBuilder.Entity("GroupLN.MarketData.Core.Entities.ProjectPhotoHash", b =>
+                {
+                    b.HasOne("GroupLN.MarketData.Core.Entities.MarketAsset", "MarketAsset")
+                        .WithMany()
+                        .HasForeignKey("MarketAssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MarketAsset");
                 });
 
             modelBuilder.Entity("GroupLN.MarketData.Core.Entities.CanonicalProject", b =>
