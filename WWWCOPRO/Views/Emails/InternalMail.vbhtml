@@ -1,7 +1,4 @@
-﻿To: niels.lataire@groupln.be
-From: @ViewBag.To
-Subject: Website Group LN : @ViewBag.Title
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
