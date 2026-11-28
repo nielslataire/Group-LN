@@ -549,9 +549,9 @@
                         <div class="gl-v2-pl-imp-drop" id="gl-v2-pl-imp-drop">
                             <i class="ph ph-upload-simple" aria-hidden="true"></i>
                             <b>Sleep je bestand hierheen</b>
-                            <span>MS Project-XML (.xml) · max. 10 MB</span>
+                            <span>MS Project-XML (.xml), Excel (.xlsx) of CSV (.csv) · max. 10 MB</span>
                             <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-imp-kies">Bestand kiezen</button>
-                            <input type="file" id="gl-v2-pl-imp-file" accept=".xml,text/xml,application/xml" hidden />
+                            <input type="file" id="gl-v2-pl-imp-file" accept=".xml,.xlsx,.csv,.txt,text/xml,application/xml,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
                         </div>
                         <div class="gl-v2-notice gl-v2-notice-compact is-info"><span class="gl-v2-notice-icon"><i class="ph ph-info" aria-hidden="true"></i></span><span class="gl-v2-notice-text"><b>Een .mpp-bestand?</b> Dat kan niet rechtstreeks. Open het in MS Project, kies <b>Bestand › Opslaan als</b> en dan <b>XML-indeling (*.xml)</b>, en kies dat bestand hier. Taken, duur, voorgangers en fases gaan mee.</span></div>
                     </div>
@@ -643,6 +643,7 @@
         "koppelUrl": "@Url.Action("Koppeling", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "schijfKoppelUrl": "@Url.Action("SchijfKoppeling", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjablonenUrl": "@Url.Action("ProjectSjablonen", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "exportUrl": "@Url.Action("Export", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectKeuzeUrl": "@Url.Action("ProjectKeuze", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjabloonVoorbeeldUrl": "@Url.Action("ProjectSjabloonVoorbeeld", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjabloonToepassenUrl": "@Url.Action("ProjectSjabloonToepassen", "ProjectPlanning", new { projectId = Model.ProjectId })",

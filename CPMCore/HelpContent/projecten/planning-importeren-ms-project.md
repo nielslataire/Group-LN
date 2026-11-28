@@ -46,6 +46,10 @@ faq:
 
 ![Het voorbeeld van de import met aandachtspunten](/img/help/projecten/planning-importeren-ms-project/2-controle.png)
 
+## Een Excel- of CSV-bestand importeren
+
+Naast MS Project-XML kan je ook een Excel-bestand (.xlsx) of een CSV-bestand (.csv) kiezen. Zet bovenaan een kopregel met minstens de kolom **Taak** (of **Naam**). Andere kolommen die CPM herkent: **WBS**, **Duur** (werkdagen), **Start**, **Einde**, **Voorgangers**, **Niveau**, **Soort** (fase, taak of mijlpaal), **Uitvoerder** en **Notitie**. Zonder WBS-kolom volgt de indeling uit de kolom Niveau of uit de inspringing van de naam; een regel met onderliggende regels is een fase. Voorgangers zijn WBS-nummers gescheiden door een puntkomma, eventueel met type en wachttijd: **1.2**, **1.2SS+2**, **3.1FS-1**. De start- en einddatum zijn enkel ter info: CPM rekent ze zelf uit. De rest van de stappen is gelijk aan de import uit MS Project. Het bestand van **Exporteren naar Excel** kan je zo ook weer inlezen.
+
 ## Uitvoerders koppelen
 
 Heeft je MS Project-bestand resources, dan toont CPM ze in een lijst met het aantal taken per resource.

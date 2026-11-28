@@ -71,6 +71,10 @@ De knop **Verlet** is aan als weerverletdagen als niet-werkdag meetellen. Zet je
 
 Zet **Kritiek pad** aan. De taken zonder speling worden rood gearceerd en krijgen een **K**. Schuift zo een taak op, dan schuift het einde van de planning mee. Bij een fase staat de **K** als minstens een van haar taken kritiek is. Bij een taak zie je in haar paneel hoeveel werkdagen speling ze heeft. Een afgeronde taak is nooit kritiek.
 
+## Exporteren naar Excel
+
+Kies in het menu **Sjablonen** de actie **Exporteren naar Excel**. Je krijgt een Excel-bestand (A3 liggend) met de fases en taken van de planning die je bekijkt: WBS, naam, duur, start, einde, voorgangers, uitvoerder, voortgang, speling en of de taak kritiek is, met bovenaan de kop van de planning. Het menu zie je als je de planning mag wijzigen.
+
 ## Een wijziging ongedaan maken
 
 Na elke wijziging toont de balk bovenaan wat er verschoven is, bijvoorbeeld "7 andere taken verschoven, einde +4 werkdagen". Klik op **Ongedaan maken** om terug te gaan. Daarna kun je **Opnieuw** kiezen.
