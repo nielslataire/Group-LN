@@ -34,6 +34,10 @@ verderop. Hoe je dat paneel gebruikt, lees je in "Zien wat een project nog tegen
 **Bewerken** opent het formulier om het project aan te passen. De knop **?** opent dit Helpcentrum met
 artikels voor precies dit scherm.
 
+## De planning in één oogopslag
+
+Heb je het recht om de planning te zien, dan staat bovenaan een regel met het aantal werkdagen, de start en het einde, de uitvoeringstermijn en de marge. Is de marge negatief, dan staat er hoeveel werkdagen de planning te laat is. Heeft het project meerdere plannings, dan telt de regel ze samen. Via de link open je de planning.
+
 ## Het projectsjabloon van het project
 
 Bovenaan staat, als je de planning mag wijzigen, een regel over het **projectsjabloon**. Is er een gekozen, dan zie je of het traject, de planning en de schijven al toegepast zijn of nog klaarstaan. Via de link ga je naar **Planning › Projectsjabloon**, waar de bewaarde keuze en antwoorden vooraf ingevuld staan. Is er nog geen keuze, dan kies je er een in de keuzelijst en klik je op **Bewaar keuze en maak traject**. Planning en schijven worden nooit vanzelf toegepast: dat doe je zelf, wanneer het project zover is.

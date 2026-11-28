@@ -463,6 +463,25 @@ namespace CPMCore.Controllers
             else
                 model.StartDate = Service.GetProjectStartDateConstruction(model.Project.Id);
             model.WeatherStationMissing = Service.GetProjectWeatherstation(model.Project.Id) == 0;
+            // Kaart met de planning (D3): start, einde, werkdagen en marge; bij meerdere plannings de globale samenvatting
+            if (_ps.HasRead(PermissionCodes.ProjectsPlanning))
+            {
+                try
+                {
+                    var planningService = HttpContext.RequestServices.GetService<FacadeCore.IPlanningService>();
+                    if (planningService != null)
+                    {
+                        var ps0 = await planningService.Laad(model.Project.Id);
+                        if (ps0.HeeftPlanning)
+                        {
+                            var zichtbaar = ps0.Planningen.Count(p => !p.Verborgen);
+                            model.PlanningAantalPlannings = zichtbaar;
+                            model.PlanningKop = zichtbaar > 1 ? (await planningService.Laad(model.Project.Id, ServiceCore.Planning.PlanningService.GlobaalId)).Kop : ps0.Kop;
+                        }
+                    }
+                }
+                catch { /* de kaart is een extra: een fout in de planning mag het projectdetail niet breken */ }
+            }
             // Het gekozen projectsjabloon (E1), enkel voor wie de planning mag wijzigen
             if (_ps.HasWrite(PermissionCodes.ProjectsPlanning))
             {

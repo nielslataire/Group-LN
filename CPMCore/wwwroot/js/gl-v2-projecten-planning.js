@@ -96,6 +96,7 @@
         var tr = e.target.closest(".js-gl-v2-menu-trigger[aria-controls=\"gl-v2-pl-sjmenu\"]"); if (!tr) return;
         var act = actief(), h = sjMenuItem("sj", "ph-copy", "Sjabloon", "Een planningssjabloon toepassen op woningen of gebouwen") + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw");
         if (canSjabloon && act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief) h += sjMenuItem("bewaar", "ph-floppy-disk", "Als sjabloon", "Deze planning bewaren als sjabloon");
+        if (act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief && cfg.exportUrl) h += sjMenuItem("excel", "ph-microsoft-excel-logo", "Exporteren naar Excel", "Fases en taken van deze planning, A3 liggend");
         $("gl-v2-pl-sjmenu").innerHTML = h;
     }, true);
     $("gl-v2-pl-sjmenu").addEventListener("click", function (e) {
@@ -103,6 +104,7 @@
         var a = b.getAttribute("data-menu");
         if (window.GlV2Menu) window.GlV2Menu.closeAll();
         if (a === "sj") openSjToepas(); else if (a === "pj") openPj(); else if (a === "bewaar") openSjBewaar();
+        else if (a === "excel") { var ac = actief(); window.location.href = cfg.exportUrl + (ac && !ac.isHoofd && ac.id ? (cfg.exportUrl.indexOf("?") >= 0 ? "&" : "?") + "planningId=" + ac.id : ""); }
     });
     function zetUrl() {
         try {
@@ -1890,10 +1892,10 @@
     function impBestandKiezen(file) {
         if (!file) return;
         impFout("");
-        if (!/\.xml$/i.test(file.name)) {
+        if (!/\.(xml|xlsx|csv|txt)$/i.test(file.name)) {
             impFout(/\.mpp$/i.test(file.name)
                 ? "Een .mpp-bestand kan niet rechtstreeks. Open het in MS Project, kies Bestand › Opslaan als › XML-indeling (*.xml) en kies dat bestand."
-                : "Enkel MS Project-XML (.xml) kan nu ingelezen worden.");
+                : "Je kan een MS Project-XML (.xml), een Excel-bestand (.xlsx) of een CSV-bestand (.csv) inlezen.");
             return;
         }
         if (file.size > 10 * 1024 * 1024) { impFout("Het bestand is groter dan 10 MB."); return; }
@@ -1905,7 +1907,7 @@
                 $("gl-v2-pl-imp-drop").classList.remove("is-bezig");
                 if (!d.ok) { impFout(d.fout || "Het bestand kon niet gelezen worden."); return; }
                 imp.data = d; imp.stap = 1; imp.filter = "alles"; imp.koppelingen = {}; imp.resGezien = false;
-                imp.naam = (d.projectnaam || d.bestandsnaam || "").replace(/\.xml$/i, "").replace(/[:;,]/g, " ").replace(/\s+/g, " ").trim();
+                imp.naam = (d.projectnaam || d.bestandsnaam || "").replace(/\.(xml|xlsx|csv|txt)$/i, "").replace(/[:;,]/g, " ").replace(/\s+/g, " ").trim();
                 imp.naamAangepast = false;
                 renderImp();
             })

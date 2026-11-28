@@ -596,6 +596,22 @@
         <span>Dit project heeft geen weerstation. De werkdagen en de voorziene oplevering rekenen zonder weerverlet. <a href="@Url.Action("Edit", "Projecten", new { projectid = Model.Project.Id })">Kies een weerstation</a></span>
     </div>
 }
+@* ── Planning in één oogopslag (D3): start, einde, werkdagen en marge ── *@
+@if (Model.PlanningKop != null)
+{
+    var pk = Model.PlanningKop;
+    string D(string? iso) => DateOnly.TryParse(iso, out var dd) ? dd.ToString("dd/MM/yyyy") : "?";
+    <div class="gl-v2-notice gl-v2-notice-compact @(pk.Marge is int mg && mg < 0 ? "is-warning" : "")" role="status">
+        <i class="ph ph-chart-bar-horizontal" aria-hidden="true"></i>
+        <span>
+            <b>Planning:</b> @pk.DuurWerkdagen werkdagen · @D(pk.Start) tot @D(pk.Einde)
+            @if (pk.Uitvoeringstermijn is int term && term > 0) { <text> · termijn @term werkdagen</text> }
+            @if (pk.Marge is int marge) { <text> · <b>@(marge < 0 ? "te laat: " + (-marge) + " werkdagen" : "marge " + marge + " werkdagen")</b></text> }
+            @if (Model.PlanningAantalPlannings > 1) { <text> · @Model.PlanningAantalPlannings plannings samen</text> }
+            · <a href="@Url.Action("Index", "ProjectPlanning", new { projectId = Model.Project.Id })">Open de planning</a>
+        </span>
+    </div>
+}
 @* ── Projectsjabloon (E1): de keuze, wat al toegepast is en wat nog moet; planning en schijven blijven een bewuste actie ── *@
 @if (Model.ProjectSjabloonKeuze != null)
 {

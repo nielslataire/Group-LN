@@ -160,6 +160,19 @@ public class ProjectPlanningController : BaseController
         public string Beschrijving { get; set; } = "";
     }
 
+    /// <summary>Exporteert een planning naar Excel (D4): fases en taken met start, einde, voorgangers, uitvoerder, voortgang en speling, A3 liggend.</summary>
+    [HttpGet("Export")]
+    public async Task<IActionResult> Export(int projectId, int? planningId)
+    {
+        var staat = await _planning.Laad(projectId, planningId);
+        if (!staat.HeeftPlanning || staat.Rijen.Count == 0) return NotFound();
+        var projectNaam = await _db.Project.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.ProjectName).FirstOrDefaultAsync() ?? "Project";
+        var planningNaam = staat.Planningen.FirstOrDefault(p => p.Id == staat.ActiefPlanningId)?.Naam ?? "Planning";
+        var bytes = ServiceCore.Planning.PlanningExcel.Maak(staat, projectNaam);
+        var bestand = new string($"Planning {projectNaam} {planningNaam}".Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c).ToArray()).Trim() + ".xlsx";
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bestand);
+    }
+
     [HttpGet("ProjectSjablonen")]
     [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
     public async Task<IActionResult> ProjectSjablonen(int projectId)
@@ -261,10 +274,11 @@ public class ProjectPlanningController : BaseController
         var naam = Path.GetFileName(bestand.FileName);
         if (naam.EndsWith(".mpp", StringComparison.OrdinalIgnoreCase))
             return Json(new FacadeCore.PlanningImportBestand { Bestandsnaam = naam, Fout = "Een .mpp-bestand kan niet rechtstreeks. Open het in MS Project, kies Bestand › Opslaan als › XML-indeling (*.xml) en kies dat bestand." }, JsonOpties);
-        if (!naam.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
-            return Json(new FacadeCore.PlanningImportBestand { Bestandsnaam = naam, Fout = "Enkel MS Project-XML (.xml) kan nu ingelezen worden." }, JsonOpties);
+        var isTabel = naam.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || naam.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) || naam.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
+        if (!naam.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && !isTabel)
+            return Json(new FacadeCore.PlanningImportBestand { Bestandsnaam = naam, Fout = "Je kan een MS Project-XML (.xml), een Excel-bestand (.xlsx) of een CSV-bestand (.csv) inlezen." }, JsonOpties);
         using var stream = bestand.OpenReadStream();
-        var uitkomst = ServiceCore.Planning.MsProjectXmlParser.Lees(stream, naam);
+        var uitkomst = isTabel ? ServiceCore.Planning.PlanningTabelParser.Lees(stream, naam) : ServiceCore.Planning.MsProjectXmlParser.Lees(stream, naam);
         if (uitkomst.Ok && uitkomst.Resources.Count > 0)
         {
             // Bedrijven om resources aan te koppelen: enkel die met een contract in dit project.
