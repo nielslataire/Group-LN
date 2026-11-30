@@ -198,7 +198,7 @@ End Section
 @* ── Formulier: grond of pand aanbieden (onderwerp staat vast, zie ContactController.GrondAanbieden) ── *@
 <section class="grond-aanvraag" id="grond-formulier">
     <div class="container">
-        <div class="grond-aanvraag-inner reveal">
+        <div class="grond-aanvraag-inner reveal" @(If(IsPost, "data-scroll-na-post", ""))>
             @If grondSucces Then
                 @<div class="contact-success">
                     <div class="contact-success-check">

@@ -69,17 +69,15 @@ public sealed class SigningNotifier : ISigningNotifier
             (finalPdf is not null ? "<p>Het ondertekende document vindt u als bijlage.</p>" : "") +
             (downloadUrl is not null ? Button(downloadUrl, "Ondertekend document downloaden") +
                 $"<p style=\"color:#5a6b58;font-size:12px\">Deze downloadlink is {_options.DownloadLinkDays} dagen geldig.</p>" : ""));
-        var attachments = finalPdf is null
-            ? null
-            : new[] { new EmailAttachment(SafeFileName($"{d.DocumentTypeLabel} {d.DocumentNumber ?? d.CaseId.ToString()} - ondertekend.pdf"), finalPdf, "application/pdf") };
-        return SendAsync(to, $"Ondertekend: {Subject(d)}", body, attachments);
+        return SendAsync(to, $"Ondertekend: {Subject(d)}", body, SignedAttachments(d, finalPdf));
     }
 
-    public Task SendCompletedInternalAsync(SigningMailDocument d, IReadOnlyList<SigningMailRecipient> recipients, string internalUrl, CancellationToken ct = default)
+    public Task SendCompletedInternalAsync(SigningMailDocument d, IReadOnlyList<SigningMailRecipient> recipients, byte[]? finalPdf, string internalUrl, CancellationToken ct = default)
         => SendManyAsync(recipients, $"[CPM] Ondertekend: {Subject(d)}", Layout(
             "Beste,",
             $"<p>{H(d.DocumentTypeLabel)} <strong>{H(d.Title)}</strong>{Number(d)}{Project(d)} is door alle betrokkenen ondertekend.</p>" +
-            Button(internalUrl, "Dossier openen in CPM")));
+            (finalPdf is not null ? "<p>Het ondertekende document vindt u als bijlage.</p>" : "") +
+            Button(internalUrl, "Dossier openen in CPM")), SignedAttachments(d, finalPdf));
 
     public Task SendDeclinedInternalAsync(SigningMailDocument d, IReadOnlyList<SigningMailRecipient> recipients, string declinedBy, string reason, string internalUrl, CancellationToken ct = default)
         => SendManyAsync(recipients, $"[CPM] Geweigerd: {Subject(d)}", Layout(
@@ -96,11 +94,16 @@ public sealed class SigningNotifier : ISigningNotifier
 
     // ── Hulpfuncties ─────────────────────────────────────────────────────────────────────────
 
-    private async Task SendManyAsync(IReadOnlyList<SigningMailRecipient> recipients, string subject, string body)
+    private async Task SendManyAsync(IReadOnlyList<SigningMailRecipient> recipients, string subject, string body, IEnumerable<EmailAttachment>? attachments = null)
     {
         foreach (var r in recipients.Where(r => !string.IsNullOrWhiteSpace(r.Email)))
-            await SendAsync(r, subject, body);
+            await SendAsync(r, subject, body, attachments);
     }
+
+    private static EmailAttachment[]? SignedAttachments(SigningMailDocument d, byte[]? finalPdf)
+        => finalPdf is null
+            ? null
+            : new[] { new EmailAttachment(SafeFileName($"{d.DocumentTypeLabel} {d.DocumentNumber ?? d.CaseId.ToString()} - ondertekend.pdf"), finalPdf, "application/pdf") };
 
     private async Task SendAsync(SigningMailRecipient to, string subject, string body, IEnumerable<EmailAttachment>? attachments = null)
     {

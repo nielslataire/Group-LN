@@ -480,6 +480,7 @@ End If
                             } else {
                                 errorBanner.textContent = (data && data.generalError) || 'Er ging iets mis bij het versturen. Probeer het opnieuw of mail naar info@groupln.be.';
                                 errorBanner.style.display = '';
+                                errorBanner.scrollIntoView({ block: 'center' });
                             }
                         }
                     })
@@ -489,6 +490,7 @@ End If
                         if (window.glBusy) { window.glBusy(submitBtn, false); } else if (submitBtn) { submitBtn.disabled = false; }
                         errorBanner.textContent = 'Er ging iets mis bij het versturen. Probeer het opnieuw of mail naar info@groupln.be.';
                         errorBanner.style.display = '';
+                        errorBanner.scrollIntoView({ block: 'center' });
                     });
             }
 

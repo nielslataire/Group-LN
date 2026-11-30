@@ -677,13 +677,38 @@
         });
     }
 
+    // Status "Opgeleverd" vraagt een datum voorlopige oplevering (zelfde regel als ProjectenController.Edit).
+    var deliveryStatusId = "1"; // BOCore.ProjectStatusType.Opgeleverd
+    function validateDeliveryDate(errors) {
+        var status = form.querySelector('[name="SelectedStatus"]');
+        var date = form.querySelector('[name="Project.DeliveryDate"]');
+        if (!status || !date) return;
+        var field = date.closest(".gl-v2-field");
+        var invalid = status.value === deliveryStatusId && !date.value;
+        var message = "is verplicht bij de status Opgeleverd";
+        errorSummary.setFieldError(field, "Vul de datum in: die " + message + ".", invalid);
+        if (!invalid) return;
+        errors.push({
+            message: message,
+            field: errorSummary.fieldLabel(field),
+            location: errorSummary.fieldLocation(field, tabKeyOf(field)),
+            tab: tabKeyOf(field),
+            target: field
+        });
+    }
+    // Na een geblokkeerde poging meteen herrekenen zodra status of datum wijzigt.
+    form.addEventListener("change", function (e) {
+        if (!errorSummary || !errorSummary.lastErrors.length) return;
+        if (e.target.name === "SelectedStatus" || e.target.name === "Project.DeliveryDate") errorSummary.validate();
+    });
+
     // Gedeeld Foutoverzicht (design-handoff punt 24, gl-v2-error-summary.js): verzamelt elk
     // [data-gl-v2-required]-veld ([data-role="id-hidden"]/[data-role="help"] worden herkend),
     // rendert de samenvatting bovenaan, zet de tab-stippen en activeert bij een klik de juiste tab.
     // Blokkeert de submit zelf (stopImmediatePropagation), dus de laad-/badge-afhandeling hieronder
     // draait enkel bij een geldige submit — daarom ná init() geregistreerd.
     var errorSummary = window.GlV2ErrorSummary
-        ? window.GlV2ErrorSummary.init({ form: form, container: document.getElementById("gl-v2-error-summary"), validators: [validateSlices] })
+        ? window.GlV2ErrorSummary.init({ form: form, container: document.getElementById("gl-v2-error-summary"), validators: [validateSlices, validateDeliveryDate] })
         : null;
     form.addEventListener("submit", function (e) {
         if (!errorSummary) {

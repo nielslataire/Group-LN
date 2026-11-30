@@ -44,6 +44,8 @@ namespace CPMCore.Controllers
                 .Include(c => c.ChangeOrderPaymentTerm)
                 .Include(c => c.ClientAccount)
                 .Include(c => c.ContractActivity).ThenInclude(a => a.Contract).ThenInclude(k => k.Company)
+                .Include(c => c.Groups).ThenInclude(g => g.SupplierCompany)
+                .Include(c => c.Groups).ThenInclude(g => g.ContractActivity).ThenInclude(a => a.Contract).ThenInclude(k => k.Company)
                 .OrderByDescending(c => c.Date)
                 .ToListAsync();
 
@@ -57,6 +59,8 @@ namespace CPMCore.Controllers
                 .GroupBy(o => o.SourceChangeOrderId!.Value)
                 .ToDictionary(g => g.Key, g => g.Max(o => o.Id));
 
+            var supplierNames = new Dictionary<int, string>();
+
             foreach (var co in orders)
             {
                 facts.LatestCase.TryGetValue(co.Id, out var signingCase);
@@ -65,6 +69,13 @@ namespace CPMCore.Controllers
 
                 var amount = co.ChangeOrderDetail.Sum(d => d.Number * d.Price * (1 + d.Commission / 100m));
                 var companyName = co.ContractActivity?.Contract?.Company?.BedrijfsNaam;
+                var suppliers = co.Groups.OrderBy(g => g.SortOrder)
+                    .Select(g => g.SupplierCompany ?? g.ContractActivity?.Contract?.Company)
+                    .Append(co.ContractActivity?.Contract?.Company)
+                    .Where(s => s != null)
+                    .DistinctBy(s => s!.CompanyId)
+                    .ToList();
+                foreach (var s in suppliers) supplierNames[s!.CompanyId] = s.BedrijfsNaam ?? "";
                 var unitName = ResolveUnitNameForAccount(co.ClientAccountId, projectid);
                 var parties = signingCase?.Parties;
                 var signedCount = parties?.Count(p => p.Status == (int)SigningPartyStatus.Signed) ?? 0;
@@ -76,6 +87,9 @@ namespace CPMCore.Controllers
                 {
                     Number = co.PublicNumber,
                     Id = co.Id,
+                    ClientAccountId = co.ClientAccountId,
+                    SupplierIds = suppliers.Select(s => s!.CompanyId).ToList(),
+                    SupplierNames = suppliers.Select(s => s!.BedrijfsNaam ?? "").ToList(),
                     IsQuote = co.IsQuote,
                     ConvertedToId = convertedToId > 0 ? convertedToId : null,
                     ConvertedToNumber = convertedToId > 0 ? CoNo(convertedToId) : null,
@@ -84,7 +98,7 @@ namespace CPMCore.Controllers
                     Description = co.Description,
                     Subject = co.Subject,
                     ProjectName = project.Name,
-                    SupplierName = companyName,
+                    SupplierName = companyName ?? suppliers.FirstOrDefault()?.BedrijfsNaam,
                     Amount = amount,
                     Status = status,
                     Steps = ChangeOrderStepsBuilder.BuildRow(status, co.Id),
@@ -152,6 +166,23 @@ namespace CPMCore.Controllers
                     vm.Orders.Add(row);
                 }
             }
+
+            var accountIds = orders.Select(o => o.ClientAccountId).Distinct().ToList();
+            var accountUnits = (await _db.Units.AsNoTracking()
+                    .Where(u => u.ProjectId == projectid && u.ClientAccountId != null && accountIds.Contains(u.ClientAccountId.Value))
+                    .OrderBy(u => u.Type!.GroupId).ThenBy(u => u.Name)
+                    .Select(u => new { AccountId = u.ClientAccountId!.Value, TypeName = u.Type!.Name, u.Name })
+                    .ToListAsync())
+                .ToLookup(u => u.AccountId, u => $"{u.TypeName} {u.Name}".Trim());
+            vm.UnitOptions = orders.GroupBy(o => o.ClientAccountId)
+                .Select(g => new ChangeOrderFilterOptionV2(g.Key.ToString(),
+                    string.Join(" · ", new[] { string.Join(", ", accountUnits[g.Key]), g.First().ClientAccount?.Name }.Where(s => !string.IsNullOrWhiteSpace(s)))))
+                .OrderBy(o => o.Text, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+            vm.SupplierOptions = supplierNames
+                .Select(s => new ChangeOrderFilterOptionV2(s.Key.ToString(), s.Value))
+                .OrderBy(o => o.Text, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
 
             vm.Quotes = vm.Quotes.OrderByDescending(r => r.Status == ChangeOrderStatus.Offerte).ThenBy(r => r.ExpirationDate).ToList();
             vm.Orders = vm.Orders.OrderBy(r => ChangeOrderStepsBuilder.RowPosition(r.Status)).ThenByDescending(r => r.Id).ToList();

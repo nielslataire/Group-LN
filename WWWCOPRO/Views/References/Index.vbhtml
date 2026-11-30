@@ -21,7 +21,7 @@ end section
 <div class="container">
     <div class="row">
         <ul class="properties-listing sort-destination p-none">
-            @For Each group In Model.Projects.GroupBy(Function(m) m.DeliveryDate.Value.Year)
+            @For Each group In Model.Projects.GroupBy(Function(m) If(m.DeliveryDate.HasValue, m.DeliveryDate.Value.Year, 0))
             @<text>
                 @For Each project In group
             @<text>
@@ -42,9 +42,11 @@ end section
                                             <i Class="fa fa-caret-right text-color-light pull-right"></i>
                                         </span>
 
-                                        <span Class="custom-thumb-info-title b-normal p-md">
-                                            <span Class="thumb-info-inner text-uppercase">Opgeleverd : @project.DeliveryDate.Value.Year</span>
-                                        </span>
+                                        @If project.DeliveryDate.HasValue Then
+                                            @<span Class="custom-thumb-info-title b-normal p-md">
+                                                <span Class="thumb-info-inner text-uppercase">Opgeleverd : @project.DeliveryDate.Value.Year</span>
+                                            </span>
+                                        End If
                                     </span>
                                 </span>
                             </text>

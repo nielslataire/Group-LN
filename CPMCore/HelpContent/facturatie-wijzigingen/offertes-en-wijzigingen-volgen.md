@@ -4,7 +4,7 @@ topic: facturatie-wijzigingen
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-10-26
+updated: 2026-11-30
 newsTag: Nieuw
 screens: wijzigingen-overzicht
 related: wijzigingsopdracht-opmaken, project-factureren, betalingsschijven-volgen
@@ -43,9 +43,9 @@ Het cijfer bij Offerte telt enkel offertes die nog open zijn. Omgezette en verlo
 
 Typ in het zoekveld een nummer, klant, leverancier of eenheid. De tabbladen **Alles**, **Offertes** en **Wijzigingsopdrachten** beperken de lijst tot één soort.
 
-Klik op **Filters**. Daar staan twee filters, een voor de offertes en een voor de wijzigingsopdrachten.
+Klik op **Filters**. Daar staan vier filters.
 
-**Status offertes**: klik de statussen aan die je wilt zien. Je kan er meerdere tegelijk aanzetten. Bij elke status staat het aantal offertes.
+**Status offertes**: open de keuzelijst en vink de statussen aan die je wilt zien. Je kan er meerdere tegelijk aanzetten. Bij elke status staat het aantal offertes.
 
 - **Concept**, **Verzonden** en **Verlopen** staan standaard aan.
 - **Omgezet** staat standaard uit, want die offertes staan al als wijzigingsopdracht in de lijst. Zet de status aan om ze toch te zien.
@@ -55,7 +55,21 @@ Klik op **Filters**. Daar staan twee filters, een voor de offertes en een voor d
 - **Open (nog werk aan)**: de standaard. Betaalde en geweigerde wijzigingsopdrachten verdwijnen.
 - **Alles, ook afgerond**: toont ook die rijen.
 
-Wijkt een filter af van de standaard, dan staat er een label boven de lijst. Klik erop om terug te gaan naar de standaard.
+**Eenheid · klant**: typ een eenheid of klantnaam en kies uit de lijst. Je ziet enkel de offertes en wijzigingsopdrachten van die klant.
+
+**Aannemer**: typ een naam en kies uit de lijst. Je ziet elke offerte en wijzigingsopdracht waarin die aannemer voorkomt, ook als er meerdere leveranciers in staan. De bedragen op de rij blijven die van het volledige document.
+
+Met het kruisje in het veld haal je die keuze weer weg.
+
+Wijkt een filter af van de standaard, dan staat er een label boven de lijst. Klik erop om terug te gaan naar de standaard. Met **Wissen** zet je alle filters en het zoekveld terug.
+
+## Sorteren en bladeren
+
+Klik op een kolomtitel om te sorteren. Klik nog eens om de volgorde om te draaien. De offertes en de wijzigingsopdrachten sorteer je apart. Op een smal scherm, waar elke rij een kaartje is, zie je geen kolomtitels en kan je niet sorteren.
+
+Onder elke tabel blader je door de pagina's. Hoeveel rijen er op een pagina staan, hangt af van de hoogte van je scherm.
+
+CPM onthoudt je filters, zoekterm, sortering en pagina zolang het browsertabblad open blijft.
 
 ## Een rij lezen
 
@@ -74,7 +88,7 @@ Onder **Verloop** zie je in stappen waar de rij staat, met een hint zoals "nog t
 
 Klik op een rij om ze te openen. Een offerte en een wijzigingsopdracht openen hetzelfde scherm. Het opmaken en laten ondertekenen staat beschreven in "Een wijzigingsopdracht opmaken en laten ondertekenen".
 
-Onderaan de tabel van de wijzigingsopdrachten staan de totalen: **Meerwerk ondertekend**, **Minwerk** en **Netto**.
+Onderaan de tabel van de wijzigingsopdrachten staan de totalen: **Meerwerk ondertekend**, **Minwerk** en **Netto**. Die gelden voor het hele project en veranderen niet mee met de filters.
 
 ## Een nieuwe offerte of wijzigingsopdracht starten
 

@@ -342,11 +342,7 @@ public sealed class SigningService : ISigningService
             var (raw, _) = await IssueTokenAsync(party, SigningTokenPurpose.Download, now.AddDays(_options.DownloadLinkDays), null, ct);
             await TryNotifyAsync(() => _notifier.SendCompletedToPartyAsync(mailDoc, new SigningMailRecipient(party.DisplayName, party.Email!), pdfBytes, SignUrl(raw), ct), signingCase.Id, party.Id, ct);
         }
-        if (source is not null)
-        {
-            var internals = await SafeInternalRecipientsAsync(source, signingCase.SourceEntityId, ct);
-            await TryNotifyAsync(() => _notifier.SendCompletedInternalAsync(mailDoc, internals, InternalUrl(signingCase.Id), ct), signingCase.Id, null, ct);
-        }
+        // Geen interne bevestiging: wie hier registreert is zelf een medewerker.
         return SigningOperationResult.Ok(signingCase.Id);
     }
 
@@ -1103,7 +1099,7 @@ public sealed class SigningService : ISigningService
         if (source is not null)
         {
             var internals = await SafeInternalRecipientsAsync(source, signingCase.SourceEntityId, ct);
-            await TryNotifyAsync(() => _notifier.SendCompletedInternalAsync(mailDoc, internals, InternalUrl(signingCase.Id), ct), signingCase.Id, null, ct);
+            await TryNotifyAsync(() => _notifier.SendCompletedInternalAsync(mailDoc, internals, finalContent, InternalUrl(signingCase.Id), ct), signingCase.Id, null, ct);
         }
         return true;
     }

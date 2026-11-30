@@ -17,6 +17,11 @@ public class ChangeOrdersV2Vm
     public List<ChangeOrderRowV2> Quotes { get; set; } = new();
     public List<ChangeOrderRowV2> Orders { get; set; } = new();
 
+    /// <summary>Keuzes van de filter "Eenheid · klant": één per klantaccount dat in de lijst voorkomt.</summary>
+    public List<ChangeOrderFilterOptionV2> UnitOptions { get; set; } = new();
+    /// <summary>Keuzes van de filter "Aannemer": elke leverancier die in een offerte of wijzigingsopdracht voorkomt.</summary>
+    public List<ChangeOrderFilterOptionV2> SupplierOptions { get; set; } = new();
+
     public int QuoteCount => Quotes.Count;
     /// <summary>Alle mogelijke statussen van een offerte (sleutel, label) voor de filter "Status offertes", in de volgorde van het verloop.</summary>
     public static readonly (string Key, string Label)[] QuoteStatuses =
@@ -41,9 +46,16 @@ public class ChangeOrderFunnelStepV2
     public bool IsHighlighted { get; set; }
 }
 
+public record ChangeOrderFilterOptionV2(string Id, string Text);
+
 public class ChangeOrderRowV2
 {
     public int Id { get; set; }
+    public int ClientAccountId { get; set; }
+    /// <summary>Alle leveranciers van de regels (per groep, migratie 140), met de oude documentkolom als terugval.</summary>
+    public List<int> SupplierIds { get; set; } = new();
+    /// <summary>Namen bij <see cref="SupplierIds"/>, voor het zoekveld.</summary>
+    public List<string> SupplierNames { get; set; } = new();
     public bool IsQuote { get; set; }
     public string Number { get; set; } = "";
     public string ClientName { get; set; } = "";
