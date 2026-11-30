@@ -173,6 +173,54 @@ public class ProjectPlanningController : BaseController
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bestand);
     }
 
+    // ── Afdrukken (design-handoff 59d): PDF en voorbeeld per blad ──
+
+    private const int MaxVoorbeeldBladen = 12;
+
+    private async Task<(CPMCore.Documents.GlV2.PlanningDocumentV2 Document, ServiceCore.Planning.PlanningAfdrukModel Model, string Bestandsnaam)?> AfdrukDocument(
+        int projectId, int? planningId, ServiceCore.Planning.PlanningAfdrukOpties opties)
+    {
+        var staat = await _planning.Laad(projectId, planningId);
+        if (!staat.HeeftPlanning) return null;
+        var projectNaam = await _db.Project.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.ProjectName).FirstOrDefaultAsync() ?? "Project";
+        var planningNaam = staat.Planningen.FirstOrDefault(p => p.Id == staat.ActiefPlanningId)?.Naam ?? "Globaal overzicht";
+        var model = ServiceCore.Planning.PlanningAfdruk.Maak(staat, opties, DateOnly.FromDateTime(DateTime.Today));
+        var services = HttpContext.RequestServices;
+        var company = await services.GetRequiredService<CPMCore.Services.Signing.ChangeOrderPdfBuilder>().BuildGlV2CompanyForProjectAsync(projectId);
+        var fonts = CPMCore.Documents.GlV2.GlV2PdfFonts.EnsureRegistered(
+            services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(), services.GetRequiredService<ILogger<ProjectPlanningController>>());
+        var document = new CPMCore.Documents.GlV2.PlanningDocumentV2(projectNaam, planningNaam, staat.Kop, opties, model, company, fonts, User.FindFirst(CpmClaims.DisplayName)?.Value);
+        var bestand = new string($"Planning {projectNaam} {planningNaam} {DateTime.Today:yyyyMMdd}".Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c).ToArray()).Trim() + ".pdf";
+        return (document, model, bestand);
+    }
+
+    /// <summary>De planning als PDF. <paramref name="download"/> = false toont ze in de browser, om van daaruit af te drukken.</summary>
+    [HttpGet("Afdruk")]
+    public async Task<IActionResult> Afdruk(int projectId, int? planningId, [FromQuery] ServiceCore.Planning.PlanningAfdrukOpties opties, bool download = true)
+    {
+        var uit = await AfdrukDocument(projectId, planningId, opties);
+        if (uit == null) return NotFound();
+        var pdf = QuestPDF.Fluent.GenerateExtensions.GeneratePdf(uit.Value.Document);
+        if (download) return File(pdf, "application/pdf", uit.Value.Bestandsnaam);
+        Response.Headers.ContentDisposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("inline") { FileNameStar = uit.Value.Bestandsnaam }.ToString();
+        return File(pdf, "application/pdf");
+    }
+
+    /// <summary>Het voorbeeld in het afdrukvenster: elk blad als afbeelding, precies zoals in de PDF.</summary>
+    [HttpGet("AfdrukVoorbeeld")]
+    public async Task<IActionResult> AfdrukVoorbeeld(int projectId, int? planningId, [FromQuery] ServiceCore.Planning.PlanningAfdrukOpties opties)
+    {
+        var uit = await AfdrukDocument(projectId, planningId, opties);
+        if (uit == null) return NotFound();
+        var settings = new QuestPDF.Infrastructure.ImageGenerationSettings { RasterDpi = 110 };
+        var bladen = QuestPDF.Fluent.GenerateExtensions.GenerateImages(uit.Value.Document, settings).Take(MaxVoorbeeldBladen)
+            .Select(b => "data:image/png;base64," + Convert.ToBase64String(b)).ToList();
+        var totaal = Math.Max(1, uit.Value.Model.Paginas.Count);
+        var meldingen = uit.Value.Model.Meldingen.ToList();
+        if (totaal > MaxVoorbeeldBladen) meldingen.Add($"Het voorbeeld toont de eerste {MaxVoorbeeldBladen} van {totaal} bladen; de PDF bevat ze allemaal.");
+        return Json(new { bladen, totaal, meldingen }, JsonOpties);
+    }
+
     [HttpGet("ProjectSjablonen")]
     [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
     public async Task<IActionResult> ProjectSjablonen(int projectId)

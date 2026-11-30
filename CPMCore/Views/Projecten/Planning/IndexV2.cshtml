@@ -66,6 +66,9 @@
             <i class="ph ph-stack-plus" aria-hidden="true"></i>Fase toevoegen
         </button>
     }
+    <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-print" data-subtitle="PDF met Gantt, op A3 of A4">
+        <i class="ph ph-printer" aria-hidden="true"></i>Afdrukken
+    </button>
     <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-aann" data-subtitle="planning gefilterd per leverancier">
         <i class="ph ph-hard-hat" aria-hidden="true"></i>Per aannemer
     </button>
@@ -163,6 +166,7 @@
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-start" title="Naar het begin van de planning"><i class="ph ph-arrow-line-left" aria-hidden="true"></i>Begin</button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-today"><i class="ph ph-crosshair" aria-hidden="true"></i>Vandaag</button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-collapse"><i class="ph ph-arrows-in-line-vertical" aria-hidden="true"></i><span>Fases inklappen</span></button>
+            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small js-pl-print" title="Planning afdrukken of als PDF bewaren"><i class="ph ph-printer" aria-hidden="true"></i><span>Afdrukken</span></button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-fs" aria-pressed="false" title="Planning schermvullend tonen"><i class="ph ph-arrows-out" aria-hidden="true"></i><span>Volledig scherm</span></button>
             @if (Model.CanWrite)
             {
@@ -537,6 +541,85 @@
         </div>
     </div>
 
+    @* Planning afdrukken (design-handoff 59d, aangevuld zoals in MS Project): links de instellingen, rechts het voorbeeld per blad; gevuld door gl-v2-projecten-planning-afdruk.js *@
+    <div class="modal fade gl-v2-modal-form gl-v2-pl-af-modal" id="gl-v2-pl-af" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-af-titel">
+        <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-lg-down">
+            <div class="modal-content">
+                <div class="modal-header"><div><h2 class="modal-title" id="gl-v2-pl-af-titel">Planning afdrukken</h2><span class="gl-v2-pl-af-sub" id="gl-v2-pl-af-sub"></span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="modal-body gl-v2-pl-af-body">
+                    <div class="gl-v2-pl-af-links">
+                        <section class="gl-v2-pl-af-sec">
+                            <span class="gl-v2-pl-af-k">Pagina</span>
+                            <div class="gl-v2-pl-af-rij"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-papier">Papier</span><div class="gl-v2-segmented is-sm" role="group" aria-labelledby="gl-v2-pl-af-l-papier" data-keuze="papier"><button type="button" data-v="A3" class="is-active" aria-pressed="true">A3</button><button type="button" data-v="A4" class="" aria-pressed="false">A4</button></div></div>
+                            <div class="gl-v2-pl-af-rij"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-liggend">Richting</span><div class="gl-v2-segmented is-sm" role="group" aria-labelledby="gl-v2-pl-af-l-liggend" data-keuze="liggend"><button type="button" data-v="true" class="is-active" aria-pressed="true">Liggend</button><button type="button" data-v="false" class="" aria-pressed="false">Staand</button></div></div>
+                            <div class="gl-v2-pl-af-rij"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-schaal">Schaal</span><div class="gl-v2-segmented is-sm" role="group" aria-labelledby="gl-v2-pl-af-l-schaal" data-keuze="schaal"><button type="button" data-v="auto" class="is-active" aria-pressed="true">Passend</button><button type="button" data-v="dag" class="" aria-pressed="false">Dag</button><button type="button" data-v="week" class="" aria-pressed="false">Week</button><button type="button" data-v="maand" class="" aria-pressed="false">Maand</button></div></div>
+                            <span class="gl-v2-field-help">Passend zet de hele periode op de breedte van één blad. Dag, Week en Maand houden een vaste schaal en gebruiken zo nodig meerdere bladen naast elkaar.</span>
+                            <label class="gl-v2-toggle-row" for="gl-v2-pl-af-eenBlad"><input type="checkbox" id="gl-v2-pl-af-eenBlad" class="gl-v2-toggle-switch" data-vlag="eenBlad" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Regels verkleinen tot één blad</span><span class="gl-v2-toggle-desc">zolang ze leesbaar blijven</span></span></label>
+                            <div class="gl-v2-pl-af-rij"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-marges">Marges</span><div class="gl-v2-segmented is-sm" role="group" aria-labelledby="gl-v2-pl-af-l-marges" data-keuze="marges"><button type="button" data-v="normaal" class="is-active" aria-pressed="true">Normaal</button><button type="button" data-v="smal" class="" aria-pressed="false">Smal</button><button type="button" data-v="eigen" class="" aria-pressed="false">Eigen</button></div></div>
+                            <div class="gl-v2-pl-af-datums" id="gl-v2-pl-af-marges" hidden>
+                                <div class="gl-v2-field"><label class="gl-v2-field-label" for="gl-v2-pl-af-m-boven">Boven (mm)</label><div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-af-m-boven" data-marge="margeBoven" min="3" max="40" step="1" value="7" inputmode="numeric" /></div></div>
+                                <div class="gl-v2-field"><label class="gl-v2-field-label" for="gl-v2-pl-af-m-onder">Onder (mm)</label><div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-af-m-onder" data-marge="margeOnder" min="3" max="40" step="1" value="4" inputmode="numeric" /></div></div>
+                                <div class="gl-v2-field"><label class="gl-v2-field-label" for="gl-v2-pl-af-m-links">Links (mm)</label><div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-af-m-links" data-marge="margeLinks" min="3" max="40" step="1" value="18" inputmode="numeric" /></div></div>
+                                <div class="gl-v2-field"><label class="gl-v2-field-label" for="gl-v2-pl-af-m-rechts">Rechts (mm)</label><div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-af-m-rechts" data-marge="margeRechts" min="3" max="40" step="1" value="18" inputmode="numeric" /></div></div>
+                                <span class="gl-v2-field-help gl-v2-pl-af-breed">Links en rechts tellen vanaf de rand van het blad. Boven en onder is het wit tussen de groene band en de kop of de voet. Van 3 tot 40 mm.</span>
+                            </div>
+                        </section>
+                        <section class="gl-v2-pl-af-sec">
+                            <span class="gl-v2-pl-af-k">Inhoud</span>
+                            <div class="gl-v2-pl-af-rij"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-periode">Periode</span><div class="gl-v2-segmented is-sm" role="group" aria-labelledby="gl-v2-pl-af-l-periode" data-keuze="periode"><button type="button" data-v="alles" class="is-active" aria-pressed="true">Hele project</button><button type="button" data-v="3maanden" class="" aria-pressed="false">3 maanden</button><button type="button" data-v="eigen" class="" aria-pressed="false">Eigen</button></div></div>
+                            <div class="gl-v2-pl-af-datums" id="gl-v2-pl-af-datums" hidden>
+                                @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-af-van", "van", "Van"))
+                                @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-af-tot", "tot", "Tot en met"))
+                            </div>
+                            <div class="gl-v2-pl-af-rij"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-detail">Detail</span><div class="gl-v2-segmented is-sm" role="group" aria-labelledby="gl-v2-pl-af-l-detail" data-keuze="detail"><button type="button" data-v="alles" class="is-active" aria-pressed="true">Alle taken</button><button type="button" data-v="fases" class="" aria-pressed="false">Enkel fases</button></div></div>
+                            <div class="gl-v2-pl-af-rij is-kolom"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-kol">Kolommen naast de taaknaam</span><div class="gl-v2-pl-af-chips" role="group" aria-labelledby="gl-v2-pl-af-l-kol" id="gl-v2-pl-af-kolommen"><button type="button" class="gl-v2-pl-toggle" data-kol="wbs" aria-pressed="true">WBS</button><button type="button" class="gl-v2-pl-toggle" data-kol="duur" aria-pressed="true">Duur</button><button type="button" class="gl-v2-pl-toggle" data-kol="start" aria-pressed="true">Start</button><button type="button" class="gl-v2-pl-toggle" data-kol="einde" aria-pressed="true">Einde</button><button type="button" class="gl-v2-pl-toggle" data-kol="pct" aria-pressed="true">%</button><button type="button" class="gl-v2-pl-toggle" data-kol="voorg" aria-pressed="false">Voorgangers</button><button type="button" class="gl-v2-pl-toggle" data-kol="uitvoerder" aria-pressed="false">Uitvoerder</button></div></div>
+                        </section>
+                        <section class="gl-v2-pl-af-sec">
+                            <span class="gl-v2-pl-af-k">Tonen</span>
+                            <div class="gl-v2-pl-af-toggles">
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-gegevens"><input type="checkbox" id="gl-v2-pl-af-gegevens" class="gl-v2-toggle-switch" data-vlag="gegevens" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Kerngegevens</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-legende"><input type="checkbox" id="gl-v2-pl-af-legende" class="gl-v2-toggle-switch" data-vlag="legende" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Legende</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-pijlen"><input type="checkbox" id="gl-v2-pl-af-pijlen" class="gl-v2-toggle-switch" data-vlag="pijlen" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Voorgangerpijlen</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-voortgang"><input type="checkbox" id="gl-v2-pl-af-voortgang" class="gl-v2-toggle-switch" data-vlag="voortgang" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Voortgang</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-kritiek"><input type="checkbox" id="gl-v2-pl-af-kritiek" class="gl-v2-toggle-switch" data-vlag="kritiek" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Kritiek pad</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-basis"><input type="checkbox" id="gl-v2-pl-af-basis" class="gl-v2-toggle-switch" data-vlag="basis" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Basisplanning</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-vrij"><input type="checkbox" id="gl-v2-pl-af-vrij" class="gl-v2-toggle-switch" data-vlag="vrij" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Verlof en verlet</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-vandaag"><input type="checkbox" id="gl-v2-pl-af-vandaag" class="gl-v2-toggle-switch" data-vlag="vandaag" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Vandaag</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-labels"><input type="checkbox" id="gl-v2-pl-af-labels" class="gl-v2-toggle-switch" data-vlag="labels" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Uitvoerder bij de balk</span></span></label>
+                                <label class="gl-v2-toggle-row" for="gl-v2-pl-af-deadline"><input type="checkbox" id="gl-v2-pl-af-deadline" class="gl-v2-toggle-switch" data-vlag="deadline" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Deadline</span></span></label>
+                            </div>
+                        </section>
+                    </div>
+                    <div class="gl-v2-pl-af-rechts">
+                        <div class="gl-v2-pl-af-balk">
+                            <button type="button" class="gl-v2-icon-btn" id="gl-v2-pl-af-vorige" aria-label="Vorig blad"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                            <span id="gl-v2-pl-af-teller" role="status">Voorbeeld</span>
+                            <button type="button" class="gl-v2-icon-btn" id="gl-v2-pl-af-volgende" aria-label="Volgend blad"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                            <span class="gl-v2-pl-toolbar-spacer"></span>
+                            <button type="button" class="gl-v2-pl-toggle" id="gl-v2-pl-af-zoom" aria-pressed="false"><i class="ph ph-magnifying-glass-plus" aria-hidden="true"></i>Vergroten</button>
+                        </div>
+                        <div class="gl-v2-notice gl-v2-notice-compact is-warning" id="gl-v2-pl-af-melding" role="status" hidden><i class="ph ph-info" aria-hidden="true"></i><span id="gl-v2-pl-af-melding-tekst"></span></div>
+                        <div class="gl-v2-pl-af-kader">
+                            <div class="gl-v2-pl-af-blad" id="gl-v2-pl-af-blad" tabindex="0" role="region" aria-label="Afdrukvoorbeeld">
+                                <img id="gl-v2-pl-af-img" alt="" hidden />
+                                <span class="gl-v2-field-help" id="gl-v2-pl-af-leeg" hidden></span>
+                            </div>
+                            @* Laadanimatie van het voorbeeld (gedeeld GlV2ProgressScreen) *@
+                            <section class="gl-v2-vsprep gl-v2-pl-af-laad" id="gl-v2-pl-af-laad" role="status" hidden></section>
+                        </div>
+                    </div>
+                </div>
+                @* Voortgangsscherm tijdens het downloaden: ligt over de instellingen en het voorbeeld *@
+                <section class="gl-v2-vsprep gl-v2-pl-af-download" id="gl-v2-pl-af-download" role="status" hidden></section>
+                <div class="modal-footer">
+                    <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Sluiten</button>
+                    <a class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-af-print" target="_blank" rel="noopener" href="#"><i class="ph ph-printer" aria-hidden="true"></i>Afdrukken</a>
+                    <a class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-af-pdf" href="#" download><i class="ph ph-download-simple" aria-hidden="true"></i>Download PDF</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @* Planning importeren uit MS Project-XML (design-handoff 59b): Bestand · Controle · Opties · Resultaat *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-imp-modal" id="gl-v2-pl-imp" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-imp-titel">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-lg-down">
@@ -644,6 +727,8 @@
         "schijfKoppelUrl": "@Url.Action("SchijfKoppeling", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjablonenUrl": "@Url.Action("ProjectSjablonen", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "exportUrl": "@Url.Action("Export", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "afdrukUrl": "@Url.Action("Afdruk", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "afdrukVoorbeeldUrl": "@Url.Action("AfdrukVoorbeeld", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectKeuzeUrl": "@Url.Action("ProjectKeuze", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjabloonVoorbeeldUrl": "@Url.Action("ProjectSjabloonVoorbeeld", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjabloonToepassenUrl": "@Url.Action("ProjectSjabloonToepassen", "ProjectPlanning", new { projectId = Model.ProjectId })",
@@ -658,4 +743,5 @@
     <script src="~/js/gl-v2-project-inner-menu.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-gantt.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-planning.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-projecten-planning-afdruk.js" asp-append-version="true"></script>
 }

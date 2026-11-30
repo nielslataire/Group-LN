@@ -47,3 +47,11 @@ Doel: één keer systematisch doorlopen wat tot nu toe enkel met unit-tests geco
 - [ ] Op een tablet of smal scherm: bruikbaar, niets valt weg.
 
 Resultaat: noteer afwijkingen hieronder of in `PLANNING_VOORTGANG.md`.
+
+## 8. Afdrukken (30/11/2026)
+- [ ] Venster Afdrukken: animatie in het voorbeeldkader tijdens het laden.
+- [ ] Download PDF: voortgangsscherm, daarna het bestand en de knoppen Opnieuw downloaden en Terug naar de afdruk (ook in de geïnstalleerde app en op een tablet).
+- [ ] Groot logo zonder bedrijfsnaam op elk blad; lettertypes juist.
+- [ ] Vaste schaal Week: geen bladen zonder balken.
+- [ ] A4 staand, eigen marges, eigen periode, enkel fases, tab Globaal.
+- [ ] Projectsjabloon opnieuw toepassen met Vervang: pleisterwerk = 2 dagen × aantal appartementen.

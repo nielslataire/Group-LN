@@ -91,3 +91,9 @@ B te bevestigen schijven en boekhoudlijst · D poorten · E marge en kritieke we
 ## Voorgestelde volgorde
 
 A2 en A3 afwerken → C1/C2 (controle) → B1 tot B4 (appartementsgebouw) → E1 (projectsjabloon bij aanmaken) → D (uitbreiding) → G1 (screenshots) → F.
+
+## Update 30/11/2026
+- **D4 (PDF-deel) gebouwd:** planning afdrukken met voorbeeld (design 59d). Wacht op test door Niels in de app.
+- Eerste afdruk in de app door Niels; opmerkingen verwerkt (logo, geen lege bladen, animaties). Wacht op hertest.
+- Gelijst voor hertest: afdruk (alle punten hierboven) en "dagen per eenheid" na opnieuw toepassen met Vervang. Daarna committen.
+- Daarna nog te bouwen: E5 deadlinewaarschuwingen, planningskaart op het dashboard, D2, D6, E2–E4, G1 (helpafbeeldingen), G5 (samenvoegen met master).

@@ -60,6 +60,21 @@ namespace CPMCore.Documents.GlV2
         /// <summary>Diagonaal watermerk over elke pagina (bv. "TESTGEGEVENS" bij een controle uit een testomgeving); null = geen.</summary>
         protected virtual string? Watermark => null;
 
+        // Marges in mm; standaard volgens punt 35a. Een document met een instelbare afdruk (planning) overschrijft ze.
+        protected virtual float MargeLinksMm => GlV2PdfTheme.ZijMargeMm;
+        protected virtual float MargeRechtsMm => GlV2PdfTheme.ZijMargeMm;
+        /// <summary>Wit tussen de bovenste band en de kop.</summary>
+        protected virtual float KopBovenMm => 10f;
+        /// <summary>Wit tussen de kop en de inhoud.</summary>
+        protected virtual float InhoudBovenMm => 10f;
+        /// <summary>Wit tussen de voettekst en de onderste band.</summary>
+        protected virtual float VoetOnderMm => 4f;
+
+        /// <summary>Breedte van de titelkolom rechts in de volledige kop.</summary>
+        protected virtual float TitelBreedteMm => CompactNote is null ? 90f : 120f;
+        /// <summary>Hoogstens zoveel regels voor de titel in de volledige kop; null = vrij.</summary>
+        protected virtual int? TitelMaxRegels => null;
+
         /// <summary>De eigenlijke pagina-inhoud.</summary>
         protected abstract void Content(IContainer c);
 
@@ -98,7 +113,7 @@ namespace CPMCore.Documents.GlV2
                 page.Header().Column(col =>
                 {
                     col.Item().Height(GlV2PdfTheme.BandHoogteMm, Unit.Millimetre).Background(Accent);
-                    col.Item().PaddingHorizontal(GlV2PdfTheme.ZijMargeMm, Unit.Millimetre).PaddingTop(10, Unit.Millimetre).Column(head =>
+                    col.Item().PaddingLeft(MargeLinksMm, Unit.Millimetre).PaddingRight(MargeRechtsMm, Unit.Millimetre).PaddingTop(KopBovenMm, Unit.Millimetre).Column(head =>
                     {
                         if (FullHeaderOnEveryPage)
                         {
@@ -117,14 +132,15 @@ namespace CPMCore.Documents.GlV2
                 });
 
                 page.Content()
-                    .PaddingHorizontal(GlV2PdfTheme.ZijMargeMm, Unit.Millimetre)
-                    .PaddingTop(10, Unit.Millimetre)
+                    .PaddingLeft(MargeLinksMm, Unit.Millimetre)
+                    .PaddingRight(MargeRechtsMm, Unit.Millimetre)
+                    .PaddingTop(InhoudBovenMm, Unit.Millimetre)
                     .Element(content);
 
                 page.Footer().Column(col =>
                 {
-                    col.Item().PaddingHorizontal(GlV2PdfTheme.ZijMargeMm, Unit.Millimetre).Element(Footer);
-                    col.Item().Height(4, Unit.Millimetre);
+                    col.Item().PaddingLeft(MargeLinksMm, Unit.Millimetre).PaddingRight(MargeRechtsMm, Unit.Millimetre).Element(Footer);
+                    col.Item().Height(VoetOnderMm, Unit.Millimetre);
                     col.Item().Height(GlV2PdfTheme.BandHoogteMm, Unit.Millimetre).Background(Accent);
                 });
             });
@@ -141,11 +157,12 @@ namespace CPMCore.Documents.GlV2
                     if (Company.LogoBytes is { Length: > 0 })
                         logo.Image(Company.LogoBytes).FitHeight();
                 });
-                row.ConstantItem(CompactNote is null ? 90 : 120, Unit.Millimetre).AlignRight().Column(title =>
+                row.ConstantItem(TitelBreedteMm, Unit.Millimetre).AlignRight().Column(title =>
                 {
                     if (!string.IsNullOrWhiteSpace(Kicker))
                         title.Item().AlignRight().Text(Kicker!.ToUpperInvariant()).FontFamily(BodyFont).FontSize(7).Bold().LetterSpacing(0.18f).FontColor(CompactKickerKleur ?? Accent);
-                    title.Item().AlignRight().Text(DocumentTitle).FontFamily(TitleFont).FontSize(22).FontColor(GlV2PdfTheme.Inkt);
+                    var titel = title.Item().AlignRight().Text(DocumentTitle).FontFamily(TitleFont).FontSize(22).FontColor(GlV2PdfTheme.Inkt);
+                    if (TitelMaxRegels is int regels) titel.ClampLines(regels);
                     if (!string.IsNullOrWhiteSpace(DocumentNumber))
                         title.Item().AlignRight().Text(DocumentNumber!).FontFamily(BodyFont).FontSize(9).SemiBold().FontColor(Accent)
                             .EnableFontFeature(FontFeatures.TabularFigures);
