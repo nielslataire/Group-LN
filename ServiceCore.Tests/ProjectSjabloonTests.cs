@@ -111,6 +111,25 @@ public class ProjectSjabloonTests
         Assert.Equal(2, db.BouwPlanningEenheid.Count(e => e.BouwPlanningId == plan.Id));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]   // in de hoofdplanning hangen geen eenheden: toch tellen alle hoofdeenheden van het project mee
+    public async Task Dagen_per_eenheid_tellen_alle_hoofdeenheden_van_een_gebouw(bool inHoofdplanning)
+    {
+        var (svc, db, id) = Maak();
+        db.PlanningSjabloonTaak.Single().DuurPerEenheid = 2m;
+        db.UnitTypes.Add(new UnitTypes { Id = 90, Name = "Parking", GroupId = 2 });
+        db.Units.Add(new Units { Id = 13, Name = "Parking 1", ProjectId = ProjectId, TypeId = 90 });   // telt niet mee
+        if (inHoofdplanning) db.BouwPlanning.Add(new BouwPlanning { ProjectId = ProjectId, Naam = "Hoofdplanning", IsHoofd = true, IsActief = true, CreatedDate = DateTime.UtcNow });
+        db.SaveChanges();
+
+        var r = await svc.Toepassen(ProjectId, id, new ProjectSjabloonAntwoorden { Verdiepingen = 1, EenPlanningVoorAlles = true, InHoofdplanning = inHoofdplanning }, "u1");
+
+        Assert.True(r.Ok, r.Fout);
+        Assert.Equal(inHoofdplanning, db.BouwPlanning.Single(b => db.PlanningSectie.Any(s => s.BouwPlanningId == b.Id)).IsHoofd);
+        Assert.Equal(4, db.PlanningTaak.Single().Duur);   // 2 dagen x 2 woningen
+    }
+
     [Fact]
     public async Task Een_sjabloon_met_blokken_per_bouwlaag_is_een_gebouw_en_woningen_niet()
     {

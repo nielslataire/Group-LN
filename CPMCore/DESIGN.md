@@ -8030,3 +8030,17 @@ UI op de planningpagina: in de tabbalk de knoppen **Sjabloon**, **Als sjabloon**
 
 ### Instellingen › Bouwstaten (24/11/2026, migratie 158)
 Lijst per groep (`BouwstaatAdmin/IndexV2`, kaarten met de `.gl-v2-auto-*`-rijen en kolommen `.gl-v2-auto-grid--bs` uit `gl-v2-instellingen-bouwstaten.css`) en een editor (`EditV2`, gewoon form met `GlV2Text`, `_SelectList` en `GlV2ToggleSwitch`). Rijklik en de bevestigingsmodal (`data-bv-*`) komen uit de shell, dus er is geen eigen JS. Recht = `Settings.Planningssjablonen`. De code ligt vast na het aanmaken; een gebruikte bouwstaat kan enkel inactief gezet worden. Service: `IBouwstaatService` / `BouwstaatService`.
+
+## Update 30/11/2026 — Planning afdrukken (design-handoff 59d, aangevuld zoals in MS Project)
+
+Knop **Afdrukken** (`.js-pl-print`: Gantt-werkbalk, gsm onder Meer) opent `#gl-v2-pl-af` (`.gl-v2-modal-form.gl-v2-pl-af-modal`, links de instellingen, rechts het voorbeeld per blad; < 1024px onder elkaar). Het hoofdscript stuurt het event `gl-v2-pl:afdrukken` met de open planning; de rest staat in `gl-v2-projecten-planning-afdruk.js` (keuzes in localStorage, behalve de periode).
+
+- **Indeling:** `ServiceCore/Planning/PlanningAfdruk.cs` (zuivere functie op `PlanningStaat`, maten in mm): rijen, kolommen, tijdschaal (Passend, of vaste Dag/Week/Maand met meerdere bladen breed), paginering en de Gantt als SVG. Tests: `PlanningAfdrukTests`.
+- **Document:** `Documents/GlV2/PlanningDocumentV2.cs` op `GlV2PdfDocumentBase` (compacte kop vanaf blad 1, A3/A4, liggend/staand). Rasterlijnen in de SVG als smalle vlakken: SVG-lijnen worden te donker getekend.
+- **Opmaak volgens de mockup 59d** (kop met projectnaam, strook kerngegevens, omkaderde tabel, arcering, labels op vandaag en deadline, voet op één regel). Lees bij een ontwerppunt altijd de mockup zelf: `CRM Planning.html` is gebundeld, de opmaak zit in het `__bundler/template`-script (JSON).
+- **Marges** instelbaar (3–40 mm) via `GlV2PdfDocumentBase.MargeLinksMm/MargeRechtsMm/KopBovenMm/InhoudBovenMm/VoetOnderMm`; de standaardwaarden voor andere documenten zijn niet veranderd.
+- **Kop:** de volledige kop op elk blad (`FullHeaderOnEveryPage`): groot logo zonder bedrijfsnaam, zoals de andere documenten. Nieuw in de basis: `TitelBreedteMm` en `TitelMaxRegels` (standaard ongewijzigd), zodat een lange projectnaam op een smal blad niet overloopt.
+- **Geen lege bladen:** een blad zonder balken wordt overgeslagen; bij een vaste schaal loopt de periode niet door tot de deadline. Kolom afwijking en legende basisplanning/verletdag enkel als er gegevens zijn.
+- **Animaties:** het gedeelde `GlV2ProgressScreen` in het voorbeeldkader (`#gl-v2-pl-af-laad`) en over het venster bij **Download PDF** (`#gl-v2-pl-af-download`: fetch + blob, daarna de staat ok of warn). De eigen downloadlink stopt de bubbel, anders opent `pwa.js` de blob in een tab.
+- **Server:** `ProjectPlanning/Afdruk` (PDF, `download=false` = inline) en `AfdrukVoorbeeld` (PNG per blad, hoogstens 12), leesrecht op de planning.
+- **Help:** `HelpContent/projecten/planning-afdrukken.md` (screen `planning-index`).

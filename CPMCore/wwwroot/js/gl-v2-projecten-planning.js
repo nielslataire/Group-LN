@@ -3017,5 +3017,13 @@
         if (e.target.closest(".js-pl-q-instel")) { e.preventDefault(); if (actief() && state.actiefPlanningId !== GLOBAAL) openPlanning(true); }
     });
 
+    // Afdrukken (eigen script gl-v2-projecten-planning-afdruk.js): geef door welke planning open staat
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest(".js-pl-print")) return;
+        e.preventDefault();
+        var a = actief();
+        document.dispatchEvent(new CustomEvent("gl-v2-pl:afdrukken", { detail: { planningId: a ? a.id : 0, naam: a ? a.naam : "" } }));
+    });
+
     render();
 })();

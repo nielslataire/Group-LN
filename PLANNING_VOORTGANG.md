@@ -492,3 +492,21 @@ Besluiten Niels: kiezen bij het aanmaken van het project én later (op de projec
 - **D3 projectdetail:** regel met de planning in één oogopslag (werkdagen, start, einde, termijn, marge, bij meerdere plannings de globale samenvatting). De kaart op het dashboard is nog niet gebouwd.
 - **Opruiming traject:** `_migrations/OPRUIMEN_traject_parkings_bergingen.sql` (standaard enkel tonen, @Uitvoeren = 1 om echt te verwijderen; laat gestarte of gekoppelde mijlpalen staan).
 - **Niet gebouwd uit D:** D1 werkkalender-paneel (de verlofdagen en het weerstation staan al op Projecten › Weather en Instellingen › Verlofdagen; een tweede paneel zou dubbel zijn), D2 \"Fases uit het budget\" (vraagt een keuze over hoe budgetfases naar planningsfases vertalen), D6 slepen van een hele fase, afhankelijkheid trekken, selectiebalk, samenvoegen bij conflict en tablet-verfijning (vraagt browsertests), en de dashboardkaart.
+
+## Update 30/11/2026 – browsertest van het werk van 28/11 door Niels
+- In orde: gevelafwerking, parkings en bergingen / projectsjabloon op het project (3 en 4: "ok voor zover gezien"), weerstation en mijlpaal koppelen, projectdetail, Excel en CSV, tekst in een trigger.
+- **Fout gevonden en hersteld:** "dagen per eenheid" telde niet op bij een appartementsgebouw (pleisterwerk 2 dagen in plaats van 2 × aantal eenheden). Oorzaak: met "In de hoofdplanning" (staat standaard aan) hangen er geen eenheden aan de planning, dus rekende `PlanningService.HoofdEenhedenVanPlanning` met 1. De hoofdplanning telt nu alle hoofdeenheden van het project zonder eigen planning. Test toegevoegd; 560 tests slagen, 2 falen (`StructuredReferenceServiceTests`, niet planning). Nog door Niels te hertesten: projectsjabloon opnieuw toepassen met Vervang.
+
+## Update 30/11/2026 – planning afdrukken (59d, zoals in MS Project)
+- Venster **Afdrukken** met voorbeeld per blad: A3/A4, liggend/staand, schaal Passend/Dag/Week/Maand, regels verkleinen tot één blad, periode, alle taken of enkel fases, kolomkeuze en wat getoond wordt; Download PDF en Afdrukken.
+- Code: `PlanningAfdruk` (ServiceCore), `PlanningDocumentV2`, endpoints `Afdruk` en `AfdrukVoorbeeld`, `gl-v2-projecten-planning-afdruk.js`. Geen migratie.
+- Gecontroleerd: 565 tests slagen (5 nieuw), 2 falen (`StructuredReferenceServiceTests`, niet planning); CPMCore bouwt; voorbeeldbladen en venster bekeken als losse render met voorbeeldgegevens. **Niet in de draaiende app getest.**
+- Later op 30/11: de opmaak is naar de mockup 59d gebracht (eerst was enkel de tekst ervan gebruikt) en de **marges** zijn instelbaar (Normaal, Smal, Eigen). Gerenderd voor A3/A4, liggend/staand en marges 3, 18 en 40 mm zonder overloop.
+- Niet gedaan uit MS Project: kop- en voettekst aanpassen, kolommen elk blad al dan niet herhalen (ze staan op elk blad).
+
+## Update 30/11/2026 (namiddag) – eerste afdruk in de echte app door Niels (Residentie Hofstede) en correcties
+- Niels drukte in de app af (A3 liggend, week- of vaste schaal, 10 bladen). Gemeld: animatie bij Download en bij het laden van het voorbeeld, logo groter en zonder bedrijfsnaam, bladen zonder balken (o.a. blad 4).
+- Aangepast: groot logo zonder naam op elk blad; bladen zonder balken weg; bij een vaste schaal niet meer doorrekenen tot de deadline; geen pijlen naar balken buiten het blad; kolom Afw. en legende basisplanning/verletdag enkel met gegevens; voortgangsscherm bij Download PDF; animatie in het voorbeeldkader.
+- Gecontroleerd: 570 tests slagen, 2 falen (`StructuredReferenceServiceTests`); CPMCore bouwt; 40 afdrukvarianten renderen zonder overloop; venster en beide animaties als losse render bekeken. **Deze correcties zijn nog niet in de draaiende app getest.**
+- **Te controleren:** in die afdruk duurt de afwerking nog 1 à 2 dagen (fase Afwerking 9 werkdagen), dus zonder "dagen × eenheden". Waarschijnlijk is de planning van vóór de correctie van vandaag: projectsjabloon opnieuw toepassen met **Vervang**. Blijft het dan 2 dagen voor pleisterwerk, dan opnieuw onderzoeken (aantal hoofdeenheden en koppeling van eenheden van dat project).
+- Alles van vandaag is nog **niet gecommit**. Geen migratie nodig.

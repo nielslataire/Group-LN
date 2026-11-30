@@ -761,10 +761,22 @@ public class PlanningService : IPlanningService
 
     private static int? VerwijstNaar(Mijlpaal m) => m.BronRefId ?? (int.TryParse((m.BronParam ?? "").Trim(), out var x) ? x : (int?)null);
 
-    private async Task<int> HoofdEenhedenVanPlanning(int bouwPlanningId)
+    /// <summary>
+    /// Het aantal hoofdeenheden (woning, appartement, commercieel) van een planning, minstens 1. Aan de hoofdplanning hangen meestal geen eenheden:
+    /// ze staat dan voor het hele gebouw, dus tellen alle eenheden van het project mee die niet in een andere actieve planning zitten.
+    /// </summary>
+    private async Task<int> HoofdEenhedenVanPlanning(BouwPlanning planning)
     {
-        var groepen = await _db.BouwPlanningEenheid.AsNoTracking().Where(e => e.BouwPlanningId == bouwPlanningId)
-            .Join(_db.Units.AsNoTracking(), e => e.UnitId, u => u.Id, (e, u) => u.Type != null ? (int?)u.Type.GroupId : null).ToListAsync();
+        var ids = await _db.BouwPlanningEenheid.AsNoTracking().Where(e => e.BouwPlanningId == planning.Id).Select(e => e.UnitId).ToListAsync();
+        var eenheden = _db.Units.AsNoTracking().Where(u => u.ProjectId == planning.ProjectId);
+        if (ids.Count == 0 && planning.IsHoofd)
+        {
+            var elders = await _db.BouwPlanning.AsNoTracking().Where(p => p.ProjectId == planning.ProjectId && p.IsActief && p.Id != planning.Id)
+                .Join(_db.BouwPlanningEenheid.AsNoTracking(), p => p.Id, e => e.BouwPlanningId, (p, e) => e.UnitId).ToListAsync();
+            eenheden = eenheden.Where(u => !elders.Contains(u.Id));
+        }
+        else eenheden = eenheden.Where(u => ids.Contains(u.Id));
+        var groepen = await eenheden.Select(u => u.Type != null ? (int?)u.Type.GroupId : null).ToListAsync();
         return Math.Max(1, groepen.Count(g => g == null || g == 1 || g == 4));
     }
 
@@ -1809,7 +1821,7 @@ public class PlanningService : IPlanningService
             if (eersteNieuw) { bewerkt.Add("p" + bp.Id); eersteNieuw = false; }
 
             // Taken met "dagen per eenheid" duren dagen × het aantal hoofdeenheden (woning, appartement, commercieel) van deze planning
-            var aantalEenheden = await HoofdEenhedenVanPlanning(bp.Id);
+            var aantalEenheden = await HoofdEenhedenVanPlanning(bp);
             var uit = PlanningSjabloonUitrol.Rol(sjabloon, new SjabloonVariabelen(Math.Max(1, b.Verdiepingen), b.Kelder, b.Dak, b.Terrassen, GevelAfwerkingen.Schoon(b.Gevelafwerkingen), aantalEenheden));
             foreach (var w in uit.Waarschuwingen) waarschuwingen.Add($"{naam}: {w}");
 
