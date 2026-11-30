@@ -1263,3 +1263,18 @@ System.Web.HttpException (0x80004005): A public action method 'Index' was not fo
    bij System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
    bij System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
 ---
+2026-11-30 09:20:32 | url=http://localhost:62633/References/Index | HttpException: A public action method 'Index' was not found on controller 'WWWCOPRO.ReferencesController'.
+System.Web.HttpException (0x80004005): A public action method 'Index' was not found on controller 'WWWCOPRO.ReferencesController'.
+   bij System.Web.Mvc.Controller.HandleUnknownAction(String actionName)
+   bij System.Web.Mvc.Controller.<BeginExecuteCore>b__1d(IAsyncResult asyncResult, ExecuteCoreState innerState)
+   bij System.Web.Mvc.Async.AsyncResultWrapper.WrappedAsyncVoid`1.CallEndDelegate(IAsyncResult asyncResult)
+   bij System.Web.Mvc.Controller.EndExecuteCore(IAsyncResult asyncResult)
+   bij System.Web.Mvc.Async.AsyncResultWrapper.WrappedAsyncVoid`1.CallEndDelegate(IAsyncResult asyncResult)
+   bij System.Web.Mvc.Controller.EndExecute(IAsyncResult asyncResult)
+   bij System.Web.Mvc.MvcHandler.<BeginProcessRequest>b__5(IAsyncResult asyncResult, ProcessRequestState innerState)
+   bij System.Web.Mvc.Async.AsyncResultWrapper.WrappedAsyncVoid`1.CallEndDelegate(IAsyncResult asyncResult)
+   bij System.Web.Mvc.MvcHandler.EndProcessRequest(IAsyncResult asyncResult)
+   bij System.Web.HttpApplication.CallHandlerExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute()
+   bij System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
+   bij System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
+---

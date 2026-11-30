@@ -842,6 +842,10 @@ namespace CPMCore.Controllers
         [Breadcrumb("Project bewerken", FromAction = nameof(Index))]
         public async Task<IActionResult> Edit(EditProjectDetail model)
         {
+            // Opgeleverd kan enkel met een datum voorlopige oplevering (de realisatiepagina van de website rekent erop).
+            if (model.SelectedStatus == (int)ProjectStatusType.Opgeleverd && model.Project.DeliveryDate == null)
+                ModelState.AddModelError("Project.DeliveryDate", "Vul de datum van de voorlopige oplevering in: die is verplicht bij de status Opgeleverd.");
+
             if (!ModelState.IsValid)
             {
                 SetPageHeader("bx bx-building-house", $"Project - {model.Project.Name}");

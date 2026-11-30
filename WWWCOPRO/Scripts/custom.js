@@ -419,4 +419,21 @@ $(function () {
         window.location.href = baseUrl + (qs ? '?' + qs : '');
     });
 
+    // ============================================================
+    // Na een formulierverzending met paginaherlaad: terug naar het formulier springen
+    // (eerste foutmelding, of anders het blok zelf). De view zet data-scroll-na-post enkel bij een POST.
+    // ============================================================
+    var $naPost = $('[data-scroll-na-post]');
+    if ($naPost.length) {
+        // Na window.load, zodat afbeeldingen de positie niet meer verschuiven
+        $(window).on('load', function () {
+            var $veld = $naPost.find('.input-validation-error').first();
+            var $fout = $naPost.find('.field-validation-error, .grond-aanvraag-fout').first();
+            var $doel = $veld.length ? $veld.parent() : ($fout.length ? $fout : $naPost);
+            // 120px marge voor de vaste header
+            window.scrollTo(0, Math.max(0, $doel.offset().top - 120));
+            if ($veld.length) { $veld.get(0).focus({ preventScroll: true }); }
+        });
+    }
+
 });

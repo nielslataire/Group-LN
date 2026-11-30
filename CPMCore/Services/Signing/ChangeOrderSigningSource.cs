@@ -307,19 +307,14 @@ public sealed class ChangeOrderSigningSource : ISigningDocumentSource
         return string.IsNullOrWhiteSpace(label) ? null : label;
     }
 
-    /// <summary>De verkoopverantwoordelijke van het project, anders de projectverantwoordelijke
-    /// (Project.AspNetUser). Zonder e-mail: lege lijst — de service logt dat als NotificationFailed.</summary>
+    /// <summary>Interne meldingen over een wijzigingsopdracht (ondertekend of geweigerd) gaan enkel naar de projectleider
+    /// (Project.AspNetUser), niet naar de verkoopverantwoordelijke. Zonder e-mail: lege lijst, de service logt dat als NotificationFailed.</summary>
     public async Task<IReadOnlyList<SigningMailRecipient>> GetInternalNotificationRecipientsAsync(int sourceEntityId, CancellationToken ct = default)
     {
-        var project = await _db.ChangeOrder.AsNoTracking()
+        var user = await _db.ChangeOrder.AsNoTracking()
             .Where(c => c.Id == sourceEntityId)
-            .Select(c => c.Project)
-            .Include(p => p.SalesResponsibleAspNetUser)
-            .Include(p => p.AspNetUser)
+            .Select(c => c.Project.AspNetUser)
             .FirstOrDefaultAsync(ct);
-        if (project is null) return Array.Empty<SigningMailRecipient>();
-
-        var user = project.SalesResponsibleAspNetUser ?? project.AspNetUser;
         if (user is null || string.IsNullOrWhiteSpace(user.Email)) return Array.Empty<SigningMailRecipient>();
         var name = string.Join(" ", new[] { user.Voornaam, user.Familienaam }.Where(s => !string.IsNullOrWhiteSpace(s)));
         return new[] { new SigningMailRecipient(string.IsNullOrWhiteSpace(name) ? user.Email : name, user.Email) };

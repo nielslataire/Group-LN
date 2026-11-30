@@ -4,7 +4,7 @@ topic: facturatie-wijzigingen
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-11
+updated: 2026-11-30
 screens: wijzigingen-opmaken
 synonyms: WO, meerwerk, minwerk, wijzigingsopdracht, itsme, meerdere leveranciers, leverancier toevoegen
 newsTag: Bijgewerkt
@@ -155,6 +155,8 @@ Op een tablet is **Voorbeeld-PDF** bovenaan een knop met enkel een icoon, en ver
 
 De status toont hoeveel eigenaars al getekend hebben. Na de laatste handtekening voegt CPM het
 ondertekeningsblad toe als pagina 2. De wijzigingsopdracht komt dan in het facturatieplan.
+
+De projectbeheerder van het project krijgt na de laatste handtekening automatisch een e-mail met de bevestiging en de ondertekende wijzigingsopdracht als PDF-bijlage. Je stelt die persoon in bij **Bewerken** van het project. De mail vertrekt alleen als die gebruiker een e-mailadres heeft. Registreer je zelf een papieren handtekening, dan komt er geen interne mail. Weigert een eigenaar te ondertekenen, dan krijgt de projectbeheerder daar een e-mail over, met de reden.
 
 ### Zien wat de klant met de link deed
 

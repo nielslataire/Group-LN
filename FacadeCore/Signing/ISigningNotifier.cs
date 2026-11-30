@@ -22,7 +22,8 @@ public interface ISigningNotifier
     /// <summary>Naar elke ondertekenaar zodra het volledige dossier voltooid is: ondertekende PDF als bijlage + downloadlink (§9.5).</summary>
     Task SendCompletedToPartyAsync(SigningMailDocument document, SigningMailRecipient recipient, byte[]? finalPdf, string? downloadUrl, CancellationToken ct = default);
 
-    Task SendCompletedInternalAsync(SigningMailDocument document, IReadOnlyList<SigningMailRecipient> recipients, string internalUrl, CancellationToken ct = default);
+    /// <summary>Interne bevestiging van een voltooid dossier, met het ondertekende document als bijlage.</summary>
+    Task SendCompletedInternalAsync(SigningMailDocument document, IReadOnlyList<SigningMailRecipient> recipients, byte[]? finalPdf, string internalUrl, CancellationToken ct = default);
 
     Task SendDeclinedInternalAsync(SigningMailDocument document, IReadOnlyList<SigningMailRecipient> recipients, string declinedBy, string reason, string internalUrl, CancellationToken ct = default);
 

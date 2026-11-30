@@ -5,7 +5,7 @@ parent: project-bewerken
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-10-12
+updated: 2026-11-30
 screens: projecten-bewerken
 synonyms: partners, architect, ingenieur, veiligheidscoördinator, EPB, notaris, verplichte documenten, oplevering, keuring
 description: de tabbladen Partners en Documenten
@@ -30,7 +30,7 @@ faq:
 5. Klik op **Wijzigingen opslaan**.
 
 De gekozen partners staan daarna in de kaart **Algemene gegevens** op de projectpagina.
-De verkoopverantwoordelijke is de gebruiker die je hier kiest. CPM mailt die persoon bij een getekend meerwerk (anders de projectverantwoordelijke) en verwittigt hem of haar via de trajecttriggers voor de rol Verkoper.
+De verkoopverantwoordelijke is de gebruiker die je hier kiest. CPM verwittigt die persoon via de trajecttriggers voor de rol Verkoper. De mails over het ondertekenen of weigeren van een wijzigingsopdracht gaan niet naar de verkoopverantwoordelijke, maar naar de projectbeheerder.
 
 ## Verplichte documenten aanduiden
 

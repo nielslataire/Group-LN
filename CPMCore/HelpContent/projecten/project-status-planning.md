@@ -5,7 +5,7 @@ parent: project-bewerken
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-10-12
+updated: 2026-11-30
 screens: projecten-bewerken
 synonyms: status, opstart, in uitvoering, afgewerkt, opgeleverd, opleverdatum, startdatum, weerstation, weerverletdagen
 description: de tabbladen Status & foto en Planning
@@ -25,7 +25,8 @@ faq:
 
 1. Open **Bewerken** en kies het tabblad **Status & foto**.
 2. Kies de **Status**: **Opstart**, **In uitvoering**, **Afgewerkt** of **Opgeleverd**.
-3. Klik op **Wijzigingen opslaan**.
+3. Kies je **Opgeleverd**, vul dan op het tabblad **Planning** ook de datum **Voorlopige oplevering** in. Zonder die datum kan je niet opslaan: de tab **Planning** krijgt een rode stip en het foutoverzicht brengt je naar het veld.
+4. Klik op **Wijzigingen opslaan**.
 
 ![Status, type project, grondaandelen en publicatie](/img/help/projecten/project-status-planning/1-status.png)
 
@@ -46,7 +47,7 @@ Zonder foto toont de projectenlijst een lege groene placeholder.
 1. Kies het tabblad **Planning**.
 2. Vul de **Startdatum project** in: de start van het hele project, bijvoorbeeld de grondoptie. Het traject rekent zijn streefdatums vanaf die datum.
 3. Vul de **Aanvangsdatum bouwwerken** en de **Uitvoeringstermijn** in. De uitvoeringstermijn geef je in werkdagen. De planning rekent vanaf de aanvangsdatum van de bouwwerken, en de uiterlijke einddatum is die aanvangsdatum plus de uitvoeringstermijn.
-4. Laat **Voorlopige oplevering** en **Definitieve oplevering** leeg tot ze echt gebeurd zijn. Dit zijn de werkelijke datums. Zodra je ze invult, wordt de bijhorende mijlpaal in het traject bereikt.
+4. Laat **Voorlopige oplevering** en **Definitieve oplevering** leeg tot ze echt gebeurd zijn. Dit zijn de werkelijke datums. Bij de status **Opgeleverd** is **Voorlopige oplevering** verplicht. Zodra je ze invult, wordt de bijhorende mijlpaal in het traject bereikt.
 5. Kies het **Weerstation** voor dit project.
 6. Klik op **Wijzigingen opslaan**.
 

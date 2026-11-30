@@ -71,7 +71,7 @@ End Section
     </div>
 
     <div class="contact-form-panel">
-        <div class="contact-form-inner reveal">
+        <div class="contact-form-inner reveal" @(If(IsPost, "data-scroll-na-post", ""))>
             @If ViewBag.SubmitSuccess IsNot Nothing AndAlso ViewBag.SubmitSuccess Then
                 @<div class="contact-success">
                     <div class="contact-success-check">

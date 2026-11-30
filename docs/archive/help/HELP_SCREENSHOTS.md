@@ -60,7 +60,7 @@ Volg het Playwright-recept in CPMCore/DESIGN.md ("Schermafbeeldingen maken"): ei
 | betalingsschijven-volgen | 3 | CPMCore/wwwroot/img/help/facturatie-wijzigingen/betalingsschijven-volgen/3-bereikt-venster.png | idem | venster Schijf bereikt aanduiden | eenheid · klantnamen |
 | betalingsgroep-instellen | 3 | CPMCore/wwwroot/img/help/facturatie-wijzigingen/betalingsgroep-instellen/3-schijven.png | Projecten/PaymentGroupEditV2 | kaart Betalingsschijven met totaalbolletje | eenheidsnamen |
 | betalingsgroep-instellen | 1 | CPMCore/wwwroot/img/help/facturatie-wijzigingen/betalingsgroep-instellen/1-nieuwe-groep.png | Projecten/PaymentStagesV2 | venster Nieuwe betalingsgroep | projectnamen in de lijst |
-| offertes-en-wijzigingen-volgen | 1 | CPMCore/wwwroot/img/help/facturatie-wijzigingen/offertes-en-wijzigingen-volgen/1-kpis-lijst.png | Projecten/ChangeOrdersV2 | KPI-strip + tabel Wijzigingsopdrachten | klant-, leveranciers- en eenheidsnamen |
+| offertes-en-wijzigingen-volgen | 1 | CPMCore/wwwroot/img/help/facturatie-wijzigingen/offertes-en-wijzigingen-volgen/1-kpis-lijst.png | Projecten/ChangeOrdersV2 | opnieuw nemen: KPI-strip + tabel Wijzigingsopdrachten met sorteerpijlen en bladerbalk | klant-, leveranciers- en eenheidsnamen |
 | offertes-en-wijzigingen-volgen | 5 | CPMCore/wwwroot/img/help/facturatie-wijzigingen/offertes-en-wijzigingen-volgen/5-nieuw-menu.png | idem | open menu Nieuw | geen |
 | bedrijven-beheren | 1 | CPMCore/wwwroot/img/help/instellingen/bedrijven-beheren/1-lijst.png | Instellingen/IssuerCompanies | tabel met rijen | btw-nummers, IBAN |
 | bedrijf-bewerken | 2 | CPMCore/wwwroot/img/help/instellingen/bedrijf-bewerken/2-identiteit.png | Instellingen/IssuerCompanies/Edit/{id} | tabbalk + kaart Identiteit | btw-/ondernemingsnummer |
