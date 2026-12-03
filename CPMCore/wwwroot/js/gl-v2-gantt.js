@@ -166,6 +166,7 @@
                 bars += "<button type=\"button\" class=\"" + cls + "\" data-key=\"" + esc(r.key) + "\" style=\"left:" + r1(left) + "px;width:" + r1(w) + "px;top:" + t + "px;height:" + h + "px\" aria-label=\"" + aria + "\">"
                     + (r.progress > 0 ? "<span class=\"gl-v2-gantt-progress\" style=\"width:" + Math.min(100, r.progress) + "%\"></span>" : "")
                     + (r.pinned ? "<i class=\"ph ph-push-pin gl-v2-gantt-pin\" aria-hidden=\"true\"></i>" : "")
+                    + (r.type === "phase" ? "<span class=\"gl-v2-gantt-grijp\" aria-hidden=\"true\"></span>" : "")
                     + "</button>";
                 var muntLb = r.coin ? 20 : 0;
                 if (r.coin) bars += "<span class=\"gl-v2-gantt-coin" + (r.coin.due ? " is-due" : "") + (r.coin.done ? " is-done" : "") + "\" style=\"left:" + r1(left + w - 4) + "px;top:" + (t + (h - 16) / 2) + "px\" title=\"Schijf " + esc(r.coin.nr) + "\">" + esc(r.coin.nr) + "</span>";

@@ -5,7 +5,7 @@ namespace FacadeCore;
 /// <summary>Eén wijziging aan de bouwplanning, vanuit de pagina. <see cref="Type"/> bepaalt welke velden gelezen worden.</summary>
 public sealed class PlanningCommando
 {
-    /// <summary>sjabloonToepassen · taakToevoegen · faseToevoegen · wijzig · verwijder · verplaats · basisVastleggen · verletMeetellen · herstel · planningToevoegen · planningWijzig · planningVerwijder · importeren</summary>
+    /// <summary>sjabloonToepassen · taakToevoegen · faseToevoegen · wijzig · verwijder · verplaats · verschuifFase · basisVastleggen · verletMeetellen · herstel · planningToevoegen · planningWijzig · planningVerwijder · importeren</summary>
     public string Type { get; set; } = "";
 
     /// <summary>De planning (hoofdplanning of bouwdeel) waarop het commando slaat; leeg of 0 = de hoofdplanning. Bij planningWijzig/planningVerwijder: de planning zelf.</summary>
@@ -209,6 +209,10 @@ public sealed class PlanningRij
     /// <summary>De voorgangers als gegevens (voor de pijlen in de Gantt).</summary>
     public List<PlanningLinkInfo> VoorgangerLinks { get; set; } = new();
     public string? BepalendeVoorganger { get; set; }
+
+    /// <summary>Vroeger dan deze datum kan de taak niet starten (voorgangers, start van project en planning); VroegsteDoor = het nummer van die voorganger.</summary>
+    public string? VroegsteStart { get; set; }
+    public string? VroegsteDoor { get; set; }
 
     /// <summary>Estafette: dezelfde taak in elke andere bouwdeelplanning, als voorgangertekst (bv. "Woning 1:3.2").</summary>
     public List<PlanningEstafetteVoorstel> EstafetteVoorstellen { get; set; } = new();

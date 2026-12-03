@@ -676,10 +676,41 @@
     // ── Commando's ──
     function token() { var t = document.querySelector("input[name=\"__RequestVerificationToken\"]"); return t ? t.value : ""; }
 
+    // Opdrachten gaan na elkaar naar de server (elke opdracht heeft de versie van de vorige nodig). Met opts.voorlopig staat de wijziging
+    // meteen op het scherm: de rijen van de server blijven apart bewaard, zodat een mislukte opdracht weer verdwijnt.
+    var wachtrij = Promise.resolve(), voorlopig = [], serverRijen = null, onderweg = 0, opslaanEl = null;
+    function kopie(rijen) { return rijen.map(function (r) { return Object.assign({}, r); }); }
+    function toonOpslaan() {
+        if (!opslaanEl) {
+            opslaanEl = document.createElement("div"); opslaanEl.className = "gl-v2-pl-opslaan"; opslaanEl.setAttribute("role", "status");
+            opslaanEl.innerHTML = "<i class=\"ph ph-circle-notch\" aria-hidden=\"true\"></i><span>Opslaan en doorrekenen …</span>";
+            $("gl-v2-pl-root").appendChild(opslaanEl);
+        }
+        opslaanEl.hidden = onderweg === 0;
+    }
+    function weg(wijziging) { var i = voorlopig.indexOf(wijziging); if (i >= 0) voorlopig.splice(i, 1); }
+    function draaiTerug(wijziging) {
+        if (!wijziging || voorlopig.indexOf(wijziging) < 0) return;
+        weg(wijziging);
+        state.rijen = kopie(serverRijen);
+        voorlopig.forEach(function (w) { w(); });
+        if (!voorlopig.length) serverRijen = null;
+        render();
+    }
     function send(cmd, opts) {
         opts = opts || {};
-        cmd.versie = state.versie || 0;
         if (cmd.planningId === undefined) cmd.planningId = state.actiefPlanningId || 0;
+        if (opts.voorlopig) {
+            if (!serverRijen) serverRijen = kopie(state.rijen);
+            voorlopig.push(opts.voorlopig); opts.voorlopig(); render();
+        }
+        onderweg++; toonOpslaan();
+        var klaar = wachtrij.then(function () { return verstuur(cmd, opts); }).then(function (ok) { onderweg--; toonOpslaan(); return ok; }, function (e) { onderweg--; toonOpslaan(); draaiTerug(opts.voorlopig); throw e; });
+        wachtrij = klaar.catch(function () { });
+        return klaar;
+    }
+    function verstuur(cmd, opts) {
+        cmd.versie = state.versie || 0;
         return fetch(cfg.commandoUrl, {
             method: "POST", credentials: "same-origin",
             headers: { "Content-Type": "application/json", "RequestVerificationToken": token(), "X-Requested-With": "XMLHttpRequest" },
@@ -690,11 +721,11 @@
             return r.json();
         }).then(function (res) {
             if (res.conflict) {
-                state = res.staat; shifted = {}; render();
+                state = res.staat; shifted = {}; voorlopig = []; serverRijen = null; render();
                 toast("warning", "Planning herladen", res.fout || "Iemand anders wijzigde de planning intussen.");
                 return false;
             }
-            if (!res.ok) { if (opts.onError) opts.onError(res.fout); else toonFout("Dat kan niet", res.fout || "De wijziging is niet bewaard."); return false; }
+            if (!res.ok) { draaiTerug(opts.voorlopig); if (opts.onError) opts.onError(res.fout); else toonFout("Dat kan niet", res.fout || "De wijziging is niet bewaard."); return false; }
             verbergFout();
             var vorige = {};
             state.rijen.forEach(function (r) { vorige[r.sleutel] = true; });
@@ -703,6 +734,11 @@
             if (cmd.type.indexOf("planning") === 0 || cmd.type === "sjabloonToepassen" || cmd.type === "importeren") resetView();
             shifted = {};
             (res.verschoven || []).forEach(function (k) { shifted[k] = true; });
+            // Wat nog onderweg is, blijft zichtbaar bovenop het antwoord van de server
+            weg(opts.voorlopig);
+            res._rijen = state.rijen;
+            serverRijen = voorlopig.length ? state.rijen : null;
+            if (serverRijen) { state.rijen = kopie(serverRijen); voorlopig.forEach(function (w) { w(); }); }
             if (cmd.type !== "herstel") { lastUndo = res.undo; undoIsRedo = false; }
             else lastUndo = res.undo;
             render();
@@ -713,6 +749,7 @@
             if (opts.after) opts.after(res);
             return true;
         }).catch(function (e) {
+            draaiTerug(opts.voorlopig);
             if (opts.onError) opts.onError(e.message); else toonFout("Opslaan mislukt", e.message || "Controleer je verbinding en probeer opnieuw.");
             return false;
         });
@@ -736,7 +773,8 @@
             if (field === "naam" && !nieuw) { cell.innerHTML = original; return; }
             var velden = {}; velden[field] = field === "duur" ? parseInt(nieuw, 10) : nieuw;
             if (field === "duur" && isNaN(velden.duur)) { cell.innerHTML = original; return; }
-            send({ type: "wijzig", soort: r.soort, id: r.id, velden: velden }, { onError: function (f) { cell.innerHTML = original; toonFout("Dat kan niet", f); } });
+            var nu = field === "naam" ? voorlopigeNaam(key, nieuw) : field === "duur" && r.soort === "taak" ? voorlopigeDuur(key, velden.duur) : null;
+            send({ type: "wijzig", soort: r.soort, id: r.id, velden: velden }, { voorlopig: nu, onError: function (f) { if (!nu) cell.innerHTML = original; toonFout("Dat kan niet", f); } });
         }
         input.addEventListener("keydown", function (e) {
             if (e.key === "Enter") { e.preventDefault(); stop(true); }
@@ -755,7 +793,7 @@
         var sm = e.target.closest("[data-act=schijf-markeer]");
         if (sm && canWrite) { schijfMarkeerLijst(String(sm.getAttribute("data-stage")).split(",").map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; })); return; }
         var tick = e.target.closest("[data-act=tick]");
-        if (tick && canWrite) { send({ type: "wijzig", soort: "taak", id: r.id, velden: { voortgang: r.afgerond ? 0 : 100 } }); return; }
+        if (tick && canWrite) { var pct = r.afgerond ? 0 : 100; send({ type: "wijzig", soort: "taak", id: r.id, velden: { voortgang: pct } }, { voorlopig: voorlopigeVoortgang(r.sleutel, pct) }); return; }
         var add = e.target.closest("[data-act=add-in]");
         if (add && canWrite) { openNieuwTaak({ sectieId: r.id }); return; }
         var ed = e.target.closest("[data-edit]");
@@ -833,28 +871,138 @@
     }
     function wisDragLabel() { if (dragLabel && dragLabel.parentNode) dragLabel.parentNode.removeChild(dragLabel); dragLabel = null; }
 
+    // ── Meteen tonen wat er verandert (de server rekent daarna de opvolgers door) ──
+    function eindeVan(startIso, duur) { return duur <= 1 ? startIso : nIso(verschuifWerkdagen(isoN(startIso), duur - 1)); }
+    // Een fase loopt van de vroegste start tot het laatste einde van wat erin zit
+    function fasesBijwerken() {
+        state.rijen.forEach(function (f) {
+            if (f.soort !== "fase") return;
+            var in_ = state.rijen.filter(function (x) { return x.soort === "taak" && x.start && x.wbs.indexOf(f.wbs + ".") === 0; });
+            if (!in_.length) return;
+            f.start = in_.reduce(function (a, x) { return x.start < a ? x.start : a; }, in_[0].start);
+            f.einde = in_.reduce(function (a, x) { return x.einde > a ? x.einde : a; }, in_[0].einde);
+            f.duur = werkdagenTot(isoN(f.start), isoN(f.einde));
+        });
+    }
+    function voorlopigeStart(key, startIso) {
+        return function () { var r = rowByKey(key); if (!r) return; r.start = startIso; r.einde = eindeVan(startIso, r.duur); if (r.beperking !== 1) r.beperking = 2; r.beperkingDatum = startIso; fasesBijwerken(); };
+    }
+    function voorlopigeDuur(key, duur) {
+        return function () { var r = rowByKey(key); if (!r || !r.start) return; r.duur = duur; r.isMijlpaal = duur === 0; r.einde = eindeVan(r.start, duur); fasesBijwerken(); };
+    }
+    function voorlopigeVoortgang(key, pct) { return function () { var r = rowByKey(key); if (!r) return; r.voortgang = pct; r.afgerond = pct >= 100; }; }
+    function voorlopigeNaam(key, naam) { return function () { var r = rowByKey(key); if (r) r.naam = naam; }; }
+    function voorlopigeFase(key, nieuwe) {
+        return function () {
+            if (!rowByKey(key)) return;
+            Object.keys(nieuwe).forEach(function (k) { var r = rowByKey(k); if (r) { r.start = nieuwe[k]; r.einde = eindeVan(r.start, r.duur); } });
+            fasesBijwerken();
+        };
+    }
+    // ── Tot waar mag het: de server geeft per taak de vroegst mogelijke start (voorgangers en start van het project) ──
+    function grens(r) { return r.beperking === 1 || !r.vroegsteStart ? null : r.vroegsteStart; }   // een vastgepinde taak mag overal
+    function waarom(r) { return r.vroegsteDoor ? "wacht op " + r.vroegsteDoor : "niet vóór de start van de planning"; }
+    function begrensTaak(r, iso) {
+        if (r.werkelijkStart) return { start: r.start, reden: "al gestart" };
+        var g = grens(r);
+        if (g && iso < r.start && iso < g) return { start: g < r.start ? g : r.start, reden: waarom(r) };
+        return { start: iso, reden: null };
+    }
+    // Wat elke taak in de fase werkelijk doet als je de fase k werkdagen verschuift: wie begrensd is, blijft staan, en wie daarop wacht ook
+    function planFase(f, k) {
+        var taken = state.rijen.filter(function (x) { return x.soort === "taak" && !x.afgerond && x.start && x.wbs.indexOf(f.wbs + ".") === 0; });
+        var binnen = {}, delta = {}, reden = null;
+        taken.forEach(function (t) { binnen["t" + t.id] = t; });
+        function interne(t) { return (t.voorgangerLinks || []).filter(function (l) { return binnen["t" + l.taakId]; }); }
+        function eigen(t) {
+            if (t.werkelijkStart) { reden = reden || t.wbs + " is al gestart"; return 0; }
+            var g = grens(t);
+            if (k >= 0 || !g) return k;
+            var ruimte = Math.min(0, werkdagenVerschil(isoN(t.start), isoN(g)));
+            if (ruimte > k) { if (!interne(t).length) reden = reden || t.wbs + " " + waarom(t); return ruimte; }
+            return k;
+        }
+        taken.forEach(function (t) { delta[t.sleutel] = eigen(t); });
+        if (k < 0) for (var ronde = 0; ronde < taken.length; ronde++) {
+            var gewijzigd = false;
+            taken.forEach(function (t) {
+                var l = interne(t); if (!l.length) return;
+                var houdt = Math.max.apply(null, l.map(function (x) { return delta["t" + x.taakId]; }));
+                if (houdt > delta[t.sleutel]) { delta[t.sleutel] = houdt; gewijzigd = true; }
+            });
+            if (!gewijzigd) break;
+        }
+        var nieuwe = {}, verst = 0;
+        taken.forEach(function (t) {
+            var d = delta[t.sleutel];
+            if (d) nieuwe[t.sleutel] = nIso(verschuifWerkdagen(isoN(t.start), d));
+            if (Math.abs(d) > Math.abs(verst)) verst = d;
+        });
+        var start = taken.reduce(function (a, t) { var s = nieuwe[t.sleutel] || t.start; return !a || s < a ? s : a; }, null);
+        state.rijen.forEach(function (x) { if (x.soort === "taak" && x.afgerond && x.start && x.wbs.indexOf(f.wbs + ".") === 0 && x.start < start) start = x.start; });
+        return { k: verst, nieuwe: nieuwe, start: start || f.start, reden: reden };
+    }
+    // De balken tijdens het slepen op hun werkelijke plaats zetten
+    function zetBalken(plan, f, px) {
+        [f].concat(state.rijen.filter(function (x) { return x.wbs.indexOf(f.wbs + ".") === 0; })).forEach(function (x) {
+            var b = document.querySelector("#gl-v2-pl-gantt .gl-v2-gantt-bar[data-key=\"" + x.sleutel + "\"]"); if (!b || !x.start) return;
+            var nieuw = x.soort === "taak" ? (plan.nieuwe[x.sleutel] || x.start)
+                : x === f ? plan.start
+                : state.rijen.filter(function (t) { return t.soort === "taak" && t.start && t.wbs.indexOf(x.wbs + ".") === 0; }).reduce(function (a, t) { var s = plan.nieuwe[t.sleutel] || t.start; return !a || s < a ? s : a; }, null) || x.start;
+            b.style.transform = nieuw === x.start ? "" : "translateX(" + ((isoN(nieuw) - isoN(x.start)) * px) + "px)";
+        });
+    }
+    function focusBalk(key) { var b = document.querySelector("#gl-v2-pl-gantt .gl-v2-gantt-bar[data-key=\"" + key + "\"]"); if (b) b.focus(); }
+
     // Een taak naar een nieuwe startdatum: "niet eerder beginnen dan" (of "moet beginnen op" als ze al vastgepind is)
     function schuifTaak(r, nieuweStartIso, refocus) {
-        if (nieuweStartIso === r.start) return;
+        var mag = begrensTaak(r, nieuweStartIso);
+        if (mag.start === r.start) {
+            if (nieuweStartIso !== r.start) { render(); toast("info", "De taak kan niet verschuiven", mag.reden.charAt(0).toUpperCase() + mag.reden.slice(1) + "."); if (refocus) focusBalk(r.sleutel); }
+            return;
+        }
+        nieuweStartIso = mag.start;
+        var key = r.sleutel;
         send({ type: "wijzig", soort: "taak", id: r.id, velden: { beperking: r.beperking === 1 ? 1 : 2, beperkingDatum: nieuweStartIso } }, {
             silent: false,
-            after: function () {
-                var nu = rowByKey(r.sleutel);
+            voorlopig: voorlopigeStart(key, nieuweStartIso),
+            after: function (res) {
+                var nu = (res._rijen || []).filter(function (x) { return x.sleutel === key; })[0];
                 if (nu && nu.start !== nieuweStartIso) toast("info", "De taak start op " + fmtFull(nu.start), "Een voorganger of een andere beperking bepaalt de start. Pas de voorganger of de wachttijd aan om vroeger te starten.");
-                if (refocus) { var b = document.querySelector("#gl-v2-pl-gantt .gl-v2-gantt-bar[data-key=\"" + r.sleutel + "\"]"); if (b) b.focus(); }
+                if (refocus) focusBalk(key);
             }
         });
+        if (refocus) focusBalk(key);
     }
     function zetVoortgang(r, pct, refocus) {
         if (pct === r.voortgang) return;
-        send({ type: "wijzig", soort: "taak", id: r.id, velden: { voortgang: pct } }, {
-            after: function () { if (refocus) { var b = document.querySelector("#gl-v2-pl-gantt .gl-v2-gantt-bar[data-key=\"" + r.sleutel + "\"]"); if (b) b.focus(); } }
-        });
+        var key = r.sleutel;
+        send({ type: "wijzig", soort: "taak", id: r.id, velden: { voortgang: pct } }, { voorlopig: voorlopigeVoortgang(key, pct), after: function () { if (refocus) focusBalk(key); } });
+        if (refocus) focusBalk(key);
     }
+
+    // Een hele fase verschuiven: de server past aan wat de fase op haar plaats houdt, de rest volgt de voorgangers
+    function schuifFase(r, dagenVerschil, refocus) {
+        if (!dagenVerschil) { render(); return; }
+        var plan = planFase(r, dagenVerschil);
+        if (!plan.k) { render(); toast("info", "De fase kan niet verschuiven", plan.reden ? plan.reden.charAt(0).toUpperCase() + plan.reden.slice(1) + "." : "Niets in de fase kan van plaats veranderen."); if (refocus) focusBalk(r.sleutel); return; }
+        var key = r.sleutel, gevraagd = plan.start;
+        send({ type: "verschuifFase", id: r.id, velden: { dagen: plan.k } }, {
+            voorlopig: voorlopigeFase(key, plan.nieuwe),
+            after: function (res) {
+                var nu = (res._rijen || []).filter(function (x) { return x.sleutel === key; })[0];
+                if (nu && nu.start !== gevraagd) toast("info", "De fase start op " + fmtFull(nu.start), "Een voorganger, een afgeronde of een gestarte taak houdt haar tegen. Pas die voorganger of de wachttijd aan om verder te schuiven.");
+                if (refocus) focusBalk(key);
+            }
+        });
+        if (refocus) focusBalk(key);
+    }
+    // Werkdagen tussen de huidige en de nieuwe start (negatief = vroeger)
+    function werkdagenVerschil(vanN, totN) { return totN >= vanN ? werkdagenTot(vanN + 1, totN) : -werkdagenTot(totN, vanN - 1); }
 
     // Waar op de balk pak je ze vast: rechterrand = duur, voortgangsstreepje = voortgang, de rest = verschuiven
     function dragModeBij(x, rect, r) {
-        if (!r.isMijlpaal && !r.afgerond) {
+        if (r.soort !== "fase" && !r.isMijlpaal && !r.afgerond) {
             if (rect.right - x <= 6 && rect.width > 18) return "duur";
             if (r.voortgang > 0 && r.voortgang < 100 && Math.abs(x - (rect.left + rect.width * r.voortgang / 100)) <= 4) return "voortgang";
         }
@@ -871,9 +1019,9 @@
     $("gl-v2-pl-gantt").addEventListener("pointerdown", function (e) {
         if (!canWrite || !gantt || e.button !== 0 || e.pointerType === "touch") return;
         var bar = e.target.closest(".gl-v2-gantt-bar"); if (!bar) return;
-        var r = rowByKey(bar.getAttribute("data-key")); if (!r || r.soort === "fase" || !r.start) return;
-        var rect = bar.getBoundingClientRect(), mode = dragModeBij(e.clientX, rect, r);
-        if (r.afgerond && mode === "move") return;   // een afgeronde taak schuift niet
+        var r = rowByKey(bar.getAttribute("data-key")); if (!r || !r.start) return;
+        var rect = bar.getBoundingClientRect(), mode = r.soort === "fase" ? "fase" : dragModeBij(e.clientX, rect, r);
+        if (r.afgerond && (mode === "move" || mode === "fase")) return;   // een afgeronde taak of fase schuift niet
         drag = { r: r, bar: bar, mode: mode, x0: e.clientX, rect: rect, px: gantt.px, moved: false, bereik: null };
     });
     document.addEventListener("pointermove", function (e) {
@@ -883,11 +1031,16 @@
         if (!drag.moved && Math.abs(dx) < 4) return;
         if (!drag.moved) { drag.moved = true; document.body.classList.add("gl-v2-pl-is-dragging"); document.body.setAttribute("data-pl-drag", drag.mode); }
         var r = drag.r, px = drag.px || 1, tekst = "";
-        if (drag.mode === "move") {
-            var dd = Math.round(dx / px), s = volgendeWerkdag(isoN(r.start) + dd, dd < 0 ? -1 : 1);
+        if (drag.mode === "fase") {
+            var df = Math.round(dx / px), nf = volgendeWerkdag(isoN(r.start) + df, df < 0 ? -1 : 1);
+            var gevraagd = werkdagenVerschil(isoN(r.start), nf), plan = planFase(r, gevraagd);
+            drag.bereik = gevraagd; zetBalken(plan, r, px);
+            tekst = "Fase start " + fmtFull(plan.start) + (plan.k ? " · " + (plan.k > 0 ? "+" : "−") + dagen(Math.abs(plan.k)) : "") + (gevraagd < 0 && plan.reden ? " · " + plan.reden : "");
+        } else if (drag.mode === "move") {
+            var dd = Math.round(dx / px), s = volgendeWerkdag(isoN(r.start) + dd, dd < 0 ? -1 : 1), mag = begrensTaak(r, nIso(s));
             drag.bereik = nIso(s);
-            drag.bar.style.transform = "translateX(" + (dd * px) + "px)";
-            tekst = "Start " + fmtFull(drag.bereik);
+            drag.bar.style.transform = "translateX(" + ((isoN(mag.start) - isoN(r.start)) * px) + "px)";
+            tekst = "Start " + fmtFull(mag.start) + (mag.reden ? " · " + mag.reden : "");
         } else if (drag.mode === "duur") {
             var sN = isoN(r.start), eN = Math.max(sN, isoN(r.einde) + Math.round(dx / px));
             drag.bereik = werkdagenTot(sN, eN) || 1;
@@ -909,8 +1062,9 @@
         suppressClick = true; window.setTimeout(function () { suppressClick = false; }, 0);
         d.bar.style.transform = ""; d.bar.style.width = "";
         if (!commit || d.bereik == null) { render(); return; }
-        if (d.mode === "move") schuifTaak(d.r, d.bereik, false);
-        else if (d.mode === "duur") { if (d.bereik === d.r.duur) render(); else send({ type: "wijzig", soort: "taak", id: d.r.id, velden: { duur: d.bereik } }); }
+        if (d.mode === "fase") schuifFase(d.r, d.bereik, false);
+        else if (d.mode === "move") schuifTaak(d.r, d.bereik, false);
+        else if (d.mode === "duur") { if (d.bereik === d.r.duur) render(); else send({ type: "wijzig", soort: "taak", id: d.r.id, velden: { duur: d.bereik } }, { voorlopig: voorlopigeDuur(d.r.sleutel, d.bereik) }); }
         else zetVoortgang(d.r, d.bereik, false);
     }
     document.addEventListener("pointerup", function () { eindeDrag(true); });
@@ -926,7 +1080,10 @@
         }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === "Delete") { e.preventDefault(); selected = r.sleutel; vraagVerwijder(r); return; }
-        if (r.soort === "fase") return;
+        if (r.soort === "fase") {
+            if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !r.afgerond && r.start) { e.preventDefault(); schuifFase(r, e.key === "ArrowLeft" ? -1 : 1, true); }
+            return;
+        }
         if (!r.isMijlpaal && /^[0-4]$/.test(e.key)) { e.preventDefault(); zetVoortgang(r, [0, 25, 50, 75, 100][+e.key], true); return; }
         if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !r.afgerond && r.start) {
             e.preventDefault();
