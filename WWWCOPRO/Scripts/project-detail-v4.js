@@ -293,6 +293,10 @@
                 broModal.open();
             });
         }
+        // Deeplink: /Projects/Detail/...#brochure opent meteen het brochureformulier
+        var openBroFromHash = function () { if (location.hash === '#brochure') { broModal.open(); } };
+        openBroFromHash();
+        window.addEventListener('hashchange', openBroFromHash);
     }
 
     // Document (lastenboek, brochure, inplantingsplan …) per e-mail aanvragen: Projects/SendDoc
@@ -812,6 +816,58 @@
             b.setAttribute('aria-pressed', i > -1 ? 'false' : 'true');
             syncLayers();
             if (id === 'fiets' && i === -1) { m.flyTo(P, 13, { duration: 0.6 }); }
+        });
+    })();
+
+    // Foto's op mobiel/tablet (≤999px): tik op een foto → schermvullend bekijken. Tik, ✕ of Escape sluit.
+    (function () {
+        var box = null, imgEl = null, lastFocus = null;
+        function isMobileView() { return mq('(max-width: 999px)'); }
+        function bigSrc(img) {
+            var best = '', bw = 0;
+            (img.getAttribute('srcset') || '').split(',').forEach(function (p) {
+                var m = p.trim().split(/\s+/), w = parseInt(m[1], 10) || 0;
+                if (m[0] && w > bw) { bw = w; best = m[0]; }
+            });
+            return best || img.currentSrc || img.src;
+        }
+        function build() {
+            box = document.createElement('div');
+            box.className = 'pdv4-lightbox';
+            box.setAttribute('role', 'dialog');
+            box.setAttribute('aria-modal', 'true');
+            box.setAttribute('aria-label', 'Foto schermvullend');
+            box.hidden = true;
+            box.innerHTML = '<button type="button" class="pdv4-lightbox__close" aria-label="Sluiten">' + ICON_X + '</button>';
+            imgEl = document.createElement('img');
+            imgEl.alt = '';
+            box.appendChild(imgEl);
+            box.addEventListener('click', close);
+            document.body.appendChild(box);
+        }
+        function open(img) {
+            if (!box) { build(); }
+            lastFocus = document.activeElement;
+            imgEl.src = bigSrc(img);
+            imgEl.alt = img.alt || '';
+            box.hidden = false;
+            document.documentElement.classList.add('pdv4-lightbox-open');
+            box.querySelector('button').focus();
+        }
+        function close() {
+            if (!box || box.hidden) { return; }
+            box.hidden = true;
+            imgEl.removeAttribute('src');
+            document.documentElement.classList.remove('pdv4-lightbox-open');
+            if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
+        document.addEventListener('click', function (e) {
+            if (!isMobileView() || !e.target.closest) { return; }
+            var img = null;
+            var fig = e.target.closest('.pdv4-figure__img');
+            if (fig) { img = fig.querySelector('img'); }
+            if (img) { e.preventDefault(); open(img); }
         });
     })();
 

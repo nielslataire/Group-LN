@@ -152,12 +152,20 @@
             });
         }
 
+        // Microsoft Clarity (Consent Mode v2): cookies enkel na toestemming voor statistiek/marketing.
+        if (typeof window.clarity === 'function') {
+            window.clarity('consentv2', {
+                analytics_Storage: analytics ? 'granted' : 'denied',
+                ad_Storage: marketing ? 'granted' : 'denied'
+            });
+        }
+
         if ((analytics || marketing) && typeof window.grouplnLoadGTM === 'function') {
             window.grouplnLoadGTM();
         }
 
         // Bij het intrekken van toestemming de bijhorende cookies opruimen.
-        if (isChange && !analytics) { clearCookiesByPrefix(['_ga', '_gid', '_gat']); }
+        if (isChange && !analytics) { clearCookiesByPrefix(['_ga', '_gid', '_gat', '_clck', '_clsk']); }
         if (isChange && !marketing) { clearCookiesByPrefix(['_gcl', '_fbp', '_uetsid', '_uetvid', 'fr']); }
     }
 
