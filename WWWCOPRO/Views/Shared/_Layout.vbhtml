@@ -19,6 +19,13 @@ End Code
 <!DOCTYPE html>
 <html lang="nl">
 <head>
+    <script type="text/javascript">
+        (function (c, l, a, r, i, t, y) {
+            c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) };
+            t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+            y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+        })(window, document, "clarity", "script", "yi3jqkgfe3");
+    </script>
     <!-- Google Consent Mode v2 — standaard alles geweigerd tot de bezoeker kiest (zie cookie-consent.js) -->
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -70,68 +77,68 @@ End Code
     End If
     <link rel="canonical" href="@_canonical" />
     <script type="application/ld+json">
-               {
-                 "@@id": "https://www.groupln.be/#organization",
-                 "@@context": "https://schema.org",
-                 "@@type": [
-                   "Organization",
-                   "LocalBusiness"
-                 ],
-                 "name": "Group LN",
-                 "url": "https://www.groupln.be/",
-                 "logo": "https://www.groupln.be/Content/img/logoimg.jpg",
-                 "image": "https://www.groupln.be/Content/img/logoimg.jpg",
-                 "telephone": "+32 9 216 49 50",
-                 "email": "info@groupln.be",
-                 "address": {
-                   "@@type": "PostalAddress",
-                   "streetAddress": "Klaverdries 53",
-                   "postalCode": "9031",
-                   "addressLocality": "Drongen",
-                   "addressRegion": "Oost-Vlaanderen",
-                   "addressCountry": {
-                     "@@type": "Country",
-                     "name": "BE"
-                   }
-                 },
-                 "areaServed": [
-                   {
-                     "@@type": "AdministrativeArea",
-                     "name": "Oost-Vlaanderen"
-                   },
-                   {
-                     "@@type": "AdministrativeArea",
-                     "name": "West-Vlaanderen"
-                   },
-                   {
-                      "@@type": "AdministrativeArea",
-                      "name": "Antwerpen"
-                    }
-                 ],
-                 "contactPoint": {
-                   "@@type": "ContactPoint",
-                   "telephone": "+32 9 216 49 50",
-                   "email": "info@groupln.be",
-                   "contactType": "sales",
-                   "areaServed": "BE",
-                   "availableLanguage": [
-                     "nl",
-                     "fr",
-                     "en"
-                   ]
-                 },
-                 "sameAs": [
-                   "https://www.facebook.com/GROUPLN",
-                   "https://www.linkedin.com/company/group-ln",
-                   "https://www.instagram.com/group.ln/"
-                 ]
-               }
+        {
+          "@@id": "https://www.groupln.be/#organization",
+          "@@context": "https://schema.org",
+          "@@type": [
+            "Organization",
+            "LocalBusiness"
+          ],
+          "name": "Group LN",
+          "url": "https://www.groupln.be/",
+          "logo": "https://www.groupln.be/Content/img/logoimg.jpg",
+          "image": "https://www.groupln.be/Content/img/logoimg.jpg",
+          "telephone": "+32 9 216 49 50",
+          "email": "info@groupln.be",
+          "address": {
+            "@@type": "PostalAddress",
+            "streetAddress": "Klaverdries 53",
+            "postalCode": "9031",
+            "addressLocality": "Drongen",
+            "addressRegion": "Oost-Vlaanderen",
+            "addressCountry": {
+              "@@type": "Country",
+              "name": "BE"
+            }
+          },
+          "areaServed": [
+            {
+              "@@type": "AdministrativeArea",
+              "name": "Oost-Vlaanderen"
+            },
+            {
+              "@@type": "AdministrativeArea",
+              "name": "West-Vlaanderen"
+            },
+            {
+               "@@type": "AdministrativeArea",
+               "name": "Antwerpen"
+             }
+          ],
+          "contactPoint": {
+            "@@type": "ContactPoint",
+            "telephone": "+32 9 216 49 50",
+            "email": "info@groupln.be",
+            "contactType": "sales",
+            "areaServed": "BE",
+            "availableLanguage": [
+              "nl",
+              "fr",
+              "en"
+            ]
+          },
+          "sameAs": [
+            "https://www.facebook.com/GROUPLN",
+            "https://www.linkedin.com/company/group-ln",
+            "https://www.instagram.com/group.ln/"
+          ]
+        }
     </script>
     <!-- Web Fonts  -->
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" type="text/css">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
     @* reCAPTCHA wordt niet meer globaal geladen: elke pagina met een formulier (Contact, Blog/Artikel,
-       Projects/Detail, Projects/Inschrijving) laadt zelf de juiste v3-api.js met render-sleutel. *@
+        Projects/Detail, Projects/Inschrijving) laadt zelf de juiste v3-api.js met render-sleutel. *@
     @Styles.Render("~/Vendor/css")
     @Styles.Render("~/Content/theme")
     @Styles.Render("~/Content/skin")
