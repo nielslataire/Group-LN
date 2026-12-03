@@ -6,9 +6,37 @@ Overzicht van wat nog gebouwd moet worden. Nieuwe features krijgen onderaan het 
 
 | Nr | Feature | Status | Toegevoegd | Details |
 |---|---|---|---|---|
-| 1 | Werf-app: offline werken op de werf (PWA) | Uit te werken | 01/12/2026 | [Analyse](OFFLINE_ANALYSE.md) |
+| 1 | Werf-app: offline werken op de werf (app, optie 2) | Uit te werken | 01/12/2026 | [Analyse](OFFLINE_ANALYSE.md) |
 | 2 | Documentencentrum: facturen via Peppol, goedkeuringsflow, doorsturen naar Octopus | Uit te werken | 01/12/2026 | – |
 | 3 | Tijdsregistratie met geofencing: bureel en werven, regie naar facturatie | Uit te werken, **dringend (2027)** | 03/12/2026 | – |
+
+## Hier hervatten (stand 03/12/2026)
+
+Er is nog niets gebouwd; enkel analyse en afbakening.
+
+**Eerstvolgende stap:** stap 1 uitwerken (feature 3 fase A, manuele tijdsregistratie in CPM). De drie vragen daarvoor zijn beantwoord, zie "Beslist" bij feature 3.
+
+**Acties voor Niels (los van het bouwen)**
+
+- [ ] Sociaal secretariaat: wie valt onder de registratieplicht, vanaf wanneer, wat registreren, privacy (ook privétoestellen)
+- [ ] Apple- en Google-ontwikkelaarsaccount op de firma aanvragen (D-U-N-S-nummer)
+- [ ] Mac of bouwdienst voor iOS voorzien
+- [ ] Afspraak voor wie geen locatie op een privétoestel wil toestaan
+
+## Gezamenlijke basis en volgorde (features 1 en 3)
+
+**Beslist op 03/12/2026:** beide features komen in één app (optie 2, Capacitor) op iPhone en Android. Automatische geofencing kan niet anders.
+
+| Stap | Inhoud | Mandagen (ruwe schatting) |
+|---|---|---|
+| 1 | Feature 3 fase A: registratie, eerst als webpagina in CPM | 8-12 |
+| 2 | Feature 3 fase B: regie-uren en reistijd naar de facturatielijst | 6-9 |
+| 3 | App-basis: Capacitor, aanmelden met tokens, API, verspreiding | 5-10 |
+| 4 | Feature 3 fase C: automatische geofencing | 7-10 |
+| 5 | Feature 1: offline werken, fase 1 tot 3 | 20-32 |
+| | **Totaal** | **46-73** |
+
+**Nu al opstarten (doorlooptijd, na te kijken):** Apple-ontwikkelaarsaccount op de firma (vraagt een D-U-N-S-nummer), Google Play-account op de firma, Mac of bouwdienst voor iOS. Beide stores vragen een verantwoording voor locatie op de achtergrond.
 
 ---
 
@@ -16,17 +44,17 @@ Overzicht van wat nog gebouwd moet worden. Nieuwe features krijgen onderaan het 
 
 **Doel:** op de baan of op de werf zonder verbinding punten bekijken, toevoegen, inspreken en wijzigen. Alles wordt verzonden zodra er weer verbinding is. iPhone en Android.
 
-**Gekozen richting:** optie 1, een mobile-first webapp (PWA) binnen CPM. Zo gebouwd dat ze later in een app-schil (Capacitor) kan: schermen praten enkel via een API, en opslag, camera, verzenden en aanmelden zitten apart in de code.
+**Gekozen richting (03/12/2026):** optie 2, een mobile-first webapp in een app-schil (Capacitor). Schermen praten enkel via een API; opslag, camera, verzenden en aanmelden zitten apart in de code. Eerder was optie 1 (PWA) gekozen; feature 3 maakt de app nodig.
 
 **Bestaat al:** installeerbare PWA (`manifest.json`, `sw.js`), mobiele puntenschermen, spraak en rondgang (verwerking op de server).
 
 **Nog uit te werken**
 
-- [ ] Proef van 2 dagen op de gebruikte toestellen: blijven foto's en een lange opname lokaal bewaard?
+- [ ] Proef op echte toestellen (iPhone en Android): geofencing bij gesloten app, foto's en lange opname in de app-opslag
+- [ ] App-basis (stap 3 hierboven)
 - [ ] Fase 1 (8-12 mandagen): nieuw punt, foto's, spraakopname, wachtrij en synchroniseren zonder dubbele punten
 - [ ] Fase 2 (6-10 mandagen): project vooraf ophalen: punten, details, plannen, pin op plan, contacten
 - [ ] Fase 3 (6-10 mandagen): bestaande punten wijzigen en status aanpassen, met conflictmelding
-- [ ] Evaluatie: volstaat de PWA, of toch de app-schil?
 - [ ] Help-artikels bijwerken
 
 **Open vragen**
@@ -136,16 +164,37 @@ Overzicht van wat nog gebouwd moet worden. Nieuwe features krijgen onderaan het 
 - [ ] Juridisch nakijken: wie valt onder de plicht, wat moet geregistreerd worden, privacy
 - [ ] Fase A (8-12 mandagen): registratie begin, einde en pauze, manueel en met één tik bij openen van de app (voorstel van de dichtstbijzijnde locatie); dag- en weekoverzicht, correcties met historiek, export
 - [ ] Locaties beheren: bureel en werven met adres, coördinaten en straal
-- [ ] Fase B (4-7 mandagen): voorstel regie-uren uit de registratie, verplaatsing en km, goedkeuren, naar facturatie; geen dubbels met Outlook en timer
-- [ ] Fase C (12-20 mandagen, inclusief app-schil): automatische geofencing met meldingen, offline wachtrij, testen op iPhone en Android
+- [ ] Fase B (6-9 mandagen): voorstel regie-uren uit de registratie, reistijd (rekenregels hierboven) en km, naar de selectielijst waar de opsteller van de factuur controleert; geen dubbels met Outlook en timer
+- [ ] Fase C (7-10 mandagen, bovenop de app-basis): automatische geofencing met meldingen, offline wachtrij, testen op iPhone en Android
 - [ ] Help-artikels en informatie voor medewerkers
+
+**Beslist (03/12/2026)**
+
+- Voor **alle medewerkers**; toestellen van de zaak én privé.
+- Geofencing werkt **automatisch**; enkel binnenkomen en verlaten bewaren. Manueel registreren kan altijd.
+- Geen export naar loonverwerking nu; enkel facturatie van regie-uren bij regieprojecten.
+- Facturatie altijd vanuit een **lijst waarin je selecteert** wat gefactureerd wordt. Per coördinatieproject bestaat zo'n selectie al (`DetailCoordinatieV2`, `MakeCoordInvoice`); fase B voedt die lijst.
+
+- Facturatielijst **per project** volstaat (bestaat al).
+- **Controle** gebeurt door wie in het project de factuur opmaakt; dat kan iedereen zijn. Geen aparte goedkeuringsstap.
+- Regie wordt gerekend **per begonnen kwartier, per bezoek** (twee bezoeken van 20 minuten = 2 x 30 min = 1 uur). De gemeten tijd blijft apart bewaard; afronden gebeurt op de regielijn.
+- **Reistijd wordt ook aangerekend.** Nieuw: de instellingen tonen al een berekende reistijd, maar in de coördinatiecontroller vond ik geen aanrekening ervan, enkel van km. Hoort bij fase B.
+- **Verplaatsing wordt aangerekend** volgens de regietarieven van het project (km en prijs per km).
+
+**Rekenregels reistijd (beslist 03/12/2026)**
+
+1. Tegen het **uurtarief** van de persoon.
+2. Minstens de **berekende reistijd** van het project; was de gemeten tijd langer, dan de gemeten tijd.
+3. **Samentellen** met de tijd van het bezoek, daarna afronden per begonnen kwartier.
+4. Elk project wordt gerekend **vanaf het bureel** naar de werf, ook bij twee werven na elkaar. Extra tijd bovenop het normale traject wordt erbij geteld.
+
+Voorbeeld, bevestigd op 03/12/2026 (berekende reistijd heen en terug 50 min, 40 min op de werf; km komen daarbovenop): normaal verkeer 40 + 50 = 90 min = 1u30. Gemeten 60 min onderweg: 40 + 60 = 100 min = 1u45.
+
+Aandachtspunt: de werkelijke reistijd is enkel te meten tussen verlaten van het bureel en aankomen op de werf (en terug). Vertrekt iemand van thuis of van een andere werf, dan geldt de berekende tijd, tenzij manueel aangepast.
 
 **Open vragen**
 
-- Voor wie: enkel projectleiders, of alle medewerkers? Ook arbeiders of onderaannemers?
-- Wat gebeurt nu voor tijdsregistratie en lonen (sociaal secretariaat, ander pakket)? Moet CPM daarheen exporteren?
-- Toestel van de zaak of privé?
-- Telt verplaatsing als werktijd, en wat rekenen jullie in regie aan?
-- Afronding bij regie (per kwartier, minimum per bezoek)?
-- Wie keurt uren goed, en ziet een leidinggevende waar iemand is?
+- Zijn "werven in regie" altijd coördinatieprojecten van het type Regie of Gemengd?
+- Ziet een leidinggevende waar iemand is?
+- Privé-toestellen: wat als iemand geen locatie op de achtergrond toestaat (manueel, toestel van de zaak, vergoeding)?
 - Is Checkinatwork op jullie werven van toepassing?

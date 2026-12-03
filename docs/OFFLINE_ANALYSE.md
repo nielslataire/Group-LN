@@ -3,6 +3,8 @@
 1 december 2026. Gebaseerd op de huidige code. Er is niets aan de applicatie gewijzigd.
 Alle mandagen zijn ruwe schattingen (bouwen en testen op echte toestellen), geen offerte.
 
+> **Beslist op 03/12/2026:** optie 2 (app-schil met Capacitor), omdat automatische geofencing voor tijdsregistratie ze nodig heeft. De actuele volgorde staat in [FEATURES.md](FEATURES.md).
+
 ## 1. Antwoord in het kort
 
 - **Offline werken op de werf kan**, zonder CPM te herschrijven.
