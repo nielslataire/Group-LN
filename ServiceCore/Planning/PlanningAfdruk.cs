@@ -232,32 +232,29 @@ public static class PlanningAfdruk
         m.RijHoogte = hoogte;
         m.Lettergrootte = hoogte < 4.4f ? 6.2f : 7f;
 
-        var blokken = new List<List<PlanningRij>>();
-        var i = 0;
-        while (i < rijen.Count)
-        {
-            var past = Math.Max(1, (int)((vrij - (blokken.Count == 0 ? gegevens : 0)) / hoogte + 0.001f));
-            var n = Math.Min(past, rijen.Count - i);
-            // Een fase niet alleen onderaan een blad laten staan: ze gaat mee naar het volgende.
-            while (n > 1 && i + n < rijen.Count && rijen[i + n - 1].Soort == "fase") n--;
-            blokken.Add(rijen.GetRange(i, n));
-            i += n;
-        }
-
         var nietWerk = staat.NietWerkdagen.Select(x => (Dag: Datum(x.Datum), x.Soort)).Where(x => x.Dag != null).GroupBy(x => x.Dag!.Value).ToDictionary(g => g.Key, g => g.First().Soort);
-        for (var b = 0; b < blokken.Count; b++)
+        foreach (var (s, e) in delen)
         {
-            for (var d = 0; d < delen.Count; d++)
+            // Over meerdere bladen naast elkaar krijgt elk stuk enkel de regels met een balk in die periode: zo ontstaan er geen (bijna) lege bladen.
+            var hier = delen.Count == 1 ? rijen : rijen.Where(r => TeZien(r, s, e, m.HeeftBasis)).ToList();
+            var i = 0;
+            while (i < hier.Count)
             {
-                var (s, e) = delen[d];
-                if (!blokken[b].Any(r => TeZien(r, s, e, m.HeeftBasis))) continue;   // geen blad zonder balken
+                var eerste = m.Paginas.Count == 0;
+                var past = Math.Max(1, (int)((vrij - (eerste ? gegevens : 0)) / hoogte + 0.001f));
+                var n = Math.Min(past, hier.Count - i);
+                // Een fase niet alleen onderaan een blad laten staan: ze gaat mee naar het volgende.
+                while (n > 1 && i + n < hier.Count && hier[i + n - 1].Soort == "fase") n--;
+                var blok = hier.GetRange(i, n);
+                i += n;
+                if (!blok.Any(r => TeZien(r, s, e, m.HeeftBasis))) continue;   // geen blad zonder balken
                 var breedte = Math.Min(m.GanttBreedte, (e.DayNumber - s.DayNumber + 1) * dagMm);
-                var pagina = new AfdrukPagina { Van = s, Tot = e, MetGegevens = o.Gegevens && b == 0 && !m.Paginas.Any(x => x.MetGegevens), Rijen = blokken[b].Select(r => Regel(r, kolommen, o)).ToList() };
+                var pagina = new AfdrukPagina { Van = s, Tot = e, MetGegevens = o.Gegevens && eerste, Rijen = blok.Select(r => Regel(r, kolommen, o)).ToList() };
                 Schaal(pagina, eenheid, s, e, dagMm, breedte);
-                pagina.Svg = Teken(blokken[b], s, e, dagMm, m.GanttBreedte, breedte, hoogte, eenheid, pagina.Onder, nietWerk, o, vandaag, deadline);
+                pagina.Svg = Teken(blok, s, e, dagMm, m.GanttBreedte, breedte, hoogte, eenheid, pagina.Onder, nietWerk, o, vandaag, deadline);
                 if (o.Vandaag && vandaag >= s && vandaag <= e) pagina.VandaagX = (vandaag.DayNumber - s.DayNumber + 0.5f) * dagMm;
                 if (deadline is DateOnly dd && dd >= s && dd <= e) pagina.DeadlineX = Math.Min((dd.DayNumber - s.DayNumber + 1) * dagMm, breedte - 0.4f);
-                if (o.Labels && hoogte >= 3.9f) Namen(pagina, blokken[b], s, dagMm, breedte, o.Detail == "fases");
+                if (o.Labels && hoogte >= 3.9f) Namen(pagina, blok, s, dagMm, breedte, o.Detail == "fases");
                 m.Paginas.Add(pagina);
             }
         }

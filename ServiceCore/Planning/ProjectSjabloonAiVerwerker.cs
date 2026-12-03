@@ -20,28 +20,30 @@ public static class ProjectSjabloonAiVerwerker
         "- sjabloonId: het id van het sjabloon uit de lijst dat het best past. Past er geen, zet dan sjabloonId op null en leg in sjabloonReden uit waarom. Kies nooit een id dat niet in de lijst staat.\n" +
         "- sjabloonReden: één korte zin in het Nederlands waarom dit sjabloon past (of waarom geen).\n" +
         "- verdiepingen: het aantal bouwlagen boven de grond, een geheel getal van 1 tot 20. Wij tellen zoals in Vlaanderen: gelijkvloers, 1ste verdieping, 2de verdieping. Het gelijkvloers is geen verdieping maar telt wel als bouwlaag: gelijkvloers + 1 verdieping = 2, gelijkvloers + 2 verdiepingen = 3. Staat er niets over, gebruik dan het standaardaantal van het sjabloon.\n" +
-        "- terrassen: de bouwlagen waarvan de afdek terrassen of luifels krijgt, genummerd met 1 = gelijkvloers, 2 = 1ste verdieping, 3 = 2de verdieping. Een terras op de 1ste verdieping hoort bij de afdek van het gelijkvloers, dus bouwlaag 1. Leeg als er geen terrassen of luifels vermeld worden.\n" +
+        "- terrassen: bij de afdek van welke bouwlaag terrassen of luifels komen. Een terras ligt op de afdek van de laag eronder, dus een terras op de Nde verdieping geeft het getal N: terras op de 1ste verdieping = 1, op de 2de verdieping = 2. Voorbeeld: \"terrassen op de eerste en de tweede verdieping\" geeft [1,2]. Leeg als er geen terrassen of luifels vermeld worden; een terras op het gelijkvloers (op volle grond) telt niet.\n" +
         "- kelder: true bij een kelder of ondergrondse verdieping of parking, false als er duidelijk geen is, null als het niet gezegd wordt.\n" +
         "- dak: \"hellend\" (zadeldak, schilddak, lessenaarsdak met helling) of \"plat\" (platte of groendaken), null als het niet gezegd wordt.\n" +
+        "- gevel: de vernoemde gevelafwerkingen: gevelsteen of gevelmetselwerk = \"steen\", gevelpleister of crepi = \"pleister\", houten gevelbekleding = \"hout\", aluminium gevelbekleding of gevelplaten = \"aluminium\". Aluminium ramen of schrijnwerk is geen gevelbekleding. Leeg als er niets over de gevel staat.\n" +
         "- eenPlanningVoorAlles: true als het één gebouw met meerdere eenheden is (appartementsgebouw, residentie), false bij losse woningen (rijwoningen, een verkaveling).\n" +
-        "- aannames: korte zinnen over alles wat je moest aannemen omdat het er niet stond (bv. \"Geen kelder vermeld: geen kelder aangenomen\"). Geef er geen die je zeker uit de tekst haalt.\n" +
+        "- aannames: korte zinnen over alles wat je moest aannemen omdat het er niet stond (bv. \"Geen kelder vermeld: geen kelder aangenomen\"). Geef er geen die je zeker uit de tekst haalt. Geef ook geen aanname over kelder of dak als je daar null invult: dat meldt het programma zelf. Zeg niet wat het programma of het sjabloon daarna doet.\n" +
         "- vragen: hoogstens drie korte vragen, enkel over iets dat het plan sterk zou veranderen en dat de beschrijving niet beantwoordt. Geen vragen over zaken die je redelijk kan aannemen.\n" +
-        "- toelichting: één of twee korte zinnen in het Nederlands: wat je begrepen hebt. Verzin niets.\n" +
-        "Geef je antwoord altijd door de tool \"antwoorden\" aan te roepen.";
+        "- toelichting: één of twee korte zinnen in het Nederlands: wat je begrepen hebt. Verzin niets.";
 
+    /// <summary>Het vaste antwoordformaat. Structured outputs eist <c>additionalProperties: false</c> en kent geen minimum of maximum: de grenzen bewaakt <see cref="Verwerk"/>.</summary>
     public const string Schema = """
-        {"type":"object","properties":{
+        {"type":"object","additionalProperties":false,"properties":{
           "sjabloonId":{"type":["integer","null"]},
           "sjabloonReden":{"type":"string"},
           "verdiepingen":{"type":"integer"},
           "terrassen":{"type":"array","items":{"type":"integer"}},
           "kelder":{"type":["boolean","null"]},
-          "dak":{"type":["string","null"],"enum":["hellend","plat",null]},
+          "dak":{"anyOf":[{"type":"string","enum":["hellend","plat"]},{"type":"null"}]},
+          "gevel":{"type":"array","items":{"type":"string","enum":["steen","pleister","hout","aluminium"]}},
           "eenPlanningVoorAlles":{"type":"boolean"},
           "aannames":{"type":"array","items":{"type":"string"}},
           "vragen":{"type":"array","items":{"type":"string"}},
           "toelichting":{"type":"string"}},
-          "required":["sjabloonId","verdiepingen","eenPlanningVoorAlles","toelichting"]}
+          "required":["sjabloonId","sjabloonReden","verdiepingen","terrassen","kelder","dak","gevel","eenPlanningVoorAlles","aannames","vragen","toelichting"]}
         """;
 
     private static readonly CultureInfo Nl = CultureInfo.GetCultureInfo("nl-BE");
@@ -129,14 +131,21 @@ public static class ProjectSjabloonAiVerwerker
             Kelder = kelder == true,
             Dak = dak,
             Terrassen = terrassen,
+            Gevelafwerkingen = GevelAfwerkingen.Schoon(Lijst(input["gevel"], 4, 20)),
             EenPlanningVoorAlles = input["eenPlanningVoorAlles"] is JsonValue pv && pv.TryGetValue<bool>(out var pb) && pb,
         };
 
         // Wat de AI niet wist, mag niet stil een waarde krijgen: de aanname staat er altijd bij.
         res.Aannames.AddRange(Lijst(input["aannames"], 8, 200));
         void Aanname(string tekst) { if (!res.Aannames.Any(a => a.Contains(tekst.Split(':')[0], StringComparison.OrdinalIgnoreCase))) res.Aannames.Add(tekst); }
-        if (kelder == null) Aanname("Kelder niet vermeld: geen kelder aangenomen.");
-        if (dak == null) Aanname("Dak niet vermeld: geen keuze voor hellend of plat.");
+        // Over een niet vermelde kelder of dak zegt enkel het programma iets: de AI weet niet wat er dan gebeurt en zou het dubbel of fout melden.
+        void Eigen(string woord, string tekst)
+        {
+            res.Aannames.RemoveAll(a => Regex.IsMatch(a, $@"\b{woord}\b", RegexOptions.IgnoreCase));
+            res.Aannames.Add(tekst);
+        }
+        if (kelder == null) Eigen("kelder", "Kelder niet vermeld: geen kelder aangenomen.");
+        if (dak == null) Eigen("dak(type)?", "Dak niet vermeld: geen keuze voor hellend of plat.");
         if (!verdGezegd) Aanname($"Aantal bouwlagen niet vermeld: {verd} aangenomen.");
 
         res.Vragen = Lijst(input["vragen"], 3, 200);

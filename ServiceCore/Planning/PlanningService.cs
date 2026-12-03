@@ -546,6 +546,15 @@ public class PlanningService : IPlanningService
         }
 
         // Meldingen
+        if (staat.HeeftPlanning && planStart is DateOnly vs && planEinde is DateOnly ve)
+            kop.VerlofOntbreektVanaf = JaarZonderVerlof(kal, Math.Max(vs.Year, DateTime.Today.Year), Math.Max(ve.Year, deadline?.Year ?? ve.Year));
+        if (kop.VerlofOntbreektVanaf is int leeg)
+            staat.Meldingen.Add(new PlanningMelding
+            {
+                Ernst = "warning",
+                Titel = $"Geen feestdagen en bouwverlof voor {leeg}",
+                Tekst = $"De verlofkalender is niet ingevuld vanaf {leeg}: het einde en de deadline staan te vroeg. Vul ze in bij Instellingen › Verlofdagen.",
+            });
         if (kop.GeenStartdatum && staat.HeeftPlanning)
             staat.Meldingen.Add(new PlanningMelding { Ernst = "warning", Titel = "Geen aanvangsdatum", Tekst = "Vul de aanvangsdatum van het project in. Tot dan rekent de planning vanaf vandaag." });
         if (kop.GeenWeerstation && (d.Project.ExecutionDays ?? 0) > 0)
@@ -557,30 +566,31 @@ public class PlanningService : IPlanningService
                 Titel = $"Einde {Dd(pe2)} valt na de voorziene oplevering {Dd(dl)}",
                 Tekst = $"{Dagen(kal.Tel(dl, pe2, metVerlet))} te laat.",
             });
-
-        // Klanten met een afwijkende uitvoeringstermijn of aanvangsdatum
-        if (d.Project.StartDateConstruction is DateOnly pStart && planEinde is DateOnly pEinde)
-        {
-            var klantIds = await _db.Units.AsNoTracking()
-                .Where(u => u.ProjectId == d.Project.ProjectId && u.ClientAccountId != null)
-                .Select(u => u.ClientAccountId!.Value).Distinct().ToListAsync();
-            var klanten = await _db.ClientAccount.AsNoTracking().Where(k => klantIds.Contains(k.Id)).ToListAsync();
-            foreach (var kl in klanten.Where(x => x.DeliveryDate == null))
+        else if (deadline is DateOnly dk && planEinde is DateOnly pe3 && kop.Marge is int krap && krap <= PlanningDeadlines.KrapTotEnMet)
+            staat.Meldingen.Add(new PlanningMelding
             {
-                var kStart = kl.StartDateConstruction ?? pStart;
-                var kDagen = (kl.ExecutionDays ?? 0) > 0 ? kl.ExecutionDays!.Value : (d.Project.ExecutionDays ?? 0);
-                var wijktAf = (kl.StartDateConstruction != null && kl.StartDateConstruction != pStart)
-                              || ((kl.ExecutionDays ?? 0) > 0 && kl.ExecutionDays != d.Project.ExecutionDays);
-                if (!wijktAf || kDagen <= 0) continue;
-                var kDeadline = kal.Voeg(kStart, kDagen);
-                if (pEinde > kDeadline)
-                    staat.Meldingen.Add(new PlanningMelding
-                    {
-                        Ernst = "warning",
-                        Titel = $"Einde {Dd(pEinde)} valt na de voorziene oplevering van {kl.Name} ({Dd(kDeadline)})",
-                        Tekst = $"{Dagen(kal.Tel(kDeadline, pEinde, metVerlet))} te laat volgens de afwijkende termijn van deze klant.",
-                    });
-            }
+                Ernst = "warning",
+                Titel = $"Krappe marge voor de voorziene oplevering {Dd(dk)}",
+                Tekst = $"Nog {Dagen(krap)} marge: het einde is {Dd(pe3)}.",
+            });
+
+        // Deadlines van het project en van de kopers met een eigen termijn (zelfde regels als het dashboard en de mail).
+        var deadlines = await BerekenDeadlines(d, dr);
+        if (Bewaakt(d.Project)) staat.Deadlines = deadlines;
+        foreach (var k in deadlines.Where(x => x.ClientAccountId != null && (globaal || x.BouwPlanningId == null || x.BouwPlanningId == actief || d.HoofdId == actief)))
+        {
+            var teLaat = k.Ernst == PlanningDeadlineErnst.TeLaat;
+            var welke = k.Plannings == null ? "" : $" ({k.Plannings})";
+            staat.Meldingen.Add(new PlanningMelding
+            {
+                Ernst = "warning",
+                Titel = teLaat
+                    ? $"Einde {Dd(k.Einde)} valt na de voorziene oplevering van {k.Naam} ({Dd(k.Deadline)})"
+                    : $"Krappe marge voor de oplevering van {k.Naam} ({Dd(k.Deadline)})",
+                Tekst = teLaat
+                    ? $"{Dagen(-k.Marge)} te laat volgens de afwijkende termijn van deze klant{welke}."
+                    : $"Nog {Dagen(k.Marge)} marge: het einde is {Dd(k.Einde)}{welke}.",
+            });
         }
 
         foreach (var rij in staat.Rijen.Where(r => r.Soort == "taak" && !globaal))
@@ -600,6 +610,136 @@ public class PlanningService : IPlanningService
             .ToListAsync();
 
         return staat;
+    }
+
+    /// <summary>Het eerste jaar in de reeks met minder dan 5 verlofdagen op een weekdag (België telt er alleen al aan feestdagen meer); null = alle jaren zijn ingevuld.</summary>
+    private static int? JaarZonderVerlof(WerkKalender kal, int van, int tot)
+    {
+        for (var jaar = van; jaar <= tot; jaar++)
+            if (kal.VerlofDagen(new DateOnly(jaar, 1, 1), new DateOnly(jaar, 12, 31)).Count() < 5) return jaar;
+        return null;
+    }
+
+    // ── Deadlinewaarschuwingen (E5) ──
+
+    /// <summary>Opgeleverde en stopgezette projecten worden niet meer bewaakt (dashboard, projectdetail en mail).</summary>
+    private static bool Bewaakt(Project p) => p.DeliveryDate == null
+        && p.StatusId != (int)BOCore.ProjectStatusType.Opgeleverd && p.StatusId != (int)BOCore.ProjectStatusType.Stopgezet;
+
+    public async Task<List<PlanningDeadline>> Deadlines(int projectId)
+    {
+        var d = await LaadData(projectId);
+        if (d == null || !Bewaakt(d.Project)) return new();
+        return await BerekenDeadlines(d, Rekenen(d));
+    }
+
+    // ── Dashboard van de projectleider (design-handoff 1d) ──
+
+    public async Task<List<PlanningDashboardProject>> Dashboard(IReadOnlyCollection<int> projectIds, DateOnly? vandaag = null)
+    {
+        var nu = vandaag ?? DateOnly.FromDateTime(DateTime.Today);
+        var uit = new List<PlanningDashboardProject>();
+        var ids = projectIds.Distinct().ToList();
+        var projecten = await _db.Project.AsNoTracking().Where(p => ids.Contains(p.ProjectId)).ToListAsync();
+        var metPlanning = (await _db.PlanningSectie.AsNoTracking().Where(s => ids.Contains(s.ProjectId) && s.IsActief)
+            .Select(s => s.ProjectId).Distinct().ToListAsync()).ToHashSet();
+        foreach (var project in projecten.Where(Bewaakt))
+        {
+            // Zonder planning valt er niets door te rekenen: geen reden om alles te laden.
+            if (!metPlanning.Contains(project.ProjectId))
+            {
+                uit.Add(new PlanningDashboardProject { ProjectId = project.ProjectId, Start = project.StartDateConstruction });
+                continue;
+            }
+            var d = await LaadData(project.ProjectId);
+            if (d == null) continue;
+            var dr = Rekenen(d);
+            uit.Add(DashboardProject(d, dr, nu, await BerekenDeadlines(d, dr)));
+            // Het doorrekenen zet datums op de geladen taken; die horen hier niet mee bewaard te worden.
+            _db.ChangeTracker.Clear();
+        }
+        return uit;
+    }
+
+    private static PlanningDashboardProject DashboardProject(Data d, Doorgerekend dr, DateOnly vandaag, List<PlanningDeadline> deadlines)
+    {
+        var kal = d.Kalender;
+        var taken = AllePlat(dr.Bomen).Where(k => !k.IsFase && dr.Resultaat.Taken.ContainsKey(k.Taak!.Id))
+            .Select(k => (Taak: k.Taak!, Plan: dr.Resultaat.Taken[k.Taak!.Id])).ToList();
+        var aanvang = d.Project.StartDateConstruction;
+        var uit = new PlanningDashboardProject
+        {
+            ProjectId = d.Project.ProjectId,
+            HeeftPlanning = taken.Count > 0,
+            Start = aanvang ?? (taken.Count > 0 ? taken.Min(t => t.Plan.Start) : null),
+            Einde = taken.Count > 0 ? taken.Max(t => t.Plan.Einde) : null,
+            Deadline = aanvang is DateOnly a && (d.Project.ExecutionDays ?? 0) > 0 ? kal.Voeg(a, d.Project.ExecutionDays!.Value) : null,
+            Deadlines = deadlines,
+        };
+        if (uit.Einde is DateOnly einde && uit.Deadline is DateOnly deadline)
+            uit.Marge = PlanningDeadlines.Marge(kal, dr.MetVerlet, einde, deadline);
+
+        // Zonder aanvangsdatum rekent de planning vanaf vandaag: dan is er niets achterstallig en niets te vergelijken.
+        if (aanvang == null || taken.Count == 0) return uit;
+        uit.Achterstallig = taken.Count(t => !t.Taak.IsAfgerond && t.Taak.VoortgangPct < 100 && t.Plan.Einde < vandaag);
+
+        // Gewogen op duur, zoals de voortgang van een fase; mijlpalen (duur 0) tellen niet mee.
+        var gewogen = taken.Where(t => t.Taak.Duur > 0).ToList();
+        var totaal = gewogen.Sum(t => (decimal)t.Taak.Duur);
+        if (totaal > 0 && vandaag >= taken.Min(t => t.Plan.Start))
+        {
+            var gedaan = gewogen.Sum(t =>
+            {
+                if (t.Plan.Einde < vandaag) return (decimal)t.Taak.Duur;
+                if (t.Plan.Start >= vandaag) return 0m;
+                var heel = Math.Max(1, kal.Tel(t.Plan.Start.AddDays(-1), t.Plan.Einde, dr.MetVerlet));
+                var voorbij = kal.Tel(t.Plan.Start.AddDays(-1), vandaag.AddDays(-1), dr.MetVerlet);
+                return t.Taak.Duur * Math.Min(1m, (decimal)voorbij / heel);
+            });
+            uit.GeplandPct = (int)Math.Round(gedaan / totaal * 100, MidpointRounding.AwayFromZero);
+        }
+        return uit;
+    }
+
+    private async Task<List<PlanningDeadline>> BerekenDeadlines(Data d, Doorgerekend dr)
+    {
+        // Zonder aanvangsdatum rekent de planning vanaf vandaag: dan valt er niets te bewaken.
+        if (d.Project.StartDateConstruction is not DateOnly start) return new();
+        var kal = d.Kalender;
+
+        var plannings = new List<DeadlinePlanning>();
+        foreach (var (pid, boom) in dr.Bomen)
+        {
+            var einden = Plat(boom).Where(k => !k.IsFase && dr.Resultaat.Taken.ContainsKey(k.Taak!.Id)).Select(k => dr.Resultaat.Taken[k.Taak!.Id].Einde).ToList();
+            if (einden.Count == 0) continue;
+            var bp = d.Planningen.FirstOrDefault(p => p.Id == pid);
+            plannings.Add(new DeadlinePlanning(pid, bp?.Naam ?? "Hoofdplanning", pid == d.HoofdId, einden.Max(),
+                d.Eenheden.Where(e => e.BouwPlanningId == pid).Select(e => e.UnitId).ToList()));
+        }
+        if (plannings.Count == 0) return new();
+
+        DateOnly? projectDeadline = (d.Project.ExecutionDays ?? 0) > 0 ? kal.Voeg(start, d.Project.ExecutionDays!.Value) : null;
+
+        // Kopers met een afwijkende uitvoeringstermijn of aanvangsdatum die nog niet opgeleverd zijn.
+        var units = await _db.Units.AsNoTracking()
+            .Where(u => u.ProjectId == d.Project.ProjectId && u.ClientAccountId != null)
+            .Select(u => new { u.Id, KlantId = u.ClientAccountId!.Value }).ToListAsync();
+        var klantIds = units.Select(u => u.KlantId).Distinct().ToList();
+        var klanten = await _db.ClientAccount.AsNoTracking().Where(k => klantIds.Contains(k.Id) && k.DeliveryDate == null).ToListAsync();
+        var eigen = new List<DeadlineKlant>();
+        foreach (var kl in klanten)
+        {
+            var kStart = kl.StartDateConstruction ?? start;
+            var kDagen = (kl.ExecutionDays ?? 0) > 0 ? kl.ExecutionDays!.Value : (d.Project.ExecutionDays ?? 0);
+            var wijktAf = (kl.StartDateConstruction != null && kl.StartDateConstruction != start)
+                          || ((kl.ExecutionDays ?? 0) > 0 && kl.ExecutionDays != d.Project.ExecutionDays);
+            if (!wijktAf || kDagen <= 0) continue;
+            eigen.Add(new DeadlineKlant(kl.Id, kl.Name ?? "", kal.Voeg(kStart, kDagen), units.Where(u => u.KlantId == kl.Id).Select(u => u.Id).ToList()));
+        }
+
+        var uit = PlanningDeadlines.Bereken(kal, dr.MetVerlet, projectDeadline, plannings, eigen);
+        foreach (var x in uit) x.ProjectId = d.Project.ProjectId;
+        return uit;
     }
 
     private static int Verschil(WerkKalender kal, DateOnly basis, DateOnly nu, bool metVerlet)
@@ -730,6 +870,7 @@ public class PlanningService : IPlanningService
                 if (delta != 0 && nuEinde is DateOnly ne2) delen.Add($"einde {(delta > 0 ? "+" : "−")}{Math.Abs(delta)} werkdag{(Math.Abs(delta) == 1 ? "" : "en")} ({Dd(ne2)})");
                 uitkomst.Samenvatting = string.Join(" · ", delen);
             }
+            await BewaarDeadlinesAsync(projectId, uitkomst.Staat!);
             return uitkomst;
         }
         catch
@@ -757,6 +898,16 @@ public class PlanningService : IPlanningService
         {
             // bewust genegeerd: zie samenvatting
         }
+    }
+
+    /// <summary>
+    /// Het dashboard volgt meteen na een wijziging. De mail vertrekt pas bij de dagelijkse controle, zodat je tijdens het werken geen mails uitlokt.
+    /// Faalt dit, dan blijft de planning gewoon bewaard.
+    /// </summary>
+    private async Task BewaarDeadlinesAsync(int projectId, PlanningStaat staat)
+    {
+        try { await PlanningDeadlineService.Bewaar(_db, projectId, staat.Deadlines); }
+        catch { _db.ChangeTracker.Clear(); }
     }
 
     private static int? VerwijstNaar(Mijlpaal m) => m.BronRefId ?? (int.TryParse((m.BronParam ?? "").Trim(), out var x) ? x : (int?)null);
@@ -1822,7 +1973,10 @@ public class PlanningService : IPlanningService
 
             // Taken met "dagen per eenheid" duren dagen × het aantal hoofdeenheden (woning, appartement, commercieel) van deze planning
             var aantalEenheden = await HoofdEenhedenVanPlanning(bp);
-            var uit = PlanningSjabloonUitrol.Rol(sjabloon, new SjabloonVariabelen(Math.Max(1, b.Verdiepingen), b.Kelder, b.Dak, b.Terrassen, GevelAfwerkingen.Schoon(b.Gevelafwerkingen), aantalEenheden));
+            var variabelen = new SjabloonVariabelen(Math.Max(1, b.Verdiepingen), b.Kelder, b.Dak, b.Terrassen, GevelAfwerkingen.Schoon(b.Gevelafwerkingen), aantalEenheden, b.Oppervlaktes.Where(x => x > 0).ToList());
+            var (gebruikt, geweigerd) = t.Aanpassingen == null ? (sjabloon, new List<string>()) : PlanningSjabloonAanpasser.Pas(sjabloon, t.Aanpassingen, variabelen);
+            foreach (var w in geweigerd) waarschuwingen.Add($"{naam}: {w}");
+            var uit = PlanningSjabloonUitrol.Rol(gebruikt, variabelen);
             foreach (var w in uit.Waarschuwingen) waarschuwingen.Add($"{naam}: {w}");
 
             var taakIdPerSleutel = new Dictionary<string, int>();

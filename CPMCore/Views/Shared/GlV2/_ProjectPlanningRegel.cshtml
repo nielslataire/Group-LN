@@ -1,0 +1,60 @@
+@model CPMCore.Models.Projecten.ProjectWerfCardVM
+@using ServiceCore.Planning
+@* Planningsregel op de werfkaart (design-handoff 1d): einde volgens de planning → deadline met een marge-chip en een tijdsbalk van start
+   tot deadline, vandaag als streepje. Zonder planning of deadline staat er een actie. Marge in werkdagen. *@
+@{
+    var p = Model.Planning!;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var nl = System.Globalization.CultureInfo.GetCultureInfo("nl-BE");
+    string Kort(DateOnly d) => d.ToString("dd/MM/yy", nl);
+    var vandaag = DateOnly.FromDateTime(DateTime.Today);
+    var planningUrl = Url.Action("Index", "ProjectPlanning", new { projectId = p.ProjectId });
+}
+@if (!p.HeeftPlanning || p.Einde is not DateOnly einde)
+{
+    <div class="gl-v2-project-planning">
+        <div class="gl-v2-project-planning-rij is-leeg">
+            <span><i class="ph ph-calendar-blank" aria-hidden="true"></i>Nog geen planning</span>
+            @if (Model.MagPlanning)
+            {
+                <a class="gl-v2-project-planning-actie" href="@planningUrl">Planning maken</a>
+            }
+        </div>
+    </div>
+}
+else if (p.Deadline is not DateOnly deadline || p.Marge is not int marge || p.Start is not DateOnly start)
+{
+    <div class="gl-v2-project-planning">
+        <div class="gl-v2-project-planning-rij">
+            <span><i class="ph ph-calendar-blank" aria-hidden="true"></i>Einde <b>@Kort(einde)</b> · geen deadline</span>
+            <a class="gl-v2-project-planning-actie" href="@Url.Action("Edit", "Projecten", new { projectid = p.ProjectId })">Deadline instellen</a>
+        </div>
+    </div>
+}
+else
+{
+    var toon = marge < 0 ? "is-late" : marge <= PlanningDeadlines.KrapTotEnMet ? "is-krap" : "is-ok";
+    var tot = einde > deadline ? einde : deadline;
+    var breedte = Math.Max(1, tot.DayNumber - start.DayNumber);
+    string Pos(DateOnly d) => Math.Clamp((d.DayNumber - start.DayNumber) * 100d / breedte, 0, 100).ToString("0.#", inv) + "%";
+    var dagenTotStart = start.DayNumber - vandaag.DayNumber;
+    var midden = dagenTotStart > 0 ? $"start over {dagenTotStart} d" : vandaag <= tot ? "vandaag" : "";
+
+    <div class="gl-v2-project-planning">
+        <div class="gl-v2-project-planning-rij">
+            <span><i class="ph ph-calendar-blank" aria-hidden="true"></i>Einde <b>@Kort(einde)</b> → deadline <b>@Kort(deadline)</b></span>
+            <span class="gl-v2-project-marge @toon" title="Marge in werkdagen">@(marge < 0 ? $"{-marge} d te laat" : $"{marge} d marge")</span>
+        </div>
+        <div class="gl-v2-project-tijd" aria-hidden="true">
+            <span class="gl-v2-project-tijd-balk">
+                <i class="@toon" style="width:@Pos(einde)"></i>
+                @if (dagenTotStart <= 0 && vandaag <= tot)
+                {
+                    <b class="gl-v2-project-tijd-nu" style="left:@Pos(vandaag)" title="vandaag"></b>
+                }
+                <b class="gl-v2-project-tijd-dl" style="left:@Pos(deadline)" title="deadline"></b>
+            </span>
+            <span class="gl-v2-project-tijd-labels"><small>@Kort(start)</small><small>@midden</small><small>@Kort(tot)</small></span>
+        </div>
+    </div>
+}

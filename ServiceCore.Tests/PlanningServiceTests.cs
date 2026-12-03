@@ -59,6 +59,25 @@ public class PlanningServiceTests
     }
 
     [Fact]
+    public async Task Een_jaar_zonder_verlofdagen_geeft_een_waarschuwing_tot_het_ingevuld_is()
+    {
+        // Ver in de toekomst: voorbije jaren worden niet nagekeken.
+        var (svc, db) = Maak();
+        (await db.Project.SingleAsync()).StartDateConstruction = new DateOnly(2099, 3, 2);
+        await db.SaveChangesAsync();
+        var fase = await svc.Voer(ProjectId, new PlanningCommando { Type = "faseToevoegen", Versie = 0, Velden = V(("naam", "Ruwbouw")) }, "u1");
+        var s = (await svc.Voer(ProjectId, Taak(fase.Staat!.Versie, fase.Staat.Rijen.Single().Id, "Graafwerken", 5), "u1")).Staat!;
+
+        Assert.Equal(2099, s.Kop.VerlofOntbreektVanaf);
+        Assert.Contains(s.Meldingen, m => m.Titel.Contains("2099"));
+
+        for (var dag = 1; dag <= 7; dag++) db.VacationDays.Add(new VacationDays { VacationDay = new DateOnly(2099, 8, 2).AddDays(dag) });
+        await db.SaveChangesAsync();
+
+        Assert.Null((await svc.Laad(ProjectId, 0)).Kop.VerlofOntbreektVanaf);
+    }
+
+    [Fact]
     public async Task Een_voorganger_zet_de_opvolger_na_de_voorganger_en_de_kop_klopt()
     {
         var (_, _, s) = await MetTweeTaken();

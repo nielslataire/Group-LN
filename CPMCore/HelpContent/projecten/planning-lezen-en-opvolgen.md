@@ -6,7 +6,7 @@ treeOrder: 7
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-24
+updated: 2026-12-01
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, planning-navigeren, basisplanning-vastleggen, planning-bijhouden-tijdens-de-bouw, planning-problemen-oplossen, slechtweerdagen-registreren
@@ -86,3 +86,5 @@ Klik op **Basis vastleggen** om de huidige planning als basis te bewaren. Zet da
 ## Aandachtspunten
 
 Bovenaan de planning staat één regel met het aantal aandachtspunten, bijvoorbeeld een einde na de deadline of een taak zonder voorganger. Klik op **Tonen** om ze te lezen. Klik daarna op **Toon taak** om naar de rij te gaan.
+
+Blijft er minder dan 10 werkdagen marge over, dan staat dat ook bij de aandachtspunten. Lees "Waarschuwingen over de opleverdeadline" voor de meldingen op je dashboard en per e-mail.

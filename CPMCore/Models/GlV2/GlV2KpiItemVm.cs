@@ -29,4 +29,7 @@ public class GlV2KpiItemVm
     /// <summary>Optioneel: maakt de kaart klikbaar als filter van de pagina (rendert <c>data-kpi-filter</c>, role="button",
     /// tabindex). De pagina-JS beslist wat de sleutel doet en zet <c>.is-active</c> op de gekozen kaart. Leeg = gewone kaart.</summary>
     public string? FilterKey { get; set; }
+
+    /// <summary>Optioneel: de hele kaart is een link naar deze pagina (dashboard Projectleider, "Achterstallig").</summary>
+    public string? Url { get; set; }
 }

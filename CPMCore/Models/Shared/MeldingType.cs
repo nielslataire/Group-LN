@@ -14,6 +14,7 @@ public enum MeldingType
     Documenten           = 2,
     Verzekering          = 3,
     AannemerCommentaar   = 4,
+    Planning             = 5,
 }
 
 public static class MeldingTypeHelper
@@ -25,6 +26,7 @@ public static class MeldingTypeHelper
         [MeldingType.Documenten]         = ("Documenten", "bx bx-file",               "ph-file-text"),
         [MeldingType.Verzekering]        = ("Verzekering","bx bx-shield",             "ph-shield"),
         [MeldingType.AannemerCommentaar] = ("Aannemer",   "bx bx-message-bubble",     "ph-chat-circle-text"),
+        [MeldingType.Planning]           = ("Planning",   "bx bx-calendar",           "ph-chart-bar-horizontal"),
     };
 
     public static string GetLabel(MeldingType type)
@@ -44,6 +46,7 @@ public static class MeldingTypeHelper
         "documenten"          => MeldingType.Documenten,
         "verzekering"         => MeldingType.Verzekering,
         "aannemercommentaar"  => MeldingType.AannemerCommentaar,
+        "planning"            => MeldingType.Planning,
         _                     => MeldingType.Onbekend,
     };
 }

@@ -151,6 +151,10 @@ public sealed class ProjectSjabloonAntwoorden
     public bool VervangPlanning { get; set; }
     /// <summary>Het startmoment van de woningen: leeg = de standaard van het sjabloon, "GEEN" = meteen op de aanvangsdatum van de bouwwerken, anders de code van een bouwstaat (bv. WEGENIS_VERHARDING).</summary>
     public string? WoningenStartNa { get; set; }
+    /// <summary>Bij één planning voor het gebouw: de bruto vloeroppervlakte per bouwlaag (gelijkvloers eerst). Dan rekenen de normen van het sjabloon; leeg = vaste duren.</summary>
+    public List<double> Oppervlaktes { get; set; } = new();
+    /// <summary>Wijzigingen aan het planningssjabloon voor dit gebouw (uit een beschrijving); leeg = het sjabloon zoals het is.</summary>
+    public PlanningAanpassingen? Aanpassingen { get; set; }
 }
 
 /// <summary>Wat het toepassen zou doen (voorbeeld) of gedaan heeft (uitkomst), per onderdeel in gewone taal.</summary>
@@ -264,6 +268,12 @@ public interface IProjectSjabloonService
 
     /// <summary>Rekent het voorstel door met de planning (niet de AI): de duur van één bouwdeel tegenover de uitvoeringstermijn. Bewaart niets.</summary>
     Task<string?> Controle(int projectId, int sjabloonId, ProjectSjabloonAntwoorden antwoorden);
+
+    /// <summary>Wat nodig is om het planningssjabloon aan een beschrijving aan te passen: taken, duren en oppervlaktes. Zonder oppervlaktes in de antwoorden komen ze uit de eenheden.</summary>
+    Task<PlanningAanpassingContext> AanpassingContext(int projectId, int sjabloonId, ProjectSjabloonAntwoorden antwoorden);
+
+    /// <summary>Rekent de wijzigingen door tegenover het sjabloon zoals het is. Bewaart niets.</summary>
+    Task<PlanningAanpassingBerekening> Doorrekenen(int projectId, int sjabloonId, ProjectSjabloonAntwoorden antwoorden);
 }
 
 public interface IProjectSjabloonAiService
@@ -273,4 +283,7 @@ public interface IProjectSjabloonAiService
     /// Doet enkel een voorstel, bewaart niets. Zonder context vult de AI enkel de antwoorden in.
     /// </summary>
     Task<ProjectSjabloonAiVoorstel> Voorstel(string beschrijving, ProjectSjabloonAiContext? context = null, CancellationToken ct = default);
+
+    /// <summary>Stelt wijzigingen aan het planningssjabloon voor (taken, omvang, volgorde, nieuwe taken). Duurt tot enkele minuten; bewaart niets.</summary>
+    Task<PlanningAanpassingVoorstel> Aanpassen(string beschrijving, PlanningAanpassingContext context, CancellationToken ct = default);
 }

@@ -37,6 +37,10 @@ public sealed class PlanningSjabloonBewerkTaak
     public int Duur { get; set; } = 1;
     /// <summary>Werkdagen per eenheid; leeg = de vaste duur. De duur wordt dagen × het aantal eenheden van de planning.</summary>
     public decimal? DuurPerEenheid { get; set; }
+    /// <summary>Norm in m² vloeroppervlakte per werkdag; leeg = geen norm.</summary>
+    public decimal? NormM2PerDag { get; set; }
+    /// <summary>0 = alle bouwlagen samen, 1 = één bouwlaag (grondoppervlak).</summary>
+    public byte NormBasis { get; set; }
     public bool Estafette { get; set; }
     public int EstafetteWacht { get; set; }
     /// <summary>Bv. "laag:eerste,kelder:nee"; leeg = altijd. Zie <c>PlanningSjabloonUitrol.TaakVoorwaarden</c>.</summary>

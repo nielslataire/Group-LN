@@ -177,7 +177,7 @@
 /* Voorwaarde per taak ("Komt voor"): compacte keuzelijst onder de code van de taak */
 /* Per taak (63b): Komt voor, Bouwstaat en Activiteit naast elkaar op een eigen regel onder naam en voorgangers (migratie 158).
    Elk veld is een compacte doos met een klein label; groen als "Komt voor" niet "Altijd" is, gouden stippellijn als bouwstaat of activiteit leeg is. */
-.gl-v2-pls-tr .gl-v2-pls-tags { grid-column: 2 / 6; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr); gap: 8px; margin-top: 2px; }
+.gl-v2-pls-tr .gl-v2-pls-tags { grid-column: 2 / 6; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.05fr) minmax(0, 1.2fr); gap: 8px; margin-top: 2px; }
 .gl-v2-pls-tr .gl-v2-pls-tw { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; min-width: 0; border: 1px solid var(--gl-v2-hairline); border-radius: var(--gl-v2-radius-s); background: var(--gl-v2-surface); }
 .gl-v2-pls-tr .gl-v2-pls-tw:focus-within { border-color: var(--gl-v2-primary); box-shadow: 0 0 0 3px var(--gl-v2-primary-tint); }
 .gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-select { flex: 1 1 auto; min-width: 0; width: 100%; }

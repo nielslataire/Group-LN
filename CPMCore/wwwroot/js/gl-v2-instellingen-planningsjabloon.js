@@ -76,7 +76,7 @@
                     voorwaarde: b.voorwaardeVariabele ? b.voorwaardeVariabele + ":" + (b.voorwaardeWaarde || "") : "", open: true,
                     taken: (b.taken || []).map(function (t) {
                         return {
-                            code: t.code || "", naam: t.naam || "", beschrijving: t.beschrijving || "", duur: t.duur == null ? 1 : t.duur, dpe: t.duurPerEenheid != null ? t.duurPerEenheid : null, estafette: !!t.estafette, wacht: t.estafetteWacht || 0, voorwaarde: t.voorwaarde || "", bouwstaat: t.bouwstaatId ? String(t.bouwstaatId) : "", activiteit: t.activityId ? String(t.activityId) : "",
+                            code: t.code || "", naam: t.naam || "", beschrijving: t.beschrijving || "", duur: t.duur == null ? 1 : t.duur, dpe: t.duurPerEenheid != null ? t.duurPerEenheid : null, norm: t.normM2PerDag != null ? t.normM2PerDag : null, basis: t.normBasis || 0, estafette: !!t.estafette, wacht: t.estafetteWacht || 0, voorwaarde: t.voorwaarde || "", bouwstaat: t.bouwstaatId ? String(t.bouwstaatId) : "", activiteit: t.activityId ? String(t.activityId) : "",
                             voorg: (t.voorgangers || []).map(function (v) { return { code: v.code, type: v.type || "FS", lag: v.wachtDagen || 0 }; })
                         };
                     })
@@ -137,7 +137,7 @@
     }
     function nieuweTaak(blok) {
         var naam = "Nieuwe taak", vorige = blok.taken[blok.taken.length - 1];
-        return { code: geefCode(naam), naam: naam, beschrijving: "", duur: 5, dpe: null, estafette: false, wacht: 0, voorg: vorige ? [{ code: vorige.code, type: "FS", lag: 0 }] : [] };
+        return { code: geefCode(naam), naam: naam, beschrijving: "", duur: 5, dpe: null, norm: null, basis: 0, estafette: false, wacht: 0, voorg: vorige ? [{ code: vorige.code, type: "FS", lag: 0 }] : [] };
     }
 
     // GlV2-keuzelijst in JS-markup (zelfde structuur als GlV2/_SelectList, basisvariant); GlV2Select.init bedraadt ze na het tekenen
@@ -178,9 +178,18 @@
             "<div class=\"gl-v2-pls-tags\">" +
             "<div class=\"gl-v2-pls-tw" + (t.voorwaarde ? " is-cond" : "") + "\" title=\"Komt voor\">" + sel("data-f=\"t-voorwaarde\" " + id, taakVoorwaardeItems(t.voorwaarde), t.voorwaarde || "", "Altijd", "Komt voor", !canWrite) + "</div>" +
             "<div class=\"gl-v2-pls-tw" + (t.bouwstaat ? "" : " is-none") + "\" title=\"Bouwstaat\"><span class=\"gl-v2-pls-s2l\">BOUWSTAAT</span>" + sel("data-f=\"t-bouwstaat\" " + id, bouwstaatItems(t.bouwstaat), t.bouwstaat || "", "Geen bouwstaat", "Bouwstaat die de taak oplevert", !canWrite) + "</div>" +
+            normHtml(b, t, id) +
             "<div class=\"gl-v2-pls-tw" + (t.activiteit ? "" : " is-none") + "\" title=\"Activiteit\"><span class=\"gl-v2-pls-s2l\">ACTIVITEIT</span>" + sel("data-f=\"t-activiteit\" " + id, activiteitItems(), t.activiteit || "", "Geen activiteit", "Activiteit (wie het uitvoert)", !canWrite) + "</div>" +
             "</div>" +
             "</div>";
+    }
+    // Norm in m² vloeroppervlakte per werkdag. Bij een taak die niet per bouwlaag voorkomt kies je waarmee ze rekent: het hele gebouw of één bouwlaag.
+    function normHtml(b, t, id) {
+        var perLaag = (b.herhaling || 0) > 0 && !/laag:eenmalig/i.test(t.voorwaarde || "");
+        var eenheid = perLaag || t.basis === 1 ? "m²/d · laag" : "m²/d · gebouw";
+        var uitleg = perLaag ? "Rekent met de oppervlakte van de bouwlaag van de taak." : (t.basis === 1 ? "Rekent met één bouwlaag (grondoppervlak). Klik voor het hele gebouw." : "Rekent met alle bouwlagen samen. Klik voor één bouwlaag.");
+        return "<div class=\"gl-v2-pls-tw\" title=\"Norm\"><span class=\"gl-v2-pls-s2l\">NORM</span><div class=\"gl-v2-field-box gl-v2-pls-dur\"><input type=\"text\" inputmode=\"decimal\" maxlength=\"7\" autocomplete=\"off\" class=\"gl-v2-field-input\" data-f=\"t-norm\" " + id + " value=\"" + esc(t.norm != null ? String(t.norm).replace(".", ",") : "") + "\" placeholder=\"geen\" aria-label=\"Norm in vierkante meter per werkdag\"" + (canWrite ? "" : " disabled") + " />" +
+            (canWrite && !perLaag ? "<button type=\"button\" class=\"gl-v2-field-unit gl-v2-pls-pe\" data-act=\"t-basis\" " + id + " aria-pressed=\"" + (t.basis === 1 ? "true" : "false") + "\" title=\"" + esc(uitleg) + "\">" + eenheid + "</button>" : "<span class=\"gl-v2-field-unit\" title=\"" + esc(uitleg) + "\">" + eenheid + "</span>") + "</div></div>";
     }
     function blokHtml(b, bi) {
         var id = "data-b=\"" + bi + "\"";
@@ -247,7 +256,7 @@
                 return {
                     code: b.code, naam: b.naam, herhaling: b.herhaling, volgtVorigeVerdieping: b.herhaling === 1 && b.volgt, voorwaardeVariabele: v[0] || null, voorwaardeWaarde: v[1] || null,
                     taken: b.taken.map(function (t) {
-                        return { code: t.code, naam: t.naam, beschrijving: t.beschrijving, duur: t.duur, duurPerEenheid: t.dpe != null && t.dpe > 0 ? t.dpe : null, estafette: t.estafette, estafetteWacht: t.estafette ? t.wacht : 0, voorwaarde: t.voorwaarde || null, bouwstaatId: t.bouwstaat ? parseInt(t.bouwstaat, 10) : null, activityId: t.activiteit ? parseInt(t.activiteit, 10) : null,
+                        return { code: t.code, naam: t.naam, beschrijving: t.beschrijving, duur: t.duur, duurPerEenheid: t.dpe != null && t.dpe > 0 ? t.dpe : null, normM2PerDag: t.norm != null && t.norm > 0 ? t.norm : null, normBasis: t.basis || 0, estafette: t.estafette, estafetteWacht: t.estafette ? t.wacht : 0, voorwaarde: t.voorwaarde || null, bouwstaatId: t.bouwstaat ? parseInt(t.bouwstaat, 10) : null, activityId: t.activiteit ? parseInt(t.activiteit, 10) : null,
                             voorgangers: t.voorg.map(function (v2) { return { code: v2.code, type: v2.type, wachtDagen: v2.lag }; }) };
                     })
                 };
@@ -369,6 +378,12 @@
         var f = e.target.getAttribute("data-f"); if (!f) return;
         if (f === "b-naam") { blokVan(e.target).naam = e.target.value; verversNamen(); }
         else if (f === "t-naam") { taakVan(e.target).naam = e.target.value; verversNamen(); }
+        else if (f === "t-norm") {
+            var tn = taakVan(e.target), tekstN = e.target.value.replace(/[^0-9.,]/g, "").replace(".", ",");
+            if (tekstN !== e.target.value) e.target.value = tekstN;
+            var getal = parseFloat(tekstN.replace(",", "."));
+            tn.norm = isNaN(getal) || getal <= 0 ? null : Math.min(getal, 100000);
+        }
         else if (f === "t-duur") {
             var tk = taakVan(e.target);
             if (tk.dpe != null) { var dec = e.target.value.replace(/[^0-9.,]/g, "").replace(".", ","); if (dec !== e.target.value) e.target.value = dec; var nr = parseFloat(dec.replace(",", ".")); tk.dpe = isNaN(nr) || nr <= 0 ? 1 : Math.min(nr, 100); }
@@ -412,6 +427,7 @@
             if (l) { l.focus(); l.select(); }
         }
         else if (act === "t-pereenh") { t.dpe = t.dpe != null ? null : 1; markDirty(); render(); }
+        else if (act === "t-basis") { t.basis = t.basis === 1 ? 0 : 1; markDirty(); render(); }
         else if (act === "t-est") { t.estafette = !t.estafette; if (!t.estafette) t.wacht = 0; markDirty(); render(); }
         else if (act === "v-toevoegen") openPick(bi, ti, -1);
         else if (act === "v-bewerk") openPick(bi, ti, pi);

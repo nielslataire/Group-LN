@@ -350,6 +350,11 @@ namespace CPMCore.Models.Projecten
 
         public int BatchSize { get; set; }
 
+        /// <summary>Planningscijfers voor de termijnlijn op de kaart (enkel de getoonde projecten); leeg zonder leesrecht op de planning.</summary>
+        public Dictionary<int, FacadeCore.PlanningDashboardProject> Planning { get; set; } = new();
+
+        public bool MagPlanning { get; set; }
+
         public bool HasMoreProjects => TotalProjectCount > VisibleProjectCount;
 
         public int RemainingProjectCount => Math.Max(0, TotalProjectCount - VisibleProjectCount);
@@ -366,6 +371,11 @@ namespace CPMCore.Models.Projecten
         public Dictionary<int, ProjectSalesDataBO> SalesData { get; set; } = new Dictionary<int, ProjectSalesDataBO>();
 
         public Dictionary<int, ProjectVoortgangBO> Voortgang { get; set; } = new Dictionary<int, ProjectVoortgangBO>();
+
+        /// <summary>Planningscijfers voor de termijnlijn op de kaart; leeg zonder leesrecht op de planning.</summary>
+        public Dictionary<int, FacadeCore.PlanningDashboardProject> Planning { get; set; } = new();
+
+        public bool MagPlanning { get; set; }
     }
 
     // Detail
@@ -603,6 +613,8 @@ namespace CPMCore.Models.Projecten
         /// <summary>Samenvatting van de planning voor de kaart op het projectdetail (D3); leeg als er geen planning is of de gebruiker de planning niet mag zien.</summary>
         public FacadeCore.PlanningKop? PlanningKop { get; set; }
         public int PlanningAantalPlannings { get; set; }
+        /// <summary>Krappe en overschreden opleverdeadlines uit de planning (E5), onder de planningsregel.</summary>
+        public List<FacadeCore.PlanningDeadline> PlanningDeadlines { get; set; } = new();
         /// <summary>De projectsjablonen waaruit gekozen kan worden als er nog geen keuze is.</summary>
         public List<FacadeCore.ProjectSjabloonKeuze> SjabloonOpties { get; set; } = new();
         private int _workingdaysleft;

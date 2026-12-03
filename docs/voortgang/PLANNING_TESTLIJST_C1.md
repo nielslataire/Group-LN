@@ -55,3 +55,56 @@ Resultaat: noteer afwijkingen hieronder of in `PLANNING_VOORTGANG.md`.
 - [ ] Vaste schaal Week: geen bladen zonder balken.
 - [ ] A4 staand, eigen marges, eigen periode, enkel fases, tab Globaal.
 - [ ] Projectsjabloon opnieuw toepassen met Vervang: pleisterwerk = 2 dagen × aantal appartementen.
+
+## 9. Deadlinewaarschuwingen (01/12/2026)
+Eerst migratie `177_PlanningDeadlineStatus.sql` draaien.
+- [ ] Maak een planning te laat (korte uitvoeringstermijn of lange taak): dashboard projectleider toont de melding bij Actie vereist, belletje telt mee, Bekijk opent de planning.
+- [ ] Marge 10 werkdagen of minder: melding bij Op te lossen.
+- [ ] Snooze op een planningsmelding, ook bij te laat.
+- [ ] Projectdetail: melding onder de planningsregel.
+- [ ] Koper met eigen uitvoeringstermijn en een woning met eigen planning: de melding noemt de koper en zijn planning.
+- [ ] Project op Opgeleverd of Stopgezet: geen melding meer (na een wijziging of de dagelijkse controle).
+- [ ] Mail (zet lokaal `Planning:DeadlineMail` op true, of test op de server): één mail per project aan de projectleider, knop Open de planning werkt; geen tweede mail zonder wijziging.
+
+## 10. Dashboard projectleider (design 1d, 01/12/2026)
+- [ ] Elke werfkaart: einde → deadline, chip in de juiste kleur, tijdsbalk met vandaag en deadline (vergelijk met de planning zelf).
+- [ ] Project zonder planning: "Planning maken"; zonder uitvoeringstermijn: "Deadline instellen". Beide links werken, de rest van de kaart opent het project.
+- [ ] Fysiek: gouden streepje en "op schema" of "loopt x % achter"; zijn die percentages geloofwaardig?
+- [ ] KPI Achterstallig: aantal en projecten kloppen; klik opent de planning.
+- [ ] Rangschikken: standaard minste marge eerst; eigen volgorde slepen en bewaren; naam en opleverdatum; keuze blijft na herladen.
+- [ ] Speldje losmaken werkt nog op de kaart.
+- [ ] Meldingen: planning te laat staat bovenaan in rood.
+- [ ] Projectenlijst: kaarten zijn nog aanklikbaar en tonen de termijnlijn, ook na "Laad meer" en bij eigen projecten; laadt de lijst vlot?
+- [ ] Gsm en tablet: kaart en keuzemenu.
+- [ ] Laadt het dashboard vlot (elke planning wordt doorgerekend)?
+
+## 11. AI-voorstel bij het projectsjabloon (E2, 01/12/2026)
+- [ ] Planning › Projectsjabloon: beschrijf een echt project en vraag het voorstel; sjabloon, bouwlagen, kelder, dak en terrassen kloppen.
+- [ ] De controle van de duur verschijnt onder het voorstel.
+- [ ] Probeer enkele echte beschrijvingen; noteer wat fout gaat.
+
+## 12. Planning aanpassen aan een beschrijving (01/12/2026)
+Eerst migratie `178_PlanningSjabloonTaak_Norm.sql` draaien.
+- [ ] Instellingen › Planningssjablonen › Appartementsgebouw: **kijk de normen na**; wijzig er een, bewaar en open opnieuw.
+- [ ] Projectsjabloon op een testproject, gebouw met één planning: het blok verschijnt met een oppervlakte per bouwlaag.
+- [ ] Oppervlakte aanpassen (bv. verdieping onder het dak kleiner) verandert de duren in "Alle taken met hun duur".
+- [ ] Beschrijving invullen en "Pas de planning aan" : teller loopt, voorstel verschijnt.
+- [ ] Vinkjes aan en uit: duur bovenaan rekent mee. Volgorde en nieuwe taken staan uit.
+- [ ] Toepassen: de planning heeft de duren, weggelaten taken ontbreken, aangevinkte nieuwe taken staan erin.
+- [ ] Het sjabloon zelf is ongewijzigd.
+- [ ] Zonder voorstel toepassen: planning zoals vroeger (vaste duren).
+- [ ] Hertest 01/12: oppervlaktes verschillen per verdieping; na "Pas de planning aan" staan kelder, dak en gevel zoals in je tekst; vloerplaat blijft; geen nieuwe taken voor dak, gevel of parking.
+
+## 13. Knop Toepassen, bouwregels en rendementen (03/12/2026)
+Script 179 is gedraaid. Draai nog `180_Planningssjabloon_Rendementen.sql` en herstart de app.
+- [ ] Projectsjabloon met "Bestaande planning eerst verwijderen": Toepassen toont de bevestiging; **Annuleren** laat de knop bruikbaar.
+- [ ] Na toepassen het venster opnieuw openen: de knop heet weer **Toepassen**.
+- [ ] Zelfde voor de andere vensters van de planning: sjabloon toepassen, sjabloon bewaren, afvinken/toewijzen.
+- [ ] Toepassen met voorstel (project 81): metselwerk per verdieping 13 tot 17 dagen, chape 8, vloerverwarming ongeveer 13, einde rond 401 werkdagen (termijn 420).
+- [ ] Opmeting buitenschrijnwerk na het gevelmetselwerk; ramen 40 werkdagen later.
+- [ ] Omgevingswerken starten na de chape; opkuis na alle afwerking.
+- [ ] Na script 181: leidingen starten direct na het dak (tijdens de wachttijd van de ramen), pleisterwerk na de ramen, afwerking elektriciteit en verwarmingstoestellen na de chape.
+- [ ] Na script 182: gevelpleister/hout/aluminium na de ramen; omgevingswerken pas na het einde ervan; pleisterwerk wacht er niet op.
+- [ ] Verkaveling, planning per woning: metselwerk volgt de oppervlakte van de woning; een woning zonder oppervlakte houdt de vaste duren.
+- [ ] Melding "Geen feestdagen en bouwverlof voor 2028"; na invullen bij Verlofdagen verdwijnt ze en schuift de planning.
+- [ ] Afdruk met schaal Week: geen bijna lege bladen; zonder verlofdagen een rode regel in de voet.

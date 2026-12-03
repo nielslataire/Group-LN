@@ -6,7 +6,7 @@ treeOrder: 12
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-27
+updated: 2026-12-01
 newsTag: Nieuw
 screens: planning-index, instellingen-projectsjablonen, instellingen-projectsjablonen-bewerken
 related: planning-sjablonen, schijvensjablonen-beheren, planning-schijven-koppelen
@@ -73,3 +73,35 @@ Het gekozen projectsjabloon en je antwoorden (bouwlagen, kelder, dak, terrassen,
 - Controleer wat de AI voorstelt. Zij kan een kelder of dak niet afleiden als je het niet vermeldt, en laat het dan leeg.
 - Er wordt enkel aangevuld. Wil je een bestaande planning of bestaande schijven vervangen, doe dat dan met **Sjabloon** op de planningpagina of met **Sjabloon toepassen** in de betalingsgroep.
 - Zijn de percentages van het schijvensjabloon samen geen 100 %, dan worden er geen schijven toegepast en staat dat in de melding.
+
+## De planning aanpassen aan je gebouw
+
+![Het blok Planning aanpassen met oppervlaktes, wijzigingen en de doorgerekende duur](/img/help/projecten/projectsjabloon-toepassen/9-aanpassen.png)
+
+Bij een appartementsgebouw met **Eén planning voor het gebouw** kan de planning zich aanpassen aan wat je beschrijft.
+
+1. Beschrijf het gebouw bij stap 1: bouwlagen, dak, fundering, ruwbouw, gevel, technieken en wat er niet bij hoort (bijvoorbeeld "geen schilderwerken in de appartementen").
+2. Kijk de **bruto vloeroppervlakte per bouwlaag** na. CPM telt per verdieping de oppervlaktes van de appartementen op (verdieping 0 is het gelijkvloers) en doet er 15 % bij voor gemene delen en muren. Bergingen en parkings tellen niet mee. Heeft een bouwlaag geen enkele eenheid met een oppervlakte, bijvoorbeeld omdat de verdiepingen niet ingevuld zijn, dan verdeelt CPM het totaal gelijk. Met deze cijfers en de normen van het planningssjabloon rekent CPM de duren.
+3. Klik op **Pas de planning aan de beschrijving aan**. CPM leest eerst bouwlagen, kelder, dak, terrassen en gevelafwerking uit je tekst en zet ze in het venster; die keuzes bepalen welke taken in de planning komen. Daarna stelt de AI de wijzigingen voor. Pas je daarna zelf een keuze aan, vraag het voorstel dan opnieuw: CPM leest je tekst niet nog eens, dus je wijziging blijft staan.
+4. Ga de wijzigingen na. Bij elke regel staat de reden. Taken die wegvallen of minder werk zijn, staan aangevinkt: vink uit wat niet klopt.
+5. Onder **Andere volgorde** en **Niet in het sjabloon** (werk uit je beschrijving zonder taak) staat niets aangevinkt. Vink zelf aan wat je wil, en kijk meteen wat het met de duur doet. Wordt de planning plots veel korter, controleer dan of de volgorde bouwtechnisch klopt.
+6. Kijk bovenaan naar het aantal werkdagen tegenover de uitvoeringstermijn. **Alle taken met hun duur** toont elke taak, met de gewijzigde gemarkeerd.
+7. Klik op **Toepassen**. Het sjabloon zelf blijft ongewijzigd.
+
+De AI beslist welke taken wegvallen, hoeveel van het werk een taak omvat en wat anders van volgorde moet. De duren en de einddatum rekent CPM zelf. Haar cijfers voor werk zonder norm zijn een schatting: kijk ze na. Kies je een ander sjabloon, een ander aantal bouwlagen of sluit je het venster, dan vraag je het voorstel opnieuw.
+
+## Bouwregels in de planning van een gebouw
+
+In de sjablonen **Appartementsgebouw** en **Woning** zitten deze regels. Je kan ze wijzigen bij de planningssjablonen.
+
+Bij een planning per woning of per groep woningen rekenen de normen met de oppervlakte van die woningen: met 15 % erbij voor de muren en gelijk verdeeld over de bouwlagen. Mist een woning haar oppervlakte, dan gelden de vaste duren van het sjabloon.
+
+- Het gevelmetselwerk start na het metselwerk van het gelijkvloers en eindigt ten vroegste 5 werkdagen na het metselwerk van de bovenste bouwlaag.
+- Dorpels komen enkel op het gelijkvloers.
+- De ramen worden opgemeten na het gevelmetselwerk. Het buitenschrijnwerk wordt ten vroegste 40 werkdagen (8 weken) later geplaatst.
+- De leidingen starten direct na het dak, tegelijk met de levertermijn van de ramen. Het pleisterwerk start na de ramen.
+- Afwerking elektriciteit en verwarmingstoestellen kunnen starten na de chape, vóór de tegels en het parket.
+- Gevelpleister, houten en aluminium gevelbekleding komen na de ramen. Binnen wacht er niets op. De omgevingswerken starten pas als ze klaar zijn.
+- Kelderwanden harden 7 werkdagen uit. Na de vloerisolatie wacht de vloerverwarming 2 werkdagen.
+- Na de chape zijn er 30 werkdagen droogtijd en opstoken vóór tegels en parket.
+- De omgevingswerken, met de riolering buiten, starten na de chape terwijl de afwerking loopt.

@@ -78,7 +78,7 @@ public sealed partial class PlanningSjabloonService
                     Code = t.Code,
                     Naam = t.Naam ?? "",
                     Beschrijving = t.Beschrijving,
-                    Duur = t.Duur, DuurPerEenheid = t.DuurPerEenheid,
+                    Duur = t.Duur, DuurPerEenheid = t.DuurPerEenheid, NormM2PerDag = t.NormM2PerDag, NormBasis = t.NormBasis,
                     Estafette = t.Estafette,
                     EstafetteWacht = t.EstafetteWacht,
                     Voorwaarde = string.IsNullOrWhiteSpace(t.Voorwaarde) ? null : t.Voorwaarde,
@@ -158,6 +158,7 @@ public sealed partial class PlanningSjabloonService
                 if (tnaam.Length > 200) tnaam = tnaam[..200];
                 if (t.Duur < 0 || t.Duur > 3650) fouten.Add($"Taak “{tnaam}”: de duur moet tussen 0 en 3650 werkdagen liggen.");
                 if (t.DuurPerEenheid is decimal dpe && (dpe <= 0m || dpe > 100m)) fouten.Add($"Taak “{tnaam}”: de duur per eenheid moet tussen 0 en 100 werkdagen liggen.");
+                if (t.NormM2PerDag is decimal norm && (norm <= 0m || norm > 100000m)) fouten.Add($"Taak “{tnaam}”: de norm moet tussen 0 en 100000 m² per dag liggen.");
                 if (t.EstafetteWacht < 0 || t.EstafetteWacht > 3650) fouten.Add($"Taak “{tnaam}”: de wachttijd van de estafette moet 0 of meer dagen zijn.");
                 var tcode = Maak(t.Code, tnaam);
                 var tvoorwaarde = SchoneTaakVoorwaarde(t.Voorwaarde, tnaam, fouten);
@@ -169,6 +170,7 @@ public sealed partial class PlanningSjabloonService
                     Code = tcode, Naam = tnaam,
                     Beschrijving = string.IsNullOrWhiteSpace(t.Beschrijving) ? null : t.Beschrijving.Trim(),
                     Duur = Math.Clamp(t.Duur, 0, 3650), DuurPerEenheid = t.DuurPerEenheid is > 0m ? Math.Round(Math.Min(t.DuurPerEenheid.Value, 100m), 2) : null, Volgorde = tv,
+                    NormM2PerDag = t.NormM2PerDag is > 0m ? Math.Round(Math.Min(t.NormM2PerDag.Value, 100000m), 2) : null, NormBasis = (byte)(t.NormBasis == 1 ? 1 : 0),
                     Estafette = t.Estafette, EstafetteWacht = t.Estafette ? Math.Clamp(t.EstafetteWacht, 0, 3650) : 0,
                 });
                 tv += 10;
@@ -366,7 +368,7 @@ public sealed partial class PlanningSjabloonService
             var nb = new PlanningSjabloonBlok { Code = b.Code, Naam = b.Naam, Volgorde = b.Volgorde, Herhaling = b.Herhaling, VolgtVorigeVerdieping = b.VolgtVorigeVerdieping, VoorwaardeVariabele = b.VoorwaardeVariabele, VoorwaardeWaarde = b.VoorwaardeWaarde };
             foreach (var t in b.Taken.OrderBy(x => x.Volgorde))
             {
-                var nt = new PlanningSjabloonTaak { Code = t.Code, Naam = t.Naam, Beschrijving = t.Beschrijving, Duur = t.Duur, DuurPerEenheid = t.DuurPerEenheid, Volgorde = t.Volgorde, Estafette = t.Estafette, EstafetteWacht = t.EstafetteWacht, Voorwaarde = t.Voorwaarde, BouwstaatId = t.BouwstaatId, ActivityId = t.ActivityId };
+                var nt = new PlanningSjabloonTaak { Code = t.Code, Naam = t.Naam, Beschrijving = t.Beschrijving, Duur = t.Duur, DuurPerEenheid = t.DuurPerEenheid, NormM2PerDag = t.NormM2PerDag, NormBasis = t.NormBasis, Volgorde = t.Volgorde, Estafette = t.Estafette, EstafetteWacht = t.EstafetteWacht, Voorwaarde = t.Voorwaarde, BouwstaatId = t.BouwstaatId, ActivityId = t.ActivityId };
                 foreach (var v in t.Voorgangers) nt.Voorgangers.Add(new PlanningSjabloonVoorganger { VoorgangerCode = v.VoorgangerCode, Type = v.Type, WachtDagen = v.WachtDagen });
                 nb.Taken.Add(nt);
             }

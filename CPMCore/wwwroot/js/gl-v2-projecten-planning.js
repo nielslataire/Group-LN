@@ -1436,7 +1436,7 @@
 
     // ── Projectsjabloon: planning, traject en schijven in één keer, aangepast aan het gebouw (design-handoff 59g/59h) ──
     // Links de antwoorden (de verborgen velden hieronder zijn de bron van waarheid, de knoppen tonen ze), rechts "Wat er gebeurt" per onderdeel.
-    var pj = { gevels: [], indeel: false, nrs: {}, keuzes: [], gekozen: null, aanvraag: 0, timer: null, bezig: false, terrassen: [], ai: {}, vorige: null };
+    var pj = { gevels: [], indeel: false, nrs: {}, keuzes: [], gekozen: null, aanvraag: 0, timer: null, bezig: false, terrassen: [], ai: {}, vorige: null, opp: [], oppVoor: null, aanpassingen: null, voorstel: null, gelezen: null, keuzeVoor: null, opdracht: 0, reken: 0, pollTimer: null };
     var PJ_VELDEN = ["verd", "kelder", "dak", "lagen", "een"];
     function pjAantal() { return Math.max(1, Math.min(20, parseInt($("gl-v2-pl-pj-verd").value, 10) || 1)); }
     function pjLagen() {
@@ -1457,9 +1457,131 @@
             groepGrootte: $("gl-v2-pl-pj-een").checked || pj.indeel ? 0 : Math.max(0, parseInt($("gl-v2-pl-pj-groep").value, 10) || 0),
             groepen: $("gl-v2-pl-pj-een").checked || !pj.indeel ? [] : pjGroepen(),
             vervangPlanning: canDelete && $("gl-v2-pl-pj-vervang").checked,
-            gevelafwerkingen: $("gl-v2-pl-pj-q-gevel").hidden ? [] : pj.gevels.slice()
+            gevelafwerkingen: $("gl-v2-pl-pj-q-gevel").hidden ? [] : pj.gevels.slice(),
+            // Oppervlaktes en wijzigingen gaan enkel mee zodra er een voorstel is: zonder voorstel blijft het sjabloon zoals het is.
+            oppervlaktes: pjMetAanpassing() ? pj.opp.slice() : [],
+            aanpassingen: pjMetAanpassing() ? pj.aanpassingen : null
         };
     }
+    // ── Planning aanpassen aan de beschrijving: oppervlaktes, voorstel van de AI, aan- en uitvinken, doorrekenen door de planning ──
+    function pjAanpasKan() { return !!(pj.gekozen && pj.gekozen.isGebouw && $("gl-v2-pl-pj-een").checked && cfg.projectSjabloonAanpassenUrl); }
+    function pjMetAanpassing() { return !!pj.aanpassingen && pjAanpasKan(); }
+    function pjAanpasWis() {
+        pj.aanpassingen = null; pj.voorstel = null; pj.opp = []; pj.oppVoor = null; pj.opdracht++;
+        window.clearTimeout(pj.pollTimer);
+        $("gl-v2-pl-pj-aanpas").disabled = false; $("gl-v2-pl-pj-aanpas-res").hidden = true;
+        $("gl-v2-pl-pj-aanpas-uitleg").textContent = "Leest eerst bouwlagen, kelder, dak en gevel uit de tekst bij stap 1 en past dan de planning aan. Er wordt niets bewaard.";
+    }
+    function pjAanpasToon() {
+        var kan = pjAanpasKan();
+        $("gl-v2-pl-pj-q-aanpas").hidden = !kan;
+        if (!kan) return;
+        var keuze = [pj.gekozen.id, pjAantal(), $("gl-v2-pl-pj-kelder").checked, $("gl-v2-pl-pj-dak").value, pj.gevels.slice().sort().join(","), schoonLagen(pj.terrassen, pjAantal()).join(",")].join("|");
+        if (pj.aanpassingen && pj.keuzeVoor !== keuze) {
+            pj.aanpassingen = null; pj.voorstel = null; $("gl-v2-pl-pj-aanpas-res").hidden = true;
+            $("gl-v2-pl-pj-aanpas-uitleg").textContent = "Je wijzigde het gebouw: vraag het voorstel opnieuw.";
+        }
+        if (!pj.aanpassingen) pj.keuzeVoor = keuze;
+        // Een ander aantal bouwlagen: de oppervlaktes opnieuw verdelen.
+        var sleutel = pj.gekozen.id + "|" + pjAantal();
+        if (pj.oppVoor === sleutel) return;
+        pj.oppVoor = sleutel; pj.opp = [];
+        pjDoorrekenen();
+    }
+    function pjOppVul() {
+        $("gl-v2-pl-pj-opp").innerHTML = pj.opp.map(function (m2, i) {
+            return "<label><span>" + esc(laagNaam(i + 1)) + "</span><span class=\"gl-v2-field-box\"><input type=\"number\" class=\"gl-v2-field-input\" min=\"0\" step=\"1\" inputmode=\"numeric\" data-opp=\"" + i + "\" value=\"" + Math.round(m2) + "\" /><span class=\"gl-v2-field-unit\">m²</span></span></label>";
+        }).join("") || "<span class=\"gl-v2-field-help\">De eenheden hebben geen oppervlakte: de normen tellen niet.</span>";
+    }
+    function pjDoorrekenen() {
+        if (!pjAanpasKan()) return;
+        var nr = ++pj.reken, antwoorden = pjAntwoorden();
+        antwoorden.oppervlaktes = pj.opp.slice(); antwoorden.aanpassingen = pj.aanpassingen;
+        postJson(cfg.projectSjabloonDoorrekenenUrl, { sjabloonId: pj.gekozen.id, antwoorden: antwoorden }).then(function (res) {
+            if (nr !== pj.reken || !res.ok) return;
+            if (!pj.opp.length) { pj.opp = (res.oppervlaktes || []).slice(); pjOppVul(); }
+            if (pj.aanpassingen) pjBerekeningToon(res);
+        }).catch(function (e) { $("gl-v2-pl-pj-aanpas-uitleg").textContent = e.message || "Doorrekenen mislukt."; });
+    }
+    function pjBerekeningToon(res) {
+        var max = res.maxWerkdagen, marge = max ? max - res.werkdagen : null;
+        $("gl-v2-pl-pj-duur").innerHTML = "<b>" + res.werkdagen + " werkdagen</b> (sjabloon zonder wijzigingen: " + res.werkdagenSjabloon + ")" +
+            (marge == null ? "" : marge >= 0 ? " · past in de termijn van " + max + ", " + marge + " werkdagen marge" : " · <span class=\"is-late\">" + (-marge) + " werkdagen boven de termijn van " + max + "</span>") +
+            ((res.geweigerd || []).length ? "<br><span class=\"is-late\">Niet toegepast: " + res.geweigerd.map(esc).join(" ") + "</span>" : "");
+        var anders = (res.rijen || []).filter(function (r) { return r.oud !== r.nieuw; }).length;
+        $("gl-v2-pl-pj-rijen").innerHTML = "<table><thead><tr><th>Taak</th><th>Sjabloon</th><th>Voorstel</th></tr></thead><tbody>" + (res.rijen || []).map(function (r) {
+            return "<tr" + (r.oud !== r.nieuw ? " class=\"is-anders\"" : "") + "><td>" + esc(r.naam) + "<small>" + esc(r.fase) + "</small></td><td>" + (r.oud == null ? "nieuw" : r.oud + " d") + "</td><td>" + (r.nieuw == null ? "weg" : r.nieuw + " d") + "</td></tr>";
+        }).join("") + "</tbody></table>";
+        $("gl-v2-pl-pj-rijen").parentNode.querySelector("summary").textContent = "Alle taken met hun duur (" + anders + " anders dan in het sjabloon)";
+    }
+    function pjWijzigingenToon() {
+        var a = pj.aanpassingen, v = pj.voorstel, html = "";
+        function rij(soort, i, aan, titel, reden) {
+            return "<label class=\"gl-v2-pl-pj-wz\"><input type=\"checkbox\" data-wz=\"" + soort + "\" data-i=\"" + i + "\"" + (aan ? " checked" : "") + " /><span><b>" + titel + "</b><small>" + esc(reden) + "</small></span></label>";
+        }
+        function groep(titel, rijen) { return rijen.length ? "<b class=\"gl-v2-pl-pj-kop\">" + titel + "</b>" + rijen.join("") : ""; }
+        html += groep("Taken", (a.taken || []).map(function (t, i) {
+            return rij("taken", i, t.aan, esc(t.naam) + " — " + (t.weglaten ? "weglaten" : t.duur != null ? t.duur + " werkdagen" : t.omvang + " % van het werk"), t.reden);
+        }));
+        html += groep("Andere volgorde (kies zelf, en kijk wat de duur doet)", (a.volgorde || []).map(function (o, i) { return rij("volgorde", i, o.aan, esc(o.naam) + " — na " + esc(o.na), o.reden); }));
+        html += groep("Niet in het sjabloon (kies zelf)", (a.nieuw || []).map(function (n, i) {
+            return rij("nieuw", i, n.aan, esc(n.naam) + " — " + n.duur + " werkdagen" + (n.blokNaam ? " in " + esc(n.blokNaam) : ""), n.reden);
+        }));
+        if (!html) html = "<p class=\"gl-v2-field-help\">Volgens de AI hoeft er niets aan het sjabloon te veranderen. De normen rekenen wel met de oppervlaktes.</p>";
+        function lijst(titel, regels) { return (regels || []).length ? "<b class=\"gl-v2-pl-pj-kop\">" + titel + "</b><ul>" + regels.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; }
+        html += lijst("Aannames van de AI", v.aannames) + lijst("Vragen — vul het antwoord aan in de beschrijving en vraag opnieuw", v.vragen);
+        $("gl-v2-pl-pj-wijzigingen").innerHTML = html;
+    }
+    function pjVraagStand(id, nr, begin) {
+        if (nr !== pj.opdracht) return;
+        var uitleg = $("gl-v2-pl-pj-aanpas-uitleg");
+        fetch(cfg.projectSjabloonAanpassenUrl + (cfg.projectSjabloonAanpassenUrl.indexOf("?") < 0 ? "?" : "&") + "id=" + encodeURIComponent(id), { credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+            .then(function (s) {
+                if (nr !== pj.opdracht) return;
+                if (!s.klaar) {
+                    uitleg.textContent = "De AI werkt aan de planning… " + Math.round((Date.now() - begin) / 1000) + " s";
+                    pj.pollTimer = window.setTimeout(function () { pjVraagStand(id, nr, begin); }, 3000); return;
+                }
+                $("gl-v2-pl-pj-aanpas").disabled = false;
+                if (!s.voorstel || !s.voorstel.ok) { uitleg.textContent = (s.voorstel && s.voorstel.fout) || "De AI kon geen voorstel maken."; return; }
+                pj.voorstel = s.voorstel; pj.aanpassingen = s.voorstel.aanpassingen;
+                uitleg.textContent = "Kijk de wijzigingen na. Wat aangevinkt is, komt in de planning als je op Toepassen klikt.";
+                $("gl-v2-pl-pj-aanpas-res").hidden = false; pjWijzigingenToon(); pjDoorrekenen(); pjPlanVoorbeeld();
+            })
+            .catch(function () { if (nr !== pj.opdracht) return; pj.pollTimer = window.setTimeout(function () { pjVraagStand(id, nr, begin); }, 5000); });
+    }
+    $("gl-v2-pl-pj-aanpas").addEventListener("click", function () {
+        var tekst = $("gl-v2-pl-pj-beschrijving").value.trim(), uitleg = $("gl-v2-pl-pj-aanpas-uitleg"), knop = $("gl-v2-pl-pj-aanpas");
+        if (!tekst) { uitleg.textContent = "Beschrijf eerst het gebouw bij stap 1."; $("gl-v2-pl-pj-beschrijving").focus(); return; }
+        knop.disabled = true;
+        // Eerst moeten bouwlagen, kelder, dak en gevel bij de tekst passen: die bepalen welke taken in de planning komen.
+        // Is de tekst al gelezen, dan blijven je eigen wijzigingen aan die keuzes staan.
+        var gelezen = pj.gelezen === tekst ? Promise.resolve(true) : pjLeesBeschrijving(uitleg);
+        gelezen.then(function (ok) {
+            if (!ok) { knop.disabled = false; return; }
+            if (!pjAanpasKan()) { knop.disabled = false; uitleg.textContent = "Aanpassen kan enkel bij een gebouw met één planning."; return; }
+            knop.disabled = true; uitleg.textContent = "De AI werkt aan de planning…";
+            var nr = ++pj.opdracht, antwoorden = pjAntwoorden();
+            antwoorden.oppervlaktes = pj.opp.slice(); antwoorden.aanpassingen = null;
+            return postJson(cfg.projectSjabloonAanpassenUrl, { sjabloonId: pj.gekozen.id, antwoorden: antwoorden, beschrijving: tekst }).then(function (res) {
+                if (nr !== pj.opdracht) return;
+                if (!res.id) { knop.disabled = false; uitleg.textContent = res.fout || "De AI kon niet starten."; return; }
+                pjVraagStand(res.id, nr, Date.now());
+            });
+        }).catch(function (e) { knop.disabled = false; uitleg.textContent = e.message || "De AI kon niet bereikt worden."; });
+    });
+    $("gl-v2-pl-pj-wijzigingen").addEventListener("change", function (e) {
+        var soort = e.target.getAttribute("data-wz"); if (!soort || !pj.aanpassingen) return;
+        pj.aanpassingen[soort][parseInt(e.target.getAttribute("data-i"), 10)].aan = e.target.checked;
+        pjDoorrekenen(); pjPlanVoorbeeld();
+    });
+    $("gl-v2-pl-pj-opp").addEventListener("change", function (e) {
+        var i = e.target.getAttribute("data-opp"); if (i == null) return;
+        pj.opp[parseInt(i, 10)] = Math.max(1, parseInt(e.target.value, 10) || 1);
+        pjOppVul(); pjDoorrekenen(); pjPlanVoorbeeld();
+    });
+    $("gl-v2-pl-pj-aanpas-weg").addEventListener("click", function () { pjAanpasWis(); pjAanpasToon(); pjPlanVoorbeeld(); });
     // Zelf indelen: per woning het nummer van de planning; hetzelfde nummer = dezelfde planning
     function pjVrij() { return (state.eenheden || []).filter(function (e) { return e.planningId == null; }); }
     function pjGroepen() {
@@ -1564,7 +1686,7 @@
             .then(function (res) { if (nr === pj.aanvraag) pjToon(res); })
             .catch(function (e) { if (nr === pj.aanvraag) pjFout(e.message || "Het voorbeeld kon niet geladen worden."); });
     }
-    function pjPlanVoorbeeld() { pjControleWis(); window.clearTimeout(pj.timer); pj.timer = window.setTimeout(pjVoorbeeld, 300); }
+    function pjPlanVoorbeeld() { pjControleWis(); pjAanpasToon(); window.clearTimeout(pj.timer); pj.timer = window.setTimeout(pjVoorbeeld, 300); }
     // Wat de AI aannam, vroeg en doorrekende: enkel tonen na een voorstel. De doorrekening vervalt zodra jij iets wijzigt.
     function pjControleWis() { var c = $("gl-v2-pl-pj-ai-controle"); if (c) c.textContent = ""; }
     function pjAiDetails(res) {
@@ -1577,12 +1699,14 @@
     function pjZetAntwoorden(a) {
         $("gl-v2-pl-pj-verd").value = a.verdiepingen || 1; $("gl-v2-pl-pj-kelder").checked = !!a.kelder; $("gl-v2-pl-pj-dak").value = a.dak || "";
         $("gl-v2-pl-pj-een").checked = !!a.eenPlanningVoorAlles; pj.terrassen = (a.terrassen || []).slice(); pjLagen(); pjSegmenten();
+        if (a.gevelafwerkingen && pj.gekozen && pj.gekozen.heeftGevel) { pj.gevels = a.gevelafwerkingen.slice(); pjGevelToon(); }
     }
     function pjKaartRadio(id) { document.querySelectorAll("input[name=\"gl-v2-pl-pj-keuze\"]").forEach(function (r) { r.checked = parseInt(r.value, 10) === id; }); }
     function pjKies(k) {
         pj.gekozen = k; pj.ai = {};
         // Een sjabloon voor een gebouw (blokken per bouwlaag) start met één planning voor het gebouw; woningen krijgen er elk een
         pjZetAntwoorden({ verdiepingen: k.verdiepingen, kelder: k.kelder, dak: k.dak, terrassen: [], eenPlanningVoorAlles: !!k.isGebouw });
+        pjAanpasWis();
         $("gl-v2-pl-pj-hoofd").checked = true; $("gl-v2-pl-pj-groep").value = ""; pj.indeel = false; pj.nrs = {}; pjIndeelToon(); pjSegmenten();
         $("gl-v2-pl-pj-vervang").checked = false; $("gl-v2-pl-pj-q-vervang").hidden = !canDelete;
         pj.gevels = k.heeftGevel ? ["steen"] : []; $("gl-v2-pl-pj-q-gevel").hidden = !k.heeftGevel; pjGevelToon();   // de stenen gevel is de gewone keuze; alles is optioneel
@@ -1604,6 +1728,7 @@
     function openPj() {
         if (!canWriteBasis) return;
         pj.gekozen = null; pj.ai = {}; pj.vorige = null; pjFout("");
+        pj.gelezen = null; pjAanpasWis(); $("gl-v2-pl-pj-q-aanpas").hidden = true;
         $("gl-v2-pl-pj-rest").hidden = true; $("gl-v2-pl-pj-ok").disabled = true; $("gl-v2-pl-pj-beschrijving").value = "";
         $("gl-v2-pl-pj-ai-details").hidden = true; $("gl-v2-pl-pj-ainote").hidden = true;
         $("gl-v2-pl-pj-ai-uitleg").textContent = "Geen namen, adressen, telefoonnummers of bedragen: die gaan niet naar de AI.";
@@ -1677,13 +1802,14 @@
         var b = e.target.closest("button[data-laag]"); if (!b) return;
         pjWijzig("lagen", function () { wisselLaag(pj.terrassen, parseInt(b.getAttribute("data-laag"), 10)); pjLagen(); });
     });
-    $("gl-v2-pl-pj-ai").addEventListener("click", function () {
-        var tekst = $("gl-v2-pl-pj-beschrijving").value.trim(), uitleg = $("gl-v2-pl-pj-ai-uitleg");
-        if (!tekst) { uitleg.textContent = "Beschrijf eerst het gebouw."; return; }
-        var knop = $("gl-v2-pl-pj-ai"); knop.disabled = true; uitleg.textContent = "De AI denkt na…";
-        postJson(cfg.projectSjabloonAiUrl, { beschrijving: tekst }).then(function (res) {
+    // Leest bouwlagen, kelder, dak, terrassen en gevel uit de beschrijving en zet ze in het venster. Geeft true als het gelukt is.
+    function pjLeesBeschrijving(uitleg) {
+        var tekst = $("gl-v2-pl-pj-beschrijving").value.trim();
+        if (!tekst) { uitleg.textContent = "Beschrijf eerst het gebouw."; return Promise.resolve(false); }
+        var knop = $("gl-v2-pl-pj-ai"); knop.disabled = true; uitleg.textContent = "De AI leest je beschrijving…";
+        return postJson(cfg.projectSjabloonAiUrl, { beschrijving: tekst }).then(function (res) {
             knop.disabled = false;
-            if (!res.ok) { uitleg.textContent = res.fout || "De AI kon geen voorstel doen."; return; }
+            if (!res.ok) { uitleg.textContent = res.fout || "De AI kon geen voorstel doen."; return false; }
             var a = res.antwoorden;
             // Voor "Ongedaan maken": de toestand van vóór het voorstel
             var voor = { gekozen: pj.gekozen, antwoorden: pj.gekozen ? pjAntwoorden() : null, een: $("gl-v2-pl-pj-een").checked };
@@ -1691,14 +1817,16 @@
             // Eerst het sjabloon dat de AI koos (dat zet de standaardwaarden), daarna de antwoorden uit de beschrijving.
             if (res.sjabloonId) {
                 var gekozen = pj.keuzes.filter(function (x) { return x.id === res.sjabloonId; })[0];
-                if (gekozen) { pjKaartRadio(gekozen.id); pjKies(gekozen); }
+                // Hetzelfde sjabloon niet opnieuw kiezen: dat zou eigen instellingen (oppervlaktes, indeling) wissen.
+                if (gekozen && gekozen.id !== vorigSjabloon) { pjKaartRadio(gekozen.id); pjKies(gekozen); }
             } else if (!pj.gekozen) {
                 pjAiDetails(res);
                 uitleg.textContent = (res.sjabloonReden || "Geen projectsjabloon past.") + " Kies zelf een sjabloon.";
-                return;
+                return false;
             }
             var basis = pjAntwoorden();
-            pjZetAntwoorden({ verdiepingen: a.verdiepingen, kelder: a.kelder, dak: a.dak, terrassen: a.terrassen, eenPlanningVoorAlles: a.eenPlanningVoorAlles });
+            pjZetAntwoorden({ verdiepingen: a.verdiepingen, kelder: a.kelder, dak: a.dak, terrassen: a.terrassen, eenPlanningVoorAlles: a.eenPlanningVoorAlles, gevelafwerkingen: (a.gevelafwerkingen || []).length ? a.gevelafwerkingen : null });
+            pj.gelezen = tekst;
             // Wat de AI invulde (en wat afwijkt van de standaard van het sjabloon) wordt blauw
             pj.ai = { sjabloon: !!res.sjabloonId && res.sjabloonId !== vorigSjabloon, verd: a.verdiepingen !== basis.verdiepingen, kelder: !!a.kelder !== !!basis.kelder, dak: (a.dak || "") !== (basis.dak || ""), lagen: (a.terrassen || []).length > 0, een: !!a.eenPlanningVoorAlles };
             pj.vorige = voor;
@@ -1706,9 +1834,11 @@
             var gekozenNaam = res.sjabloonId && pj.gekozen ? pj.gekozen.naam : null;
             $("gl-v2-pl-pj-ainote-tekst").innerHTML = "<b>Voorstel van de AI</b> — " + (gekozenNaam ? "sjabloon “" + esc(gekozenNaam) + "”" + (res.sjabloonReden ? " (" + esc(res.sjabloonReden) + ")" : "") + " en " : "") + aantal + (aantal === 1 ? " antwoord" : " antwoorden") + " ingevuld (blauw gemarkeerd). Kijk ze na; je kan alles nog wijzigen." + (res.toelichting ? " " + esc(res.toelichting) : "");
             $("gl-v2-pl-pj-ainote").hidden = false; uitleg.textContent = "";
-            pjAiMarks(); pjAiDetails(res); pjVoorbeeld();
-        }).catch(function (e) { knop.disabled = false; uitleg.textContent = e.message || "De AI kon niet bereikt worden."; });
-    });
+            pjAiMarks(); pjAiDetails(res); pjAanpasToon(); pjVoorbeeld();
+            return true;
+        }).catch(function (e) { knop.disabled = false; uitleg.textContent = e.message || "De AI kon niet bereikt worden."; return false; });
+    }
+    $("gl-v2-pl-pj-ai").addEventListener("click", function () { pjLeesBeschrijving($("gl-v2-pl-pj-ai-uitleg")); });
     $("gl-v2-pl-pj-ongedaan").addEventListener("click", function () {
         var v = pj.vorige; pj.ai = {}; $("gl-v2-pl-pj-ainote").hidden = true; $("gl-v2-pl-pj-ai-details").hidden = true; pj.vorige = null;
         if (v && v.gekozen) { pjKaartRadio(v.gekozen.id); pjKies(v.gekozen); if (v.antwoorden) { pjZetAntwoorden(v.antwoorden); pjVoorbeeld(); } }
@@ -1719,14 +1849,16 @@
         e.preventDefault();
         if (!pj.gekozen || pj.bezig) return;
         var voerUit = function () {
-        pj.bezig = true; $("gl-v2-pl-pj-ok").disabled = true; pjFout("");
+        var knop = $("gl-v2-pl-pj-ok"), label = knop.innerHTML;
+        function klaar() { pj.bezig = false; knop.innerHTML = label; knop.classList.remove("is-loading"); }
+        pj.bezig = true; knop.disabled = true; knop.textContent = "Bezig …"; knop.classList.add("is-loading"); pjFout("");
         postJson(cfg.projectSjabloonToepassenUrl, { sjabloonId: pj.gekozen.id, antwoorden: pjAntwoorden() }).then(function (res) {
-            pj.bezig = false;
-            if (res.fout) { pjFout(res.fout); $("gl-v2-pl-pj-ok").disabled = false; return; }
+            klaar();
+            if (res.fout) { pjFout(res.fout); knop.disabled = false; return; }
             var m = modal("gl-v2-pl-pj"); if (m) m.hide();
             herlaadStaat();
             toast("success", "Projectsjabloon toegepast", (res.stappen || []).join(" ") + ((res.opmerkingen || []).length ? " Let op: " + res.opmerkingen.join(" ") : ""));
-        }).catch(function (err) { pj.bezig = false; $("gl-v2-pl-pj-ok").disabled = false; pjFout(err.message || "Toepassen mislukt. Probeer het zo opnieuw."); });
+        }).catch(function (err) { klaar(); knop.disabled = false; pjFout(err.message || "Toepassen mislukt. Probeer het zo opnieuw."); });
         };
         if (canDelete && $("gl-v2-pl-pj-vervang").checked && window.GlV2Bevestig)
             window.GlV2Bevestig({ title: "Bestaande planning verwijderen?", desc: "Alle plannings van de woningen en de fases en taken van de hoofdplanning worden verwijderd, met alle voortgang. Daarna komt de nieuwe planning. Dit kan je niet ongedaan maken.", ok: "Verwijderen en toepassen", tone: "danger", icon: "ph-trash" }).then(function (ok) { if (ok) voerUit(); });

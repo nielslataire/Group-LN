@@ -160,6 +160,48 @@ public class ProjectPlanningController : BaseController
         public string Beschrijving { get; set; } = "";
     }
 
+    public sealed class PlanningAanpassenVerzoek
+    {
+        public int SjabloonId { get; set; }
+        public ProjectSjabloonAntwoorden? Antwoorden { get; set; }
+        public string Beschrijving { get; set; } = "";
+    }
+
+    /// <summary>Start het AI-voorstel dat het planningssjabloon aan de beschrijving aanpast. Bewaart niets; de pagina vraagt daarna de stand op.</summary>
+    [HttpPost("ProjectSjabloonAanpassen")]
+    [ValidateAntiForgeryToken]
+    [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
+    public async Task<IActionResult> ProjectSjabloonAanpassen(int projectId, [FromBody] PlanningAanpassenVerzoek verzoek)
+    {
+        if (verzoek == null) return BadRequest();
+        if (string.IsNullOrWhiteSpace(verzoek.Beschrijving)) return Json(new { fout = "Beschrijf eerst het gebouw." }, JsonOpties);
+        var persoonlijk = ServiceCore.Planning.ProjectSjabloonAiVerwerker.ControleerPrivacy(verzoek.Beschrijving);
+        if (persoonlijk.Count > 0)
+            return Json(new { fout = "In de beschrijving lijkt " + string.Join(", ", persoonlijk) + " te staan. Haal dat weg: er gaan geen persoonsgegevens, adressen of bedragen naar de AI." }, JsonOpties);
+        var context = await HttpContext.RequestServices.GetRequiredService<IProjectSjabloonService>().AanpassingContext(projectId, verzoek.SjabloonId, verzoek.Antwoorden ?? new());
+        if (!context.Ok) return Json(new { fout = context.Fout }, JsonOpties);
+        var id = HttpContext.RequestServices.GetRequiredService<CPMCore.Services.ProjectSjabloon.PlanningAanpassingOpdrachten>().Start(projectId, UserId ?? "", verzoek.Beschrijving, context);
+        return Json(id == null ? new { fout = "Er loopt al een voorstel. Wacht tot dat klaar is.", id = (Guid?)null } : new { fout = (string?)null, id }!, JsonOpties);
+    }
+
+    [HttpGet("ProjectSjabloonAanpassen")]
+    [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
+    public IActionResult ProjectSjabloonAanpassenStand(int projectId, Guid id)
+    {
+        var (klaar, voorstel) = HttpContext.RequestServices.GetRequiredService<CPMCore.Services.ProjectSjabloon.PlanningAanpassingOpdrachten>().Stand(id, projectId, UserId ?? "");
+        return Json(new { klaar, voorstel }, JsonOpties);
+    }
+
+    /// <summary>Rekent de aangevinkte wijzigingen door met de planning. Bewaart niets.</summary>
+    [HttpPost("ProjectSjabloonDoorrekenen")]
+    [ValidateAntiForgeryToken]
+    [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
+    public async Task<IActionResult> ProjectSjabloonDoorrekenen(int projectId, [FromBody] ProjectSjabloonVerzoek verzoek)
+    {
+        if (verzoek == null) return BadRequest();
+        return Json(await HttpContext.RequestServices.GetRequiredService<IProjectSjabloonService>().Doorrekenen(projectId, verzoek.SjabloonId, verzoek.Antwoorden ?? new()), JsonOpties);
+    }
+
     /// <summary>Exporteert een planning naar Excel (D4): fases en taken met start, einde, voorgangers, uitvoerder, voortgang en speling, A3 liggend.</summary>
     [HttpGet("Export")]
     public async Task<IActionResult> Export(int projectId, int? planningId)
@@ -258,7 +300,13 @@ public class ProjectPlanningController : BaseController
         var sjablonen = HttpContext.RequestServices.GetRequiredService<IProjectSjabloonService>();
         var resultaat = await sjablonen.Toepassen(projectId, verzoek.SjabloonId, verzoek.Antwoorden ?? new(), UserId);
         // Wat toegepast is, onthoudt het project als zijn keuze (zonder het traject opnieuw aan te maken)
-        if (resultaat.Ok) await sjablonen.BewaarProjectKeuze(projectId, verzoek.SjabloonId, verzoek.Antwoorden ?? new(), false, UserId);
+        if (resultaat.Ok)
+        {
+            // De wijzigingen en oppervlaktes horen bij deze ene toepassing, niet bij de bewaarde keuze van het project.
+            var keuze = verzoek.Antwoorden ?? new();
+            keuze.Aanpassingen = null; keuze.Oppervlaktes = new();
+            await sjablonen.BewaarProjectKeuze(projectId, verzoek.SjabloonId, keuze, false, UserId);
+        }
         return Json(resultaat, JsonOpties);
     }
 

@@ -58,6 +58,10 @@
     // design-handoff 7c "STATEN": Volledig (100%, donkerder groen + vinkje) / Over budget (>100%,
     // rood, balk zelf klemt op 100%) / Achterstand t.o.v. planning (goud — enkel Fysiek, en enkel
     // wanneer het merkbaar achterloopt op Financieel, niet bij een triviaal verschil).
+    // Design-handoff 1d: kent de planning de stand van vandaag, dan vergelijkt Fysiek daarmee (streepje + zinnetje) i.p.v. met Financieel.
+    var plan = Model.Planning;
+    int? gepland = vg != null && Model.ToonGepland ? plan?.GeplandPct : null;
+
     GlV2ProgressTone ToneFor(decimal pct, bool isFysiek, decimal? comparePct)
     {
         if (pct > 100) return GlV2ProgressTone.Over;
@@ -79,7 +83,9 @@
         };
 
     var showBars = vg != null;
-    var fysBar = BuildBar("Fysiek", fysPct, true, finPct, showValue: true);
+    var fysBar = BuildBar("Fysiek", fysPct, true, gepland.HasValue ? null : finPct, showValue: true);
+    fysBar.PlanningMarkerPct = gepland;
+    var achterstand = gepland.HasValue ? (int)Math.Round(gepland.Value - fysPct, MidpointRounding.AwayFromZero) : 0;
     var finBar = BuildBar("Financieel", finPct, false, null, showValue: true);
     // Mobiele rij: dikkere 8px-balk (design-handoff 7c "Standard") i.p.v. de 4px "Fine" van de
     // desktopkaart, en een inline "Fysiek"/"Financieel"-label vóór de balk i.p.v. het cijfer — zo
@@ -115,8 +121,10 @@
                 <i class="ph ph-push-pin" aria-hidden="true"></i>
             </button>
         }
-        <a href="@Url.Action("Detail", "Projecten", new { projectid = project.Id })" class="gl-werf-kaart gl-v2-project-card">
+        @* Geen <a> rond de hele kaart: de planningsregel heeft eigen links. De link hieronder ligt over de kaart. *@
+        <div class="gl-werf-kaart gl-v2-project-card">
         <div class="gl-v2-project-card-frame">
+            <a class="gl-v2-project-open" href="@Url.Action("Detail", "Projecten", new { projectid = project.Id })" aria-label="@project.Name openen"></a>
             <div class="gl-v2-project-photo">
                 @if (!string.IsNullOrEmpty(fotoUrl))
                 {
@@ -144,28 +152,41 @@
                 {
                     <div class="gl-v2-project-progress">
                         @await Html.PartialAsync("GlV2/_ProgressBar", fysBar)
+                        @if (gepland.HasValue)
+                        {
+                            <small class="gl-v2-project-gepland @(achterstand >= 5 ? "is-behind" : "")">
+                                @(achterstand >= 5 ? $"loopt {achterstand} % achter op de planning ({gepland} %)" : $"volgens planning {gepland} % — op schema")
+                            </small>
+                        }
                         @await Html.PartialAsync("GlV2/_ProgressBar", finBar)
                     </div>
                 }
-                <div class="gl-v2-project-footer @footerTone">
-                    <i class="ph ph-clock" aria-hidden="true"></i>
-                    @if (!daysLeft.HasValue)
-                    {
-                        <span>Geen opleverdatum</span>
-                    }
-                    else if (isDelivered)
-                    {
-                        <span>Opleverdatum: @project.DeliveryDate!.Value.ToString("dd/MM/yyyy")</span>
-                    }
-                    else if (isOverdue)
-                    {
-                        <span>Opleverdatum overschreden (@project.DeliveryDate!.Value.ToString("dd/MM/yyyy"))</span>
-                    }
-                    else
-                    {
-                        <span>@daysLeft.Value d resterend</span>
-                    }
-                </div>
+                @if (plan != null)
+                {
+                    @await Html.PartialAsync("GlV2/_ProjectPlanningRegel", Model)
+                }
+                else
+                {
+                    <div class="gl-v2-project-footer @footerTone">
+                        <i class="ph ph-clock" aria-hidden="true"></i>
+                        @if (!daysLeft.HasValue)
+                        {
+                            <span>Geen opleverdatum</span>
+                        }
+                        else if (isDelivered)
+                        {
+                            <span>Opleverdatum: @project.DeliveryDate!.Value.ToString("dd/MM/yyyy")</span>
+                        }
+                        else if (isOverdue)
+                        {
+                            <span>Opleverdatum overschreden (@project.DeliveryDate!.Value.ToString("dd/MM/yyyy"))</span>
+                        }
+                        else
+                        {
+                            <span>@daysLeft.Value d resterend</span>
+                        }
+                    </div>
+                }
 
                 @* Mobiele compacte rij (<768px, gl-v2-shell.css) — zelfde project, herleide vorm:
                    miniatuur + naam/plaats + twee balkjes zonder cijfers, geen badges/voet. *@
@@ -189,10 +210,14 @@
                             @await Html.PartialAsync("GlV2/_ProgressBar", fysBarMobile)
                             @await Html.PartialAsync("GlV2/_ProgressBar", finBarMobile)
                         }
+                        @if (plan?.Marge is int mm)
+                        {
+                            <span class="gl-v2-project-marge @(mm < 0 ? "is-late" : mm <= ServiceCore.Planning.PlanningDeadlines.KrapTotEnMet ? "is-krap" : "is-ok")">@(mm < 0 ? $"{-mm} d te laat" : $"{mm} d marge")</span>
+                        }
                     </div>
                 </div>
             </div>
         </div>
-    </a>
+    </div>
     </div>
 </div>

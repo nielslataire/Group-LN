@@ -6,9 +6,10 @@ namespace ServiceCore.Planning;
 /// <summary>
 /// <paramref name="Verdiepingen"/> = het aantal bouwlagen boven de grond, het gelijkvloers meegeteld (gelijkvloers + 2 verdiepingen = 3).
 /// <paramref name="Terrassen"/> = de bouwlagen (1 = gelijkvloers, 2 = 1ste verdieping, ...) met terrassen of luifels bij de afdek; leeg of null = geen.
+/// <paramref name="Oppervlaktes"/> = de bruto vloeroppervlakte in m² per bouwlaag (eerst het gelijkvloers); leeg = niet bekend, dan tellen de normen niet.
 /// <paramref name="Gevels"/> = de gekozen gevelafwerkingen ("steen", "pleister", "hout", "aluminium"); ze zijn allemaal optioneel; leeg of null = geen enkele gevelafwerking.
 /// </summary>
-public sealed record SjabloonVariabelen(int Verdiepingen = 1, bool Kelder = false, string? Dak = null, IReadOnlyCollection<int>? Terrassen = null, IReadOnlyCollection<string>? Gevels = null, int Eenheden = 1);
+public sealed record SjabloonVariabelen(int Verdiepingen = 1, bool Kelder = false, string? Dak = null, IReadOnlyCollection<int>? Terrassen = null, IReadOnlyCollection<string>? Gevels = null, int Eenheden = 1, IReadOnlyList<double>? Oppervlaktes = null);
 
 /// <summary>De gevelafwerkingen die een project kan kiezen (allemaal optioneel), in de volgorde waarin ze uitgevoerd worden: de stenen gevel loopt mee met de bovenbouw; pleister, houten en aluminium bekleding starten pas als de bovenbouw af is (pleister eerst).</summary>
 public static class GevelAfwerkingen
@@ -162,8 +163,20 @@ public static class PlanningSjabloonUitrol
     public static string BouwlaagNaam(int bouwlaag) => bouwlaag <= 1 ? "gelijkvloers" : SchijfSjabloonUitrol.Rangtelwoord(bouwlaag - 1) + " verdieping";
 
     /// <summary>De duur van een taak: de vaste duur, of bij "dagen per eenheid" dagen × het aantal eenheden van de planning (minstens 1 dag).</summary>
-    public static int DuurVan(PlanningSjabloonTaak t, int eenheden)
-        => t.DuurPerEenheid is > 0m ? Math.Max(1, (int)Math.Ceiling((double)t.DuurPerEenheid.Value * Math.Max(1, eenheden))) : Math.Max(0, t.Duur);
+    public static int DuurVan(PlanningSjabloonTaak t, int eenheden, double? m2 = null)
+    {
+        // Een norm gaat voor, maar enkel als de oppervlakte bekend is. Oppervlakte ÷ rendement, afgerond naar boven (een begonnen dag telt).
+        if (t.NormM2PerDag is > 0m && m2 is > 0) return Math.Max(1, (int)Math.Ceiling(m2.Value / (double)t.NormM2PerDag.Value - 1e-9));
+        return t.DuurPerEenheid is > 0m ? Math.Max(1, (int)Math.Ceiling((double)t.DuurPerEenheid.Value * Math.Max(1, eenheden))) : Math.Max(0, t.Duur);
+    }
+
+    /// <summary>De oppervlakte waarmee de norm van een taak rekent: haar eigen bouwlaag, anders het grondoppervlak (de grootste bouwlaag) of alle lagen samen.</summary>
+    public static double? OppervlakteVan(PlanningSjabloonTaak t, SjabloonVariabelen v, int laag)
+    {
+        if (v.Oppervlaktes is not { Count: > 0 } o) return null;
+        if (laag >= 1) return o[Math.Min(laag, o.Count) - 1];
+        return t.NormBasis == 1 ? o.Max() : o.Sum();
+    }
 
     public static SjabloonUitrolling Rol(PlanningSjabloon sjabloon, SjabloonVariabelen v)
     {
@@ -266,14 +279,17 @@ public static class PlanningSjabloonUitrol
                 var taakNaam = inst.Blok.Herhaling == PerBouwlaagEenFase && laag > 0 && n > 1 ? $"{t.Naam} {BouwlaagNaam(laag)}" : t.Naam;
                 var taak = new UitgerolTaak
                 {
-                    Sleutel = inst.Sleutel(t, laag), Naam = taakNaam, Beschrijving = t.Beschrijving, Duur = DuurVan(t, v.Eenheden),
+                    Sleutel = inst.Sleutel(t, laag), Naam = taakNaam, Beschrijving = t.Beschrijving, Duur = DuurVan(t, v.Eenheden, OppervlakteVan(t, v, inst.Blok.Herhaling == 1 ? inst.Index : laag)),
                     Code = t.Code, Estafette = t.Estafette, EstafetteWacht = t.EstafetteWacht, BouwstaatId = t.BouwstaatId, ActivityId = t.ActivityId,
                     Subfase = inst.Blok.Herhaling == PerBouwlaagEenFase && laag > 0 && n > 1 ? char.ToUpperInvariant(BouwlaagNaam(laag)[0]) + BouwlaagNaam(laag)[1..] : null,
                 };
                 void Voeg(string sleutel, byte type, int wacht)
                 {
-                    if (sleutel == taak.Sleutel || taak.Voorgangers.Any(x => x.Sleutel == sleutel)) return;
-                    taak.Voorgangers.Add((sleutel, type, wacht));
+                    if (sleutel == taak.Sleutel) return;
+                    var al = taak.Voorgangers.FindIndex(x => x.Sleutel == sleutel);
+                    if (al < 0) taak.Voorgangers.Add((sleutel, type, wacht));
+                    // Dezelfde voorganger via een blok én rechtstreeks (bv. 7 dagen uitharden na de kelderwanden): de langste wachttijd telt.
+                    else if (taak.Voorgangers[al].Type == type && wacht > taak.Voorgangers[al].Wacht) taak.Voorgangers[al] = (sleutel, type, wacht);
                 }
 
                 // De bouwlaag van deze taak; een taak die maar één keer voorkomt (dak) komt na de bovenste bouwlaag.

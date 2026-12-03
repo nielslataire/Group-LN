@@ -7,7 +7,7 @@ namespace ServiceCore.Planning;
 /// Proefdraai van een planningssjabloon: rolt het uit zoals bij het toepassen (verdiepingen, voorwaarden, estafette) en rekent het door met de
 /// echte <see cref="PlanningCalculator"/> op een gewone werkweek (zonder feestdagen of verlet). Zuivere logica, geen database.
 /// </summary>
-internal static class PlanningSjabloonProef
+public static class PlanningSjabloonProef
 {
     // Een maandag; enkel de werkdagen tellen, de kalenderdatum niet.
     private static readonly DateOnly Start = new(2026, 1, 5);
@@ -61,7 +61,7 @@ internal static class PlanningSjabloonProef
         => Rekenen(s, woningen, Voorbeeldvariabelen(s, verdiepingen, kelder));
 
     /// <summary>Doorrekenen met de echte keuzes van een gebouw (kelder, dak, terrassen) in plaats van het langste voorbeeld.</summary>
-    internal static PlanningSjabloonProefUitkomst Rekenen(PlanningSjabloon s, int woningen, SjabloonVariabelen variabelen)
+    public static PlanningSjabloonProefUitkomst Rekenen(PlanningSjabloon s, int woningen, SjabloonVariabelen variabelen)
     {
         woningen = Math.Clamp(woningen, 1, 20);
         var uit = new PlanningSjabloonProefUitkomst();

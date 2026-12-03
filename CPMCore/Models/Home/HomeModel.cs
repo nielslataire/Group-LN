@@ -87,6 +87,10 @@ namespace CPMCore.Models.Home
             }
         }
         public List<WarningBO>? ContractorCommentMeldingen { get; set; }
+        /// <summary>Krappe en overschreden opleverdeadlines uit de planning (E5).</summary>
+        public List<WarningBO>? PlanningWarnings { get; set; }
+        /// <summary>Planningscijfers per project-id (design-handoff 1d); null zonder leesrecht op de planning.</summary>
+        public Dictionary<int, PlanningDashboardProject>? PlanningKaarten { get; set; }
         public DashboardType? DashboardType { get; set; }
 
         /// <summary>Aantal open punten over de projecten van de gebruiker (KPI-strip projectleider-dashboard).</summary>

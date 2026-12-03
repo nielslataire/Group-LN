@@ -97,3 +97,19 @@ A2 en A3 afwerken → C1/C2 (controle) → B1 tot B4 (appartementsgebouw) → E1
 - Eerste afdruk in de app door Niels; opmerkingen verwerkt (logo, geen lege bladen, animaties). Wacht op hertest.
 - Gelijst voor hertest: afdruk (alle punten hierboven) en "dagen per eenheid" na opnieuw toepassen met Vervang. Daarna committen.
 - Daarna nog te bouwen: E5 deadlinewaarschuwingen, planningskaart op het dashboard, D2, D6, E2–E4, G1 (helpafbeeldingen), G5 (samenvoegen met master).
+
+## Update 01/12/2026
+- Het werk van 30/11 is door Niels gecommit en gepusht ("19").
+- **E5 gebouwd** (niet in de app getest, nog niet gecommit): deadlinewaarschuwingen. **Migratie 177 draaien vóór de app start.** Testpunten: zie sectie 9 van `PLANNING_TESTLIJST_C1.md`.
+- Daarna: planningskaart op het dashboard, D2, D6, E2–E4, G1, G5.
+- **D3 dashboard gebouwd** (design 1d "CRM Dashboards per rol", niet in de app getest, niet gecommit). Testpunten: sectie 10 van `PLANNING_TESTLIJST_C1.md`.
+- Daarna: D2, D6, E2–E4, G1, G5.
+- **E2 gedaan:** AI-voorstel hersteld en met echte aanroepen getest; Niels test nog de knop in de app met eigen beschrijvingen. E3: ook de gevelkeuze.
+- **Planning aanpassen aan een beschrijving** gebouwd (niet in de browser getest). **Migraties 177 en 178 draaien vóór de app start.** Testpunten: sectie 12 van `PLANNING_TESTLIJST_C1.md`.
+
+## Update 03/12/2026 – stand na de test van Niels
+- Planning aanpassen aan een beschrijving werkt in de app. Na de bouwregels en rendementen (migraties 179 t/m 182, gedraaid) komt project 81 op **353 werkdagen** (meting Niels; termijn 420). "Het begint te gaan, nog niet ideaal."
+- **Planning verfijnen gebeurt later** (besluit Niels). Open daarvoor: rendement gevelmetselwerk (nu 25, schatting), aantal ploegen als keuze, rendementen bij woningen nakijken, blijft Rioleringen in de onderbouw.
+- Nog niet gecommit. Verlofdagen 2028 en 2029 zijn nog niet ingevuld.
+- Open om te bouwen: D2 (fases uit het budget, keuze nodig), D6, E3 (voorstel per projectfase, patches, leeg schema, voorstel opslaan), E4, G1 (helpafbeeldingen), G5 (samenvoegen met master).
+- Vóór een deploy: migraties tot en met 182 op de doeldatabase. Let op E5: bij de eerste controle op de server gaat er per project dat al te laat is een mail naar de projectleider (instelling `Planning:DeadlineMail`).

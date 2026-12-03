@@ -28,8 +28,12 @@
                gl-v2-shell.css voor waarom dit als aparte elementen moet i.p.v. één grid-reflow-truc
                met drie losse items (het icoon zou dan twee auto-rijen laten opblazen). *@
             var isFilter = !string.IsNullOrWhiteSpace(kpi.FilterKey);
-            <div class="gl-v2-kpi-card @toneClass @(string.IsNullOrWhiteSpace(kpi.Hint) || kpi.HintInline ? "" : "has-hint") @(isFilter ? "is-filter" : "")"
+            <div class="gl-v2-kpi-card @toneClass @(string.IsNullOrWhiteSpace(kpi.Hint) || kpi.HintInline ? "" : "has-hint") @(isFilter ? "is-filter" : "") @(string.IsNullOrWhiteSpace(kpi.Url) ? "" : "is-link")"
                  data-kpi-filter="@(isFilter ? kpi.FilterKey : null)" role="@(isFilter ? "button" : null)" tabindex="@(isFilter ? "0" : null)" aria-pressed="@(isFilter ? "false" : null)" title="@(isFilter ? "Filter op " + kpi.Label : null)">
+                @if (!string.IsNullOrWhiteSpace(kpi.Url))
+                {
+                    <a class="gl-v2-kpi-link" href="@kpi.Url" aria-label="@kpi.Label: @kpi.Value openen"></a>
+                }
                 <span class="gl-v2-kpi-icon"><i class="ph @kpi.IconClass" aria-hidden="true"></i></span>
                 <span class="gl-v2-kpi-text">
                     <span class="gl-v2-kpi-label">@kpi.Label</span>
