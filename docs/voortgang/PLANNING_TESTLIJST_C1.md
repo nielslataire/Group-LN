@@ -95,6 +95,19 @@ Eerst migratie `178_PlanningSjabloonTaak_Norm.sql` draaien.
 - [ ] Zonder voorstel toepassen: planning zoals vroeger (vaste duren).
 - [ ] Hertest 01/12: oppervlaktes verschillen per verdieping; na "Pas de planning aan" staan kelder, dak en gevel zoals in je tekst; vloerplaat blijft; geen nieuwe taken voor dak, gevel of parking.
 
+## 14. Een hele fase slepen (03/12/2026, branch planning-d6-fase-slepen)
+- [ ] Sleep een fasebalk naar rechts: de balken erin bewegen mee; na loslaten starten de taken het getoonde aantal werkdagen later.
+- [ ] Sleep naar links tot voorbij een voorganger buiten de fase: de melding noemt de echte startdatum.
+- [ ] Deelfase slepen; fase met afgeronde taken (die blijven staan).
+- [ ] Ongedaan maken zet alles in één keer terug. Esc tijdens het slepen annuleert.
+- [ ] Pijltjes links en rechts op een fasebalk. Klikken zonder slepen opent nog altijd de fase.
+
+- [ ] Hertest: de fasebalk is over de hele rijhoogte te grijpen; ernaast slepen verschuift nog altijd de kalender.
+- [ ] Taak verschuiven, duur trekken, voortgang, afvinken, naam en duur in de lijst: meteen zichtbaar, pil "Opslaan en doorrekenen" onderaan, daarna schuiven de opvolgers.
+- [ ] Twee keer snel na elkaar slepen: geen melding "Planning herladen".
+- [ ] Sleep een fase en een taak vóór hun voorganger: de balk blijft op de grens staan, het label zegt waarop ze wacht, en na het bewaren verspringt er niets.
+- [ ] Netwerk uit (of server stoppen) en slepen: de balk springt terug met een melding.
+
 ## 13. Knop Toepassen, bouwregels en rendementen (03/12/2026)
 Script 179 is gedraaid. Draai nog `180_Planningssjabloon_Rendementen.sql` en herstart de app.
 - [ ] Projectsjabloon met "Bestaande planning eerst verwijderen": Toepassen toont de bevestiging; **Annuleren** laat de knop bruikbaar.

@@ -654,6 +654,15 @@ html.gl-v2-pl-fs { overflow: hidden; }
 /* Slepen: balken, rijen en het label tijdens het slepen */
 .gl-v2-pl-card .gl-v2-gantt-bar:not(.is-phase) { cursor: grab; touch-action: pan-x pan-y; }
 .gl-v2-pl-card .gl-v2-gantt-bar:not(.is-phase):active { cursor: grabbing; }
+.gl-v2-pl-card .gl-v2-gantt-bar.is-phase:not(.is-done) { cursor: grab; }
+/* De fasebalk is maar 10px hoog: het grijpvlak beslaat de hele rij, anders pak je ernaast en schuift de kalender */
+.gl-v2-pl-card .gl-v2-gantt-grijp { position: absolute; left: -6px; right: -6px; top: -12px; bottom: -12px; }
+/* Meteen tonen wat je deed, terwijl de planning bewaard en doorgerekend wordt */
+.gl-v2-pl-opslaan { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1200; display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--gl-v2-ink, #1c1b19); color: #fff; font: 600 12px var(--gl-v2-font-sans); pointer-events: none; white-space: nowrap; }
+.gl-v2-pl-opslaan[hidden] { display: none; }
+.gl-v2-pl-opslaan i { animation: gl-v2-pl-draai 1s linear infinite; }
+@keyframes gl-v2-pl-draai { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gl-v2-pl-opslaan i { animation: none; } }
 body.gl-v2-pl-is-dragging, body.gl-v2-pl-is-dragging * { cursor: grabbing !important; user-select: none; }
 /* Rechterrand (duur) en voortgangsstreepje: pijltje links-rechts in plaats van de handpalm, ook tijdens het slepen */
 .gl-v2-pl-card .gl-v2-gantt-bar[data-drag="duur"], .gl-v2-pl-card .gl-v2-gantt-bar[data-drag="voortgang"],

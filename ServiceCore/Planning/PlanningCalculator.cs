@@ -59,6 +59,12 @@ public sealed class PlanTaakResultaat
     /// <summary>De voorganger die de start bepaalt (null = projectstart, beperking of werkelijke datum).</summary>
     public int? BepalendeVoorgangerId { get; set; }
 
+    /// <summary>De vroegste start die de voorgangers en de start van project en planning toelaten, los van beperkingen op de taak zelf.</summary>
+    public DateOnly VroegsteStart { get; set; }
+
+    /// <summary>De voorganger die die vroegste start bepaalt (null = start van het project of van de planning).</summary>
+    public int? VroegsteDoorId { get; set; }
+
     public bool InCyclus { get; set; }
 
     public List<PlanWaarschuwing> Waarschuwingen { get; } = new();
@@ -164,6 +170,9 @@ public static class PlanningCalculator
                 var b0 = kalender.OpOfNa(sv, metVerlet);
                 if (b0 > start) { start = b0; bepalend = null; }
             }
+
+            r.VroegsteStart = start;
+            r.VroegsteDoorId = bepalend;
 
             // Beperkingen
             if (t.BeperkingDatum is DateOnly bd)

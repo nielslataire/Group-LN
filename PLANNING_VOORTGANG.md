@@ -553,3 +553,23 @@ Besluiten Niels: kiezen bij het aanmaken van het project én later (op de projec
 - Open: Rioleringen in de onderbouw laten staan? Aantal ploegen als keuze?
 - **181** (nog te draaien): leidingen direct na het dak (niet meer na de ramen); afwerking elektriciteit en verwarmingstoestellen na de chape. (gedraaid)
 - **182** (gedraaid): gevelafwerking na de ramen, omgevingswerken pas na de gevelafwerking. Woningen: per planning rekenen de normen nu met de oppervlakte van de woning(en) (×1,15 / bouwlagen); niet bij "Sjabloon toepassen" op de planningpagina.
+
+## Update 03/12/2026 – afgesloten ronde en D6 (deel 1)
+- Alles gecommit in vier stappen en samengevoegd in `master` (nog niet gepusht). 609 tests, 2 gekende fouten; CPMCore bouwt.
+- **D6, hele fase slepen** gebouwd op branch `planning-d6-fase-slepen` (nog niet gecommit, niet in de browser getest): commando `verschuifFase`, 611 tests slagen. Testpunten: sectie 14 van de testlijst.
+- Nog open uit D6: voorgangers trekken, selectiebalk met meerdere rijen, samenvoegen bij een conflict, tablet en gsm.
+
+### Na de test van Niels: slepen (03/12/2026)
+- Fasebalk moeilijk te grijpen (10px): grijpvlak over de hele rij.
+- Slepen, duur, voortgang, afvinken en inline naam/duur tonen meteen; opdrachten in een wachtrij; terugdraaien bij een fout. Niet in de browser getest.
+- Nog niet meteen zichtbaar: rijen verplaatsen, wijzigingen vanuit het zijpaneel (wel de pil).
+- Slepen voorbij een voorganger: de balk blijft nu tijdens het slepen op de grens (nieuw: `VroegsteStart` uit de rekenmotor) in plaats van na het bewaren te verspringen.
+
+### Overdracht 03/12/2026 (einde sessie)
+- **Git:** `master` staat 14 commits voor op `origin/master`; Niels pusht zelf. Werkbranch `planning-d6-fase-slepen` met D6 deel 1, niet gecommit. `docs/FEATURES.md` en `docs/OFFLINE_ANALYSE.md` zijn na de commit door Niels (of buiten deze sessie) gewijzigd.
+- **Migraties:** 179 t/m 182 gedraaid op de database van Niels; 177 en 178 horen bij dezelfde ronde. Vóór een deploy alles tot en met 182 op de doeldatabase. E5: bij de eerste controle op de server mail per te laat project (`Planning:DeadlineMail`).
+- **Stand planning project 81:** 353 werkdagen volgens Niels in de app (termijn 420). Verfijnen later.
+- **Wacht op Niels:** D6 slepen testen (testlijst sectie 14); testlijst secties 9, 10, 12 en 13; verlofdagen 2028 en 2029 invullen; pushen.
+- **Volgende (voorstel):** D6 voorgangers trekken van balk naar balk; daarna selectiebalk met meerdere rijen, samenvoegen bij een conflict, tablet en gsm.
+- **Verder open:** D2 (keuze nodig), E3, E4, G1 helpafbeeldingen.
+- **Bij het verfijnen:** rendement gevelmetselwerk (25 m²/d is een schatting), aantal ploegen als keuze, rendementen bij woningen nakijken (metselwerk 4 i.p.v. 15 dagen per laag bij 160 m²), blijft Rioleringen in de onderbouw.

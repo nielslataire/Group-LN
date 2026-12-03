@@ -445,6 +445,8 @@ public class PlanningService : IPlanningService
                 rij.VoorgangerLinks = d.Links.Where(l => l.OpvolgerTaakId == t.Id && wbsPerTaak.ContainsKey(l.VoorgangerTaakId))
                     .Select(l => new PlanningLinkInfo { TaakId = l.VoorgangerTaakId, Type = ((PlanLinkType)l.Type).ToString(), Wacht = l.WachtDagen }).ToList();
                 rij.BepalendeVoorganger = r.BepalendeVoorgangerId is int bv && wbsPerTaak.TryGetValue(bv, out var bw) ? bw : null;
+                rij.VroegsteStart = Iso(r.VroegsteStart);
+                rij.VroegsteDoor = r.VroegsteDoorId is int vd && wbsPerTaak.TryGetValue(vd, out var vw) ? vw : null;
                 rij.Beperking = t.BeperkingType;
                 rij.BeperkingDatum = Iso(t.BeperkingDatum);
                 rij.Deadline = Iso(t.Deadline);
@@ -809,6 +811,7 @@ public class PlanningService : IPlanningService
                 "wijzig" => await Wijzig(d, c, bewerkt),
                 "verwijder" => await Verwijder(d, c),
                 "verplaats" => await Verplaats(d, c, bewerkt),
+                "verschuifFase" => VerschuifFase(d, c, bewerkt),
                 "basisVastleggen" => BasisVastleggen(d),
                 "verletMeetellen" => VerletMeetellen(d, c),
                 "herstel" => await Herstel(d, c),
@@ -1664,6 +1667,40 @@ public class PlanningService : IPlanningService
         {
             _db.PlanningSectie.Remove(s);
             await _db.SaveChangesAsync();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Een hele fase een aantal werkdagen verschuiven (velden: dagen, negatief = vroeger). Enkel wat de fase op haar plaats houdt wordt aangepast: de taken
+    /// zonder voorganger binnen de fase krijgen "niet eerder beginnen dan" (een vastgepinde taak blijft vastgepind, op de nieuwe datum), en wie al een
+    /// datumbeperking had schuift mee. De andere taken volgen hun voorgangers. Afgeronde taken blijven staan.
+    /// </summary>
+    private static string? VerschuifFase(Data d, PlanningCommando c, HashSet<string> bewerkt)
+    {
+        if (c.Id is not int id) return "Geen fase opgegeven.";
+        if (c.Velden == null || !c.Velden.TryGetValue("dagen", out var veld) || !TryInt(veld, out var dagen) || dagen is not int k || Math.Abs(k) > 2000) return "Geef aan hoeveel werkdagen de fase verschuift.";
+        var dr = Rekenen(d);
+        var fase = AllePlat(dr.Bomen).FirstOrDefault(x => x.IsFase && x.Id == id);
+        if (fase == null) return "De fase bestaat niet meer.";
+        var taken = Taken(fase).Select(x => x.Taak!).Where(t => !t.IsAfgerond && dr.Resultaat.Taken.ContainsKey(t.Id)).ToList();
+        if (taken.Count == 0) return "Deze fase heeft geen taken meer die kunnen verschuiven.";
+        if (k == 0) return null;
+        bewerkt.Add(fase.Sleutel);
+
+        var binnen = taken.Select(t => t.Id).ToHashSet();
+        foreach (var t in taken)
+        {
+            var type = (PlanBeperking)t.BeperkingType;
+            var heeftDatum = type is PlanBeperking.MoetBeginnenOp or PlanBeperking.NietEerderBeginnenDan or PlanBeperking.NietEerderEindigenDan or PlanBeperking.MoetEindigenOp;
+            var volgtBinnenDeFase = d.Links.Any(l => l.OpvolgerTaakId == t.Id && binnen.Contains(l.VoorgangerTaakId));
+            if (heeftDatum && t.BeperkingDatum is DateOnly datum && (volgtBinnenDeFase || type != PlanBeperking.NietEerderBeginnenDan))
+                t.BeperkingDatum = d.Kalender.Voeg(datum, k, dr.MetVerlet);
+            else if (!volgtBinnenDeFase)
+            {
+                t.BeperkingType = (byte)PlanBeperking.NietEerderBeginnenDan;
+                t.BeperkingDatum = d.Kalender.Voeg(dr.Resultaat.Taken[t.Id].Start, k, dr.MetVerlet);
+            }
         }
         return null;
     }

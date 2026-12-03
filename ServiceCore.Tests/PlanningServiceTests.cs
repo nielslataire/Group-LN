@@ -78,6 +78,49 @@ public class PlanningServiceTests
     }
 
     [Fact]
+    public async Task Een_hele_fase_verschuift_in_een_keer_en_haar_taken_volgen_hun_voorgangers()
+    {
+        var (svc, db, s) = await MetTweeTaken();
+
+        var uit = await svc.Voer(ProjectId, new PlanningCommando { Type = "verschuifFase", Id = Rij(s, "1").Id, Versie = s.Versie, Velden = V(("dagen", 5)) }, "u1");
+
+        Assert.True(uit.Ok, uit.Fout);
+        Assert.Equal(("2026-11-23", "2026-11-27"), (Rij(uit.Staat!, "1.1").Start, Rij(uit.Staat!, "1.1").Einde));
+        Assert.Equal(("2026-11-30", "2026-12-02"), (Rij(uit.Staat!, "1.2").Start, Rij(uit.Staat!, "1.2").Einde));
+        // Enkel de eerste taak van de fase krijgt een beperking; de opvolger blijft vrij.
+        Assert.Equal(new[] { 2, 0 }, await db.PlanningTaak.OrderBy(t => t.Id).Select(t => (int)t.BeperkingType).ToListAsync());
+
+        var terug = await svc.Voer(ProjectId, new PlanningCommando { Type = "verschuifFase", Id = Rij(s, "1").Id, Versie = uit.Staat!.Versie, Velden = V(("dagen", -5)) }, "u1");
+        Assert.Equal("2026-11-16", Rij(terug.Staat!, "1.1").Start);
+    }
+
+    [Fact]
+    public async Task Een_afgeronde_taak_schuift_niet_mee_met_haar_fase()
+    {
+        var (svc, db, s) = await MetTweeTaken();
+        var eerste = await db.PlanningTaak.OrderBy(t => t.Id).FirstAsync();
+        eerste.IsAfgerond = true; eerste.AfgerondOp = new DateOnly(2026, 11, 20); eerste.VoortgangPct = 100;
+        await db.SaveChangesAsync();
+
+        var uit = await svc.Voer(ProjectId, new PlanningCommando { Type = "verschuifFase", Id = Rij(s, "1").Id, Versie = s.Versie, Velden = V(("dagen", 3)) }, "u1");
+
+        Assert.True(uit.Ok, uit.Fout);
+        Assert.Equal("2026-11-16", Rij(uit.Staat!, "1.1").Start);
+        Assert.Equal("2026-11-26", Rij(uit.Staat!, "1.2").Start);
+    }
+
+    [Fact]
+    public async Task Per_taak_staat_in_de_staat_hoe_vroeg_ze_kan_starten_ook_met_een_latere_beperking()
+    {
+        var (svc, _, s) = await MetTweeTaken();
+        var uit = await svc.Voer(ProjectId, new PlanningCommando { Type = "wijzig", Soort = "taak", Id = Rij(s, "1.2").Id, Versie = s.Versie, Velden = V(("beperking", 2), ("beperkingDatum", "2026-12-07")) }, "u1");
+
+        var b = Rij(uit.Staat!, "1.2");
+        Assert.Equal(("2026-12-07", "2026-11-23", "1.1"), (b.Start, b.VroegsteStart, b.VroegsteDoor));
+        Assert.Equal(("2026-11-16", (string?)null), (Rij(uit.Staat!, "1.1").VroegsteStart, Rij(uit.Staat!, "1.1").VroegsteDoor));
+    }
+
+    [Fact]
     public async Task Een_voorganger_zet_de_opvolger_na_de_voorganger_en_de_kop_klopt()
     {
         var (_, _, s) = await MetTweeTaken();

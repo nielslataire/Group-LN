@@ -113,3 +113,9 @@ A2 en A3 afwerken → C1/C2 (controle) → B1 tot B4 (appartementsgebouw) → E1
 - Nog niet gecommit. Verlofdagen 2028 en 2029 zijn nog niet ingevuld.
 - Open om te bouwen: D2 (fases uit het budget, keuze nodig), D6, E3 (voorstel per projectfase, patches, leeg schema, voorstel opslaan), E4, G1 (helpafbeeldingen), G5 (samenvoegen met master).
 - Vóór een deploy: migraties tot en met 182 op de doeldatabase. Let op E5: bij de eerste controle op de server gaat er per project dat al te laat is een mail naar de projectleider (instelling `Planning:DeadlineMail`).
+
+## Update 03/12/2026 (einde sessie)
+- Gecommit in vier stappen en samengevoegd in `master` (14 commits voor op origin, nog te pushen door Niels).
+- **D6 deel 1, een hele fase slepen:** gebouwd op branch `planning-d6-fase-slepen`, 611 tests (2 gekende fouten), CPMCore bouwt. Niet gecommit, niet in de browser getest (testlijst sectie 14).
+- Volgende: voorgangers trekken (D6 deel 2). Open blijft: rest van D6, D2, E3, E4, G1; verlofdagen 2028/2029; planning later verfijnen.
+- Logboek en details: onderaan `PLANNING_VOORTGANG.md`.

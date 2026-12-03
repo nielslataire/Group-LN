@@ -6,7 +6,7 @@ treeOrder: 3
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-19
+updated: 2026-12-03
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-navigeren
@@ -53,12 +53,15 @@ Een deelfase springt in onder haar fase. Met **Inspringen** en **Uitspringen** i
 
 Je kunt de planning ook aanpassen door aan de balken te slepen. Dit werkt met de muis in een planning waarin je mag schrijven.
 
-- **Verschuiven**: sleep een balk naar links of rechts. Een label toont de nieuwe startdatum. CPM zet bij de taak **Niet eerder beginnen dan** op die datum (of **Moet beginnen op** als de taak al vastgepind is). Een taak kan niet vroeger starten dan haar voorganger toelaat: CPM meldt dan op welke datum de taak start.
+- **Verschuiven**: sleep een balk naar links of rechts. Een label toont de nieuwe startdatum. CPM zet bij de taak **Niet eerder beginnen dan** op die datum (of **Moet beginnen op** als de taak al vastgepind is). Een taak kan niet vroeger starten dan haar voorganger toelaat: de balk blijft daar staan en het label zegt op welke taak ze wacht. Een taak die al werkelijk gestart is, schuift niet.
 - **Duur**: sleep de rechterrand van een balk. Het label toont het aantal werkdagen.
 - **Voortgang**: sleep het streepje op de donkere voortgang van de balk. Het label toont het percentage, in stappen van 5 %.
+- **Een hele fase verschuiven**: sleep de balk van de fase. De balken erin bewegen mee en het label toont de nieuwe start en het aantal werkdagen. CPM zet bij de taken waarmee de fase begint **Niet eerder beginnen dan**; de andere taken volgen hun voorgangers. Afgeronde taken blijven staan. Vroeger schuiven kan niet voorbij een voorganger buiten de fase: de balk blijft dan al tijdens het slepen staan, en het label zegt waarop ze wacht.
 - **Rijen verplaatsen**: sleep een rij aan het handvat ⋮⋮ links van de naam. Laat je ze op het midden van een fase vallen, dan komt ze in die fase. Een lijn toont waar ze terechtkomt.
-- **Toetsenbord**: selecteer een balk met Tab. Met **0** tot **4** zet je de voortgang op 0, 25, 50, 75 of 100 %. Met de pijltjes **←** en **→** schuif je een taak een werkdag. **Delete** verwijdert (met bevestiging), en de menutoets of **Shift+F10** opent het menu.
-- Een afgeronde taak verschuift niet, en een hele fase slepen kan nog niet. Druk op **Esc** om een sleepbeweging te annuleren.
+- **Toetsenbord**: selecteer een balk met Tab. Met **0** tot **4** zet je de voortgang op 0, 25, 50, 75 of 100 %. Met de pijltjes **←** en **→** schuif je een taak of een fase een werkdag. **Delete** verwijdert (met bevestiging), en de menutoets of **Shift+F10** opent het menu.
+- Een afgeronde taak verschuift niet. Druk op **Esc** om een sleepbeweging te annuleren.
+
+Wat je sleept, staat meteen op zijn nieuwe plaats. Onderaan zie je **Opslaan en doorrekenen …**; zodra dat verdwijnt, zijn ook de taken die erop wachten verschoven. Lukt het bewaren niet, dan springt de balk terug en krijg je een melding.
 
 Elke wijziging is met **Ongedaan maken** terug te draaien.
 
