@@ -283,7 +283,8 @@ namespace CPMCore.Documents.GlV2
         /// <summary>Betaalblok (35b "BETALINGSGEGEVENS"): vlak #F3F7F0, radius 1,5mm, 4mm binnenmarge; velden in 3 kolommen (label 6pt 600
         /// gedempt, waarde 8,5pt 700 groen of 500 inkt), QR 24mm rechts met "scan met je bankapp". Velden zonder waarde vervallen.</summary>
         public static void Betaalblok(IContainer c, string bodyFont,
-            IReadOnlyList<(string Label, string? Waarde, bool Groen)> velden, string? toelichting, byte[]? qrPng, string? accent = null)
+            IReadOnlyList<(string Label, string? Waarde, bool Groen)> velden, string? toelichting, byte[]? qrPng, string? accent = null,
+            string titel = "BETALINGSGEGEVENS")
         {
             var kleur = accent ?? GlV2PdfTheme.Groen;
             var vlak = accent is null ? GlV2PdfTheme.VlakGroen : GlV2PdfTheme.Tint(accent, 0.06);
@@ -294,7 +295,7 @@ namespace CPMCore.Documents.GlV2
                 row.RelativeItem().Column(col =>
                 {
                     col.Spacing(2.4f, Unit.Millimetre);
-                    col.Item().Text("BETALINGSGEGEVENS").FontFamily(bodyFont).FontSize(6.5f).Bold().LetterSpacing(0.16f).FontColor(kleur);
+                    col.Item().Text(titel).FontFamily(bodyFont).FontSize(6.5f).Bold().LetterSpacing(0.16f).FontColor(kleur);
                     col.Item().Grid(grid =>
                     {
                         grid.Columns(3);

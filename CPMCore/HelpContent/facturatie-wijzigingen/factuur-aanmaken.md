@@ -37,7 +37,7 @@ faq:
 ---
 ## Partijen kiezen
 
-1. Kies bij **Soort** voor **Factuur** of **Creditnota**. Zet **Al betaald** aan als de klant al contant of vooraf betaald heeft.
+1. Kies bij **Soort** voor **Factuur** of **Creditnota**. Zet **Al betaald** aan als de klant al contant of vooraf betaald heeft. Op de factuur staat dan **Reeds betaald** in plaats van de vervaldatum, en er komen geen betalingsgegevens of QR-code op.
 2. Bij **Van** staat het facturatiebedrijf al ingevuld met zijn standaardrekening. Pas dit enkel aan als het echt nodig is. Kies je een ander bedrijf, dan wordt de pagina opnieuw geladen.
 3. Zoek bij **Aan** de klant of leverancier op naam, of kies er een bij **Recent**.
 4. Staat de klant er niet bij, kies dan **Nieuwe klant** (of de regel die verschijnt als je zoekterm niets vindt). Hoe dat werkt lees je in **Een nieuwe klant aanmaken vanuit een factuur**.

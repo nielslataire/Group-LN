@@ -59,7 +59,7 @@
         ("Type", typeLabel),
         (creditNote ? "Creditnotanummer" : "Factuurnummer", number),
         (creditNote ? "Datum" : "Factuurdatum", Datum(vm.Invoice.IssueDate)),
-        ("Vervaldatum", due),
+        vm.Invoice.IsPrepaid ? ("Betaling", "Reeds betaald") : ("Vervaldatum", due),
     };
     if (!string.IsNullOrWhiteSpace(vm.Project.Name)) metaRows.Add(("Project", vm.Project.Name!));
     if (!string.IsNullOrWhiteSpace(vm.Unit.Name)) metaRows.Add(("Eenheid", vm.Unit.Name!));
@@ -84,7 +84,13 @@
     }.Where(v => !string.IsNullOrWhiteSpace(v.Value)).ToList();
     var payNote = proforma ? "Proforma factuur — dit is nog geen definitieve factuur en nog niet te betalen."
         : !string.IsNullOrWhiteSpace(vm.Payment.Structured) ? "Vermeld de gestructureerde mededeling, zo wordt je betaling automatisch gekoppeld." : null;
-    var qr = proforma ? "" : DataUri(ctx.EpcQrPng);
+    var prepaid = vm.Invoice.IsPrepaid;
+    if (prepaid)
+    {
+        pay = new() { ("Openstaand saldo", Euro(0m), true) };
+        payNote = "Wij bevestigen de ontvangst van uw betaling. Het openstaand saldo van deze " + (creditNote ? "creditnota" : "factuur") + " bedraagt " + Euro(0m) + ".";
+    }
+    var qr = proforma || prepaid ? "" : DataUri(ctx.EpcQrPng);
     var ic = vm.IssuerCompany;
     var contact1 = string.Join(" · ", new[] { ic.Phone, ic.Email }.Where(s => !string.IsNullOrWhiteSpace(s)));
     var contact = string.Join("\n", new[] { contact1, ic.Website }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -164,7 +170,7 @@
                         <div class="gl-v2-ps-sum"><span>Totaal excl. btw</span><span>@Euro(vm.Totals.Excl)</span></div>
                         <div class="gl-v2-ps-sum"><span>@(rates.Count == 1 ? "Btw " + GlV2PdfComponents.Btw(rates[0].Rate) : "Btw")</span><span>@Euro(vm.Totals.Vat)</span></div>
                     }
-                    <div class="gl-v2-ps-grand"><span>Te betalen</span><b>@Euro(vm.Totals.Incl)</b></div>
+                    <div class="gl-v2-ps-grand"><span>@(prepaid ? "Reeds betaald" : "Te betalen")</span><b>@Euro(vm.Totals.Incl)</b></div>
                 </div>
             </div>
 
@@ -177,7 +183,7 @@
 
             <div class="gl-v2-ps-pay">
                 <div class="gl-v2-ps-pay-main">
-                    <span class="gl-v2-ps-label">BETALINGSGEGEVENS</span>
+                    <span class="gl-v2-ps-label">@(prepaid ? "REEDS BETAALD" : "BETALINGSGEGEVENS")</span>
                     <div class="gl-v2-ps-pay-grid">
                         @foreach (var v in pay) { <div><small>@v.Label.ToUpperInvariant()</small><span class="@(v.Green ? "g" : "")">@v.Value</span></div> }
                     </div>

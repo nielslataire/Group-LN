@@ -109,7 +109,7 @@ public sealed class InvoicePdfService : IInvoicePdfService
         var backgroundImage = ResolveImageAsset(layout.Page?.BackgroundImage, company);
 
         byte[]? qr = null;
-        if (!isProforma && company.EpcQrEnabled)
+        if (!isProforma && !invoice.IsPrepaid && company.EpcQrEnabled)
         {
             if (!string.IsNullOrWhiteSpace(invoice.QrPayload))
             {
@@ -252,7 +252,7 @@ public sealed class InvoicePdfService : IInvoicePdfService
                     ? dto.BankAccount
                     : dto.Issuer.BankAccount ?? company.EpcIban,
                 Bic = dto.Issuer.Bic ?? company.EpcBic,
-                QrEnabled = !isProforma && company.EpcQrEnabled && (!string.IsNullOrWhiteSpace(structuredMessage ?? dto.StructuredMessage) || !string.IsNullOrWhiteSpace(dto.QrPayload)),
+                QrEnabled = !isProforma && !dto.IsPrepaid && company.EpcQrEnabled && (!string.IsNullOrWhiteSpace(structuredMessage ?? dto.StructuredMessage) || !string.IsNullOrWhiteSpace(dto.QrPayload)),
                 Terms = BuildPaymentTerms(dto),
                 UsePaymentTermsText = dto.PaymentTermDisplayMode == PaymentTermDisplayMode.Text && !string.IsNullOrWhiteSpace(dto.PaymentTermDisplayText)
             },
@@ -491,7 +491,7 @@ public sealed class InvoicePdfService : IInvoicePdfService
     }
     private static string? BuildPaymentTerms(InvoiceDto dto)
     {
-        if (dto == null)
+        if (dto == null || dto.IsPrepaid)
             return null;
 
         if (dto.PaymentTermDisplayMode == PaymentTermDisplayMode.Text && !string.IsNullOrWhiteSpace(dto.PaymentTermDisplayText))
