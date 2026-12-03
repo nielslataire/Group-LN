@@ -6,7 +6,7 @@ treeLabel: Overzicht
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-10-12
+updated: 2026-12-01
 screens: projecten-algemeen
 synonyms: projectenlijst, alle projecten, zoeken, filters
 newsTag: Nieuw
@@ -38,6 +38,14 @@ niets te bevestigen.
 Elke kaart toont de projectfoto, de status, de gemeente en de opleverdatum. Is het project nog niet
 opgeleverd, dan zie je ook de fysieke en de financiële voortgang. Dat zijn dezelfde cijfers als op
 de projectpagina zelf. Klik op een kaart om die projectpagina te openen.
+
+## De termijn op een kaart
+
+![Projectkaarten met de planningsregel in de projectenlijst](/img/help/projecten/projecten-algemeen/3-termijnlijn.png)
+
+Onderaan een kaart staat de termijn volgens de planning: **Einde → deadline**, met een label in werkdagen (rood **te laat**, goud bij minder dan 10 dagen **marge**, groen vanaf 10) en een tijdsbalk van start tot deadline. Ontbreekt er iets, dan staat er **Planning maken** of **Deadline instellen**.
+
+Bij een opgeleverd of stopgezet project, en voor wie geen toegang heeft tot de planning, staat er de opleverdatum.
 
 ## Een nieuw project starten
 

@@ -30,6 +30,15 @@ public class ProjectWerfCardVM
     /// <summary>Toon het "vastgezet"-pin-icoon (enkel Projectleider).</summary>
     public bool IsPinned { get; set; }
 
+    /// <summary>Planningscijfers (design-handoff 1d, enkel Projectleider): vervangt de voetregel met de opleverdatum. Null = de oude voetregel.</summary>
+    public FacadeCore.PlanningDashboardProject? Planning { get; set; }
+
+    /// <summary>Schrijfrecht op de planning: toont de actie "Planning maken".</summary>
+    public bool MagPlanning { get; set; }
+
+    /// <summary>Toont bij Fysiek waar de werf volgens de planning zou moeten staan (enkel dashboard; de projectenlijst toont enkel de termijnlijn).</summary>
+    public bool ToonGepland { get; set; } = true;
+
     /// <summary>Bedrijfsbadge linksboven op de foto (enkel CeoCfo multi-company grid).</summary>
     public string? CompanyLabel { get; set; }
 }

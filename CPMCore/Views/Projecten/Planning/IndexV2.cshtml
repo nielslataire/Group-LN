@@ -372,7 +372,7 @@
     @* Projectsjabloon toepassen (design-handoff 59g/59h): links de vragen in vier stappen, rechts "Wat er gebeurt" dat live meeverandert; planning, traject en schijven in één keer (TYPE 2 formulier-modal) *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal gl-v2-pl-pj-modal" id="gl-v2-pl-pj" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-pj-titel">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-lg-down">
-            <form class="modal-content" novalidate autocomplete="off">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
                 <div class="modal-header gl-v2-pl-pj-kop-rij"><div><h2 class="modal-title" id="gl-v2-pl-pj-titel">Projectsjabloon toepassen</h2><span class="gl-v2-pl-pj-sub" id="gl-v2-pl-pj-sub" data-project="@Model.ProjectName">@Model.ProjectName · je ziet eerst wat er gebeurt; wat al bestaat blijft ongemoeid</span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body gl-v2-pl-pj-body">
                     <div class="gl-v2-pl-pj-links">
@@ -446,6 +446,21 @@
                                 </div>
                                 <span class="gl-v2-field-help">In de planning loopt de stenen gevel mee met de bovenbouw. Gevelpleister, houten en aluminium bekleding starten pas als de bovenbouw af is (eerst de pleister, dan hout of aluminium).</span>
                             </section>
+                            <section class="gl-v2-pl-pj-sec" id="gl-v2-pl-pj-q-aanpas" hidden>
+                                <span class="gl-v2-pl-pj-k">Planning aanpassen aan dit gebouw <i>optioneel</i></span>
+                                <div class="gl-v2-field">
+                                    <span class="gl-v2-field-label">Bruto vloeroppervlakte per bouwlaag (m²)</span>
+                                    <div class="gl-v2-pl-pj-opp" id="gl-v2-pl-pj-opp" role="group" aria-label="Bruto vloeroppervlakte per bouwlaag"></div>
+                                    <span class="gl-v2-field-help">Voorstel uit de eenheden op elke verdieping, met 15 % erbij voor gemene delen en muren. Pas aan wat niet klopt. Met deze cijfers rekenen de normen van het sjabloon.</span>
+                                </div>
+                                <div class="gl-v2-pl-pj-aibalk"><button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-pj-aanpas"><i class="ph ph-sparkle" aria-hidden="true"></i>Pas de planning aan de beschrijving aan</button><span class="gl-v2-field-help" id="gl-v2-pl-pj-aanpas-uitleg" role="status">Leest eerst bouwlagen, kelder, dak en gevel uit de tekst bij stap 1 en past dan de planning aan. Er wordt niets bewaard.</span></div>
+                                <div id="gl-v2-pl-pj-aanpas-res" hidden>
+                                    <p class="gl-v2-pl-pj-duur" id="gl-v2-pl-pj-duur" role="status"></p>
+                                    <div id="gl-v2-pl-pj-wijzigingen"></div>
+                                    <details class="gl-v2-pl-pj-tabel"><summary>Alle taken met hun duur</summary><div id="gl-v2-pl-pj-rijen"></div></details>
+                                    <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-pj-aanpas-weg">Wijzigingen wissen</button>
+                                </div>
+                            </section>
                             <section class="gl-v2-pl-pj-sec" id="gl-v2-pl-pj-q-vervang" hidden>
                                 <span class="gl-v2-pl-pj-k">Bestaande planning</span>
                                 <label class="gl-v2-toggle-row" for="gl-v2-pl-pj-vervang"><input type="checkbox" id="gl-v2-pl-pj-vervang" class="gl-v2-toggle-switch" /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Bestaande planning eerst verwijderen</span><span class="gl-v2-toggle-desc">alle plannings van de woningen en de fases en taken van de hoofdplanning gaan weg, daarna komt de nieuwe planning. Kan niet ongedaan gemaakt worden; het traject en de schijven blijven staan</span></span></label>
@@ -477,7 +492,7 @@
     @* Vraagt actie (59i): kies eerst wat klopt, dan afvinken of schijven markeren (gevuld door gl-v2-projecten-planning.js) *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal gl-v2-pl-vr-modal" id="gl-v2-pl-vr" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-vr-titel">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-md-down">
-            <form class="modal-content" novalidate autocomplete="off">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
                 <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-vr-titel"></h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body">
                     <div class="gl-v2-pl-vr-body">
@@ -499,7 +514,7 @@
     @* Sjabloon toepassen op woningen of gebouwen (TYPE 2 formulier-modal) *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-sj-toepas" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-sj-toepas-titel">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-md-down">
-            <form class="modal-content" novalidate autocomplete="off">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
                 <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-sj-toepas-titel">Sjabloon toepassen</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body">
                     <div class="gl-v2-field-full">
@@ -525,7 +540,7 @@
     @* Planning bewaren als sjabloon *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-sj-bewaar" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-sj-bewaar-titel">
         <div class="modal-dialog modal-dialog-centered modal-fullscreen-md-down">
-            <form class="modal-content" novalidate autocomplete="off">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
                 <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-sj-bewaar-titel">Bewaren als sjabloon</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body">
                     <p class="gl-v2-pl-sj-uitleg" id="gl-v2-pl-sj-bewaar-uitleg"></p>
@@ -733,6 +748,8 @@
         "projectSjabloonVoorbeeldUrl": "@Url.Action("ProjectSjabloonVoorbeeld", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjabloonToepassenUrl": "@Url.Action("ProjectSjabloonToepassen", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjabloonAiUrl": "@Url.Action("ProjectSjabloonAi", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "projectSjabloonAanpassenUrl": "@Url.Action("ProjectSjabloonAanpassen", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "projectSjabloonDoorrekenenUrl": "@Url.Action("ProjectSjabloonDoorrekenen", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "schijfMarkeerUrl": "@Url.Action("SchijfMarkeren", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "sjabloonBewaarUrl": "@Url.Action("SjabloonBewaren", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "sjabloonVerwijderUrl": "@Url.Action("SjabloonVerwijderen", "ProjectPlanning", new { projectId = Model.ProjectId })",

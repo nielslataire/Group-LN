@@ -47,6 +47,7 @@ namespace DALCore.Models
             ConfigureBouwstaatEntities(modelBuilder);
             ConfigureProjectSjabloonEntities(modelBuilder);
             ConfigureMeldingSnoozeEntities(modelBuilder);
+            ConfigurePlanningDeadlineEntities(modelBuilder);
             ConfigureCookieConsentEventEntities(modelBuilder);
             ConfigureSigningEntities(modelBuilder);
             ConfigureKlanten23Entities(modelBuilder);

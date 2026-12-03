@@ -57,7 +57,7 @@ namespace CPMCore.Controllers
     {
         // ========== PROJECT DETAIL ==========
         [Breadcrumb("Projecten", FromController = typeof(HomeController), FromAction = nameof(HomeController.Index))]
-        public IActionResult Index(bool showAll = false)
+        public async Task<IActionResult> Index(bool showAll = false)
         {
             SetPageHeader("bx bx-building-house", "Projecten");
             var _ps = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
@@ -85,6 +85,7 @@ namespace CPMCore.Controllers
                 model.Voortgang = voortgangAll;
 
                 var ids = model.Projects.Select(p => p.Id).ToList();
+                (model.Planning, model.MagPlanning) = await PlanningVoorKaarten(ids);
                 if (ids.Count > 0)
                 {
                     var salesResponse = service.GetProjectSalesData(ids);
@@ -130,7 +131,7 @@ namespace CPMCore.Controllers
 
         [HttpGet]
         [Breadcrumb("Eigen projecten", FromAction = nameof(Index))]
-        public IActionResult ProjectsByUserId(string userId)
+        public async Task<IActionResult> ProjectsByUserId(string userId)
         {
             SetPageHeader("bx bx-building-house", "Projecten");
             var _ps = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
@@ -165,6 +166,7 @@ namespace CPMCore.Controllers
                     }
 
                     model.Voortgang = _voortgangService.GetForProjects(ids);
+                    (model.Planning, model.MagPlanning) = await PlanningVoorKaarten(ids);
                 }
             }
 
@@ -182,7 +184,7 @@ namespace CPMCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult LoadMoreProjects(int skip, int take = 3)
+        public async Task<IActionResult> LoadMoreProjects(int skip, int take = 3)
         {
             if (skip < 0)
             {
@@ -239,8 +241,20 @@ namespace CPMCore.Controllers
                 SalesData = salesData,
                 Voortgang = voortgangAll
             };
+            (model.Planning, model.MagPlanning) = await PlanningVoorKaarten(ids);
 
             return PartialView(ViewData["UseGlV2Layout"] as bool? == true ? "_ProjectGridItemsV2" : "_ProjectGridItems", model);
+        }
+
+        /// <summary>De termijnlijn op de projectkaarten (design-handoff 1d): enkel op de gl-v2-lijst en met leesrecht op de planning.</summary>
+        private async Task<(Dictionary<int, PlanningDashboardProject>, bool)> PlanningVoorKaarten(IReadOnlyCollection<int> projectIds)
+        {
+            var rechten = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
+            if (ViewData["UseGlV2Layout"] as bool? != true || projectIds.Count == 0 || !rechten.HasRead(PermissionCodes.ProjectsPlanning))
+                return (new(), false);
+            var kaarten = await CPMCore.Services.PlanningKaartLader.Laad(HttpContext.RequestServices.GetRequiredService<IPlanningService>(), projectIds,
+                HttpContext.RequestServices.GetRequiredService<ILogger<ProjectenController>>());
+            return (kaarten, rechten.HasWrite(PermissionCodes.ProjectsPlanning));
         }
 
         /// <summary>
@@ -476,6 +490,7 @@ namespace CPMCore.Controllers
                         {
                             var zichtbaar = ps0.Planningen.Count(p => !p.Verborgen);
                             model.PlanningAantalPlannings = zichtbaar;
+                            model.PlanningDeadlines = ps0.Deadlines;
                             model.PlanningKop = zichtbaar > 1 ? (await planningService.Laad(model.Project.Id, ServiceCore.Planning.PlanningService.GlobaalId)).Kop : ps0.Kop;
                         }
                     }

@@ -5,7 +5,7 @@ parent: project-bewerken
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-11-30
+updated: 2026-12-01
 screens: projecten-bewerken
 synonyms: status, opstart, in uitvoering, afgewerkt, opgeleverd, opleverdatum, startdatum, weerstation, weerverletdagen
 description: de tabbladen Status & foto en Planning
@@ -59,3 +59,4 @@ Met het weerstation berekent CPM de weerverletdagen. Een weerverletdag is een da
 
 Is er een aanvangsdatum of uitvoeringstermijn ingevuld, dan toont de projectkaart een opleverdatum.
 Anders staat er **Geen opleverdatum**.
+Op het dashboard van de projectleider toont de kaart in de plaats daarvan de planning met de deadline, zie "Je dashboard lezen en gebruiken".

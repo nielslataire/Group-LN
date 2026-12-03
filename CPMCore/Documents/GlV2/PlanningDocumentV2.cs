@@ -73,7 +73,11 @@ public sealed class PlanningDocumentV2 : GlV2PdfDocumentBase
             row.Spacing(8, Unit.Millimetre);
             var bedrijf = string.Join(" · ", new[] { Company.Name, string.Join(", ", new[] { Company.Street, Company.PostalCity }.Where(s => !string.IsNullOrWhiteSpace(s))), Company.Email }.Where(s => !string.IsNullOrWhiteSpace(s)));
             row.RelativeItem(1.2f).Text(bedrijf).FontSize(6.5f).FontColor(GlV2PdfTheme.Gedempt).ClampLines(1);
-            row.RelativeItem(1f).AlignCenter().Text($"Bouwplanning {_project} · {_model.AantalRijen} {(_model.AantalRijen == 1 ? "regel" : "regels")}").FontSize(6.5f).FontColor(GlV2PdfTheme.Gedempt).ClampLines(1);
+            // Zonder ingevulde verlofkalender kloppen de data niet: dat moet ook op papier staan.
+            if (_kop.VerlofOntbreektVanaf is int leeg)
+                row.RelativeItem(1f).AlignCenter().Text($"Let op: geen verlofdagen ingevuld vanaf {leeg}, data te vroeg").FontSize(6.5f).Bold().FontColor("#8B2A2A").ClampLines(1);
+            else
+                row.RelativeItem(1f).AlignCenter().Text($"Bouwplanning {_project} · {_model.AantalRijen} {(_model.AantalRijen == 1 ? "regel" : "regels")}").FontSize(6.5f).FontColor(GlV2PdfTheme.Gedempt).ClampLines(1);
             row.RelativeItem(1.2f).AlignRight().Text(t =>
             {
                 t.DefaultTextStyle(x => x.FontSize(6.5f).FontColor(GlV2PdfTheme.Gedempt));

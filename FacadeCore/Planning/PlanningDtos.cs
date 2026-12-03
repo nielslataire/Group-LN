@@ -110,6 +110,8 @@ public sealed class PlanningStaat
     public PlanningKop Kop { get; set; } = new();
     public List<PlanningRij> Rijen { get; set; } = new();
     public List<PlanningMelding> Meldingen { get; set; } = new();
+    /// <summary>Krappe of overschreden opleverdeadlines van het hele project (los van de getoonde planning).</summary>
+    public List<PlanningDeadline> Deadlines { get; set; } = new();
     public List<PlanningGebruiker> Gebruikers { get; set; } = new();
 
     /// <summary>Bedrijven die als uitvoerder gekozen kunnen worden: die met een contract in dit project en die al ergens gekozen zijn.</summary>
@@ -176,6 +178,8 @@ public sealed class PlanningKop
 
     public bool GeenStartdatum { get; set; }
     public bool GeenWeerstation { get; set; }
+    /// <summary>Het eerste jaar van de planning of de deadline zonder feestdagen en bouwverlof in de verlofkalender; leeg = alles ingevuld.</summary>
+    public int? VerlofOntbreektVanaf { get; set; }
     public int VerletDagen { get; set; }
     public bool VerletMeetellen { get; set; } = true;
     public string? BasisOp { get; set; }
@@ -430,6 +434,8 @@ public sealed class PlanningSjabloonInfo
 
 public sealed class PlanningSjabloonToepassing
 {
+    /// <summary>Wijzigingen aan het sjabloon voor deze toepassing; het sjabloon zelf blijft ongewijzigd.</summary>
+    public PlanningAanpassingen? Aanpassingen { get; set; }
     public int SjabloonId { get; set; }
 
     /// <summary>De plannings in de volgorde van de estafette: een taak met estafettevlag wacht op dezelfde taak in de planning ervoor.</summary>
@@ -438,6 +444,8 @@ public sealed class PlanningSjabloonToepassing
 
 public sealed class PlanningToepassingPlanning
 {
+    /// <summary>Bruto vloeroppervlakte per bouwlaag (gelijkvloers eerst); leeg = de normen tellen niet.</summary>
+    public List<double> Oppervlaktes { get; set; } = new();
     /// <summary>Een bestaande planning die het sjabloon vult (of vervangt, zie <see cref="Vervang"/>); leeg = er komt een nieuwe planning voor <see cref="EenheidIds"/>.</summary>
     public int? PlanningId { get; set; }
 
@@ -517,6 +525,13 @@ public interface IPlanningService
     Task<PlanningStaat> Laad(int projectId, int? planningId = null);
 
     Task<PlanningUitkomst> Voer(int projectId, PlanningCommando commando, string? userId);
+
+    /// <summary>De krappe en overschreden opleverdeadlines van een project; leeg bij een opgeleverd of stopgezet project.</summary>
+    Task<List<PlanningDeadline>> Deadlines(int projectId);
+
+    /// <summary>De planningscijfers voor het dashboard. Opgeleverde en stopgezette projecten zitten er niet in.</summary>
+    /// <param name="vandaag">Enkel voor tests; leeg = vandaag.</param>
+    Task<List<PlanningDashboardProject>> Dashboard(IReadOnlyCollection<int> projectIds, DateOnly? vandaag = null);
 
     /// <summary>Koppelt een trajectmijlpaal aan een taak of fase (of haalt de koppeling weg). De mijlpaal in het Traject volgt dan de planning.</summary>
     Task<PlanningUitkomst> Koppel(int projectId, PlanningKoppelCommando commando, string? userId);

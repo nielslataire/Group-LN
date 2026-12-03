@@ -6,7 +6,7 @@ treeOrder: 16
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-11-30
+updated: 2026-12-03
 newsTag: Nieuw
 screens: planning-index
 related: planning-lezen-en-opvolgen, planning-per-aannemer, planning-per-bouwdeel
@@ -26,7 +26,9 @@ faq:
   - q: Waarom zijn er kolommen verdwenen?
     a: Er moet genoeg plaats overblijven voor de Gantt. Passen niet alle kolommen, dan laat CPM er enkele weg en zegt welke. Kies A3 of Liggend, of zet zelf kolommen uit.
   - q: Wat is het verschil tussen Passend en Dag, Week of Maand?
-    a: Passend zet de hele periode op de breedte van één blad. Bij Dag, Week en Maand blijft de schaal vast, zoals in MS Project. Een lange planning loopt dan over meerdere bladen naast elkaar, tot hoogstens 20.
+    a: Passend zet de hele periode op de breedte van één blad. Bij Dag, Week en Maand blijft de schaal vast, zoals in MS Project. Een lange planning loopt dan over meerdere bladen naast elkaar, tot hoogstens 20. Op elk van die bladen staan enkel de regels met een balk in de periode van dat blad.
+  - q: Waarom staat er onderaan een rode regel over verlofdagen?
+    a: Voor een jaar van de planning zijn nog geen feestdagen en bouwverlof ingevuld. De data staan dan te vroeg. Vul ze in bij Instellingen en dan Verlofdagen, en druk opnieuw af.
   - q: Welke planning druk ik af?
     a: De planning die op het scherm open staat. Open je **Globaal**, dan druk je alle plannings samen af. Voor een lijst per aannemer gebruik je de knop Afdrukken in **Per aannemer**.
   - q: Onthoudt CPM mijn keuzes?

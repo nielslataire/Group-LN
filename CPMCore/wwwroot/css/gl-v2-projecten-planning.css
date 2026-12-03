@@ -832,3 +832,25 @@ body.gl-v2-pl-is-dragging[data-pl-drag="voortgang"], body.gl-v2-pl-is-dragging[d
     .gl-v2-vsprep.gl-v2-pl-af-download { height: auto; flex: 1; }
 }
 .gl-v2-pl-af-links .gl-v2-toggle-desc { display: block; font-size: 12px; line-height: 1.4; color: var(--gl-v2-muted); }
+
+/* Projectsjabloon: de planning aanpassen aan de beschrijving (oppervlaktes, wijzigingen met vinkje, doorgerekende duur) */
+.gl-v2-pl-pj-opp { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.gl-v2-pl-pj-opp label { display: flex; flex-direction: column; gap: 3px; font: 500 11px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+#gl-v2-pl-pj-aanpas-res { display: flex; flex-direction: column; gap: 8px; font: 450 12.5px/1.5 var(--gl-v2-font-sans); }
+#gl-v2-pl-pj-aanpas-res[hidden] { display: none; }
+.gl-v2-pl-pj-duur { margin: 0; padding: 10px 12px; border-radius: var(--gl-v2-radius-sm); background: var(--gl-v2-hover-tint); }
+.gl-v2-pl-pj-duur .is-late { color: var(--gl-v2-danger); font-weight: 600; }
+#gl-v2-pl-pj-wijzigingen { display: flex; flex-direction: column; gap: 4px; }
+#gl-v2-pl-pj-wijzigingen ul { margin: 0; padding-left: 18px; }
+#gl-v2-pl-pj-wijzigingen .gl-v2-pl-pj-kop { display: block; margin-top: 8px; font: 600 11px var(--gl-v2-font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--gl-v2-muted); }
+.gl-v2-pl-pj-wz { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: var(--gl-v2-radius-sm); border: 1px solid var(--gl-v2-hairline-soft); cursor: pointer; }
+.gl-v2-pl-pj-wz input { margin-top: 3px; accent-color: var(--gl-v2-primary); }
+.gl-v2-pl-pj-wz span { display: flex; flex-direction: column; }
+.gl-v2-pl-pj-wz b { font-weight: 600; }
+.gl-v2-pl-pj-wz small { color: var(--gl-v2-muted); font-size: 11.5px; }
+.gl-v2-pl-pj-tabel summary { cursor: pointer; color: var(--gl-v2-primary); font-weight: 600; }
+.gl-v2-pl-pj-tabel table { width: 100%; margin-top: 6px; border-collapse: collapse; }
+.gl-v2-pl-pj-tabel th, .gl-v2-pl-pj-tabel td { padding: 4px 6px; border-bottom: 1px solid var(--gl-v2-hairline-soft); text-align: right; white-space: nowrap; }
+.gl-v2-pl-pj-tabel th:first-child, .gl-v2-pl-pj-tabel td:first-child { text-align: left; white-space: normal; }
+.gl-v2-pl-pj-tabel td small { display: block; color: var(--gl-v2-muted); font-size: 11px; }
+.gl-v2-pl-pj-tabel tr.is-anders td { background: #F6EEDC; }

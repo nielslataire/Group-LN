@@ -56,7 +56,7 @@ Verletdagen liggen meestal in het verleden. Een planning in de toekomst heeft du
 
 ## De verlofdagen controleren
 
-Bouwverlof en feestdagen stel je één keer in voor alle projecten, bij **Instellingen** en dan **Verlofdagen**. Is een jaar niet ingesteld, dan telt CPM alle werkdagen. Een planning die over een bouwverlof loopt, is dan te kort. Lees "Bouwverlof en feestdagen instellen".
+Bouwverlof en feestdagen stel je één keer in voor alle projecten, bij **Instellingen** en dan **Verlofdagen**. Is een jaar niet ingesteld, dan telt CPM alle werkdagen. Een planning die over een bouwverlof loopt, is dan te kort. Loopt een planning of haar deadline tot in zo'n jaar, dan staat boven de planning de melding **Geen feestdagen en bouwverlof voor** met dat jaar, en onderaan op elk afgedrukt blad een rode regel. Lees "Bouwverlof en feestdagen instellen".
 
 In de grafiek zie je de verlofdagen en het verlet als gearceerde vakken.
 

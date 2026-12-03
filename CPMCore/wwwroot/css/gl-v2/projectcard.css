@@ -450,4 +450,41 @@
    verbruikende pagina gebouwd worden ("eerst definiëren, later toepassen"), zelfde "component
    klaar, niks fabriceert een gebruik" discipline als .gl-v2-select-panel-search/-newitem hierboven.
    ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+/* ── Planning op de werfkaart (design-handoff 1d). De kaart is geen <a> meer: .gl-v2-project-open ligt erover, eigen links erboven. ── */
+.gl-v2-project-card-frame { position: relative; }
+.gl-v2-project-open { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.gl-v2-project-open:focus-visible { outline: 2px solid var(--gl-v2-primary); outline-offset: -2px; }
+.gl-v2-project-warn,
+.gl-v2-project-planning-actie { z-index: 2; }
 
+.gl-v2-project-gepland { margin-top: 4px; font: 450 10.5px var(--gl-v2-font-sans); color: #2F6038; }
+.gl-v2-project-gepland.is-behind { color: var(--gl-v2-warning); font-weight: 600; }
+
+.gl-v2-project-planning { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; margin-top: auto; border-top: 1px solid var(--gl-v2-hairline-soft); }
+.gl-v2-project-planning-rij { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font: 450 11px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+.gl-v2-project-planning-rij > span:first-child { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.gl-v2-project-planning-rij b { color: var(--gl-v2-ink); }
+.gl-v2-project-planning-rij i { font-size: 13px; }
+.gl-v2-project-planning-actie { position: relative; font: 600 11.5px var(--gl-v2-font-sans); color: var(--gl-v2-primary); text-decoration: underline; white-space: nowrap; }
+
+.gl-v2-project-marge { margin-left: auto; font: 700 10.5px var(--gl-v2-font-sans); padding: 2px 8px; border-radius: 9px; white-space: nowrap; }
+.gl-v2-project-marge.is-late { background: #F6E3E3; color: var(--gl-v2-danger); }
+.gl-v2-project-marge.is-krap { background: #F6EEDC; color: #6B5226; }
+.gl-v2-project-marge.is-ok { background: #D6E5CC; color: #24502E; }
+.gl-v2-project-mobile-text .gl-v2-project-marge { align-self: flex-start; margin-left: 0; }
+
+.gl-v2-project-tijd { display: flex; flex-direction: column; gap: 2px; }
+.gl-v2-project-tijd-balk { position: relative; height: 6px; border-radius: 3px; background: #EDEFEB; }
+.gl-v2-project-tijd-balk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #B7CDAE; }
+.gl-v2-project-tijd-balk i.is-late { background: #E7B9B9; }
+.gl-v2-project-tijd-balk i.is-krap { background: #E9D3A6; }
+.gl-v2-project-tijd-nu,
+.gl-v2-project-tijd-dl { position: absolute; width: 2px; margin-left: -1px; }
+.gl-v2-project-tijd-nu { top: -3px; height: 12px; background: var(--gl-v2-primary); }
+.gl-v2-project-tijd-dl { top: -4px; height: 14px; background: var(--gl-v2-ink); }
+.gl-v2-project-tijd-labels { display: flex; justify-content: space-between; font: 450 9.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+.gl-v2-project-tijd-labels small { font-size: inherit; }
+
+@media (max-width: 767.98px) {
+    .gl-v2-project-planning { display: none; }
+}

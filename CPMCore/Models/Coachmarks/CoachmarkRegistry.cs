@@ -178,9 +178,9 @@ public static class CoachmarkRegistry
         {
             FeatureKey      = "Home.Dashboard.Projectleider.Tour.Step5",
             PageKey         = "Home.Dashboard.Projectleider",
-            TargetSelector  = "#mw-arrange-toggle",
+            TargetSelector  = "#mw-sort-toggle",
             Title           = "Rangschikken",
-            Message         = "Wil je Mijn Werven in je eigen volgorde zetten? Klik op Rangschikken, sleep een werf aan de greep of gebruik de pijltjes, en klik op Klaar om te bewaren.",
+            Message         = "De werven met de minste marge staan bovenaan. Kies hier een andere volgorde, ook je eigen: dan verschijnt Rangschikken om te slepen.",
             Placement       = CoachmarkPlacement.Bottom,
             SequenceKey     = "Home.Dashboard.Projectleider.Tour",
             StepIndex       = 4,

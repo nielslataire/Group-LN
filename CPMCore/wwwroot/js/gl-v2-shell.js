@@ -386,6 +386,8 @@ window.GlV2.byId = function (id) { return document.getElementById(id); };
         document.addEventListener("submit", function (e) {
             var form = e.target;
             if (!(form.closest(".gl-v2-modal-confirm") || form.closest(".gl-v2-modal-form"))) return;
+            // Een formulier dat via AJAX verstuurt en zijn knop zelf beheert (data-eigen-bezig): anders blijft de knop na afloop of na "Annuleren" vergrendeld.
+            if (form.hasAttribute("data-eigen-bezig")) return;
             var btn = form.querySelector('button[type="submit"]');
             if (btn) setButtonLoading(btn);
         });

@@ -612,6 +612,24 @@
         </span>
     </div>
 }
+@if (Model.PlanningDeadlines.Count > 0)
+{
+    var teLaat = Model.PlanningDeadlines.Any(x => x.Ernst == FacadeCore.PlanningDeadlineErnst.TeLaat);
+    <div class="gl-v2-notice gl-v2-notice-compact @(teLaat ? "is-danger" : "is-warning")" role="status">
+        <i class="ph ph-timer" aria-hidden="true"></i>
+        <span>
+            <b>@(teLaat ? "Planning te laat" : "Krappe planning")</b>
+            @foreach (var pd in Model.PlanningDeadlines.Take(4))
+            {
+                <br />@pd.Tekst
+            }
+            @if (Model.PlanningDeadlines.Count > 4)
+            {
+                <br />@:en nog @(Model.PlanningDeadlines.Count - 4) in de planning.
+            }
+        </span>
+    </div>
+}
 @* ── Projectsjabloon (E1): de keuze, wat al toegepast is en wat nog moet; planning en schijven blijven een bewuste actie ── *@
 @if (Model.ProjectSjabloonKeuze != null)
 {

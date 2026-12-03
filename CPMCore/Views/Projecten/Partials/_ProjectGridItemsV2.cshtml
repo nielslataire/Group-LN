@@ -27,7 +27,10 @@
             ImageBaseUrl = imgBase,
             ColumnClasses = string.Empty,
             ShowArrangeBar = false,
-            IsPinned = false
+            IsPinned = false,
+            Planning = Model.Planning.GetValueOrDefault(project.Id),
+            MagPlanning = Model.MagPlanning,
+            ToonGepland = false
         })
     }
 }

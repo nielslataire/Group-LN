@@ -62,6 +62,17 @@ public class PlanningAfdrukTests
     }
 
     [Fact]
+    public void Over_meerdere_bladen_naast_elkaar_staan_op_elk_blad_enkel_de_regels_van_die_periode()
+    {
+        var s = Staat();
+        var m = PlanningAfdruk.Maak(s, new PlanningAfdrukOpties { Schaal = "dag" }, Vandaag);
+
+        Assert.All(m.Paginas, p => Assert.True(p.Rijen.Count < s.Rijen.Count));
+        // Elke regel komt nog ergens voor.
+        Assert.Equal(s.Rijen.Select(r => r.Naam).OrderBy(n => n), m.Paginas.SelectMany(p => p.Rijen.Select(r => r.Naam)).Distinct().OrderBy(n => n));
+    }
+
+    [Fact]
     public void Een_vaste_dagschaal_gebruikt_bladen_naast_elkaar_die_op_een_maandag_beginnen()
     {
         var m = PlanningAfdruk.Maak(Staat(), new PlanningAfdrukOpties { Schaal = "dag" }, Vandaag);

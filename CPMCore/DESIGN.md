@@ -8044,3 +8044,37 @@ Knop **Afdrukken** (`.js-pl-print`: Gantt-werkbalk, gsm onder Meer) opent `#gl-v
 - **Animaties:** het gedeelde `GlV2ProgressScreen` in het voorbeeldkader (`#gl-v2-pl-af-laad`) en over het venster bij **Download PDF** (`#gl-v2-pl-af-download`: fetch + blob, daarna de staat ok of warn). De eigen downloadlink stopt de bubbel, anders opent `pwa.js` de blob in een tab.
 - **Server:** `ProjectPlanning/Afdruk` (PDF, `download=false` = inline) en `AfdrukVoorbeeld` (PNG per blad, hoogstens 12), leesrecht op de planning.
 - **Help:** `HelpContent/projecten/planning-afdrukken.md` (screen `planning-index`).
+
+## Update 01/12/2026 — Deadlinewaarschuwingen van de planning (E5)
+
+Geen nieuwe pagina. **Migratie `177_PlanningDeadlineStatus.sql` vóór app-start.**
+
+- **Regels** (`ServiceCore/Planning/PlanningDeadlines.cs`, zonder database): project = einde van alle plannings samen tegenover aanvangsdatum + uitvoeringstermijn; koper met eigen termijn = einde van de planning(en) van zijn eenheden, anders het projecteinde. Te laat = einde na de deadline; krap = 10 werkdagen marge of minder (`KrapTotEnMet`).
+- **Bewaakt:** niet bij een opgeleverd of stopgezet project, niet zonder aanvangsdatum.
+- **Stand** (`PlanningDeadlineStatus`): bijgewerkt na elke planningswijziging en dagelijks (`PlanningDeadlineHostedService`). Het dashboard leest enkel die tabel; projectdetail en planning rekenen live.
+- **Dashboard:** meldingtype `Planning` in het bestaande meldingenpaneel (te laat = Actie vereist, krap = Op te lossen). Uitzondering op de regel van 7b: planningsmeldingen zijn ook in Actie vereist te snoozen. De sleutel bevat de tekst, dus een gewijzigd aantal dagen toont de melding opnieuw.
+- **Projectdetail:** `.gl-v2-notice-compact` (`is-danger`/`is-warning`) onder de planningsregel, hoogstens 4 regels.
+- **Mail:** enkel te laat, enkel naar de projectleider, één per project, enkel bij de dagelijkse controle; opnieuw als de marge slechter wordt of de deadline wijzigt. Uit te zetten met `Planning:DeadlineMail` = false (standaard uit in Development).
+
+## Update 01/12/2026 — Dashboard projectleider: planning op de werfkaart (design-handoff 1d, "CRM Dashboards per rol")
+
+Geen migratie bovenop 177.
+
+- **Bron:** `PlanningService.Dashboard(projectIds)` rekent live per project (zelfde engine als projectdetail); de meldingen (E5) komen sindsdien uit dezelfde berekening. Opgeleverde/stopgezette projecten en gebruikers zonder leesrecht op de planning houden de oude voetregel, KPI en volgorde.
+- **Werfkaart:** `GlV2/_ProjectPlanningRegel` (einde → deadline, chip `.gl-v2-project-marge` is-late/is-krap/is-ok, tijdsbalk van start tot het latere van einde en deadline, streepjes vandaag en deadline). Zonder planning/deadline een actielink. Mobiele rij: enkel de chip.
+- **Marge:** werkdagen; goud bij minder dan 10, groen vanaf 10 (`PlanningDeadlines.KrapTotEnMet` = 9, geldt ook voor meldingen en planningpagina).
+- **Fysiek:** `PlanningMarkerPct` = geplande stand vandaag (duur-gewogen uit de planning); zin eronder, "achter" vanaf 5 procentpunten. Fysiek zelf blijft `ProjectVoortgang`: twee verschillende meetwijzen.
+- **Kaart is geen `<a>` meer:** `.gl-v2-project-open` ligt over de kaart; links binnen de kaart krijgen `z-index: 2`. Geldt ook voor Projecten/Index.
+- **KPI:** `GlV2KpiItemVm.Url` maakt een kaart klikbaar; Achterstallig = niet-afgevinkte taken voorbij hun einde.
+- **Rangschikken:** contextmenu `#mw-sort-menu` (marge standaard, eigen volgorde, naam, opleverdatum), keuze in cookie `gl_v2_werven_sort`; de knop Rangschikken enkel bij eigen volgorde.
+- **Projectenlijst (Projecten/IndexV2, ook "Laad meer" en eigen projecten):** dezelfde termijnlijn, zonder de geplande stand bij Fysiek (`ProjectWerfCardVM.ToonGepland` = false). Laden via `PlanningKaartLader`; enkel projecten met een planning worden doorgerekend.
+
+## Update 01/12/2026 — Planning aanpassen aan een beschrijving (projectsjabloon)
+
+**Migratie `178_PlanningSjabloonTaak_Norm.sql` vóór app-start.**
+
+- Taakrij in de sjablooneditor: veld **Norm** (m² per werkdag) met knop gebouw/laag.
+- Projectsjabloonvenster, enkel gebouw met één planning: blok `#gl-v2-pl-pj-q-aanpas` (oppervlaktes per bouwlaag, knop, wijzigingen `.gl-v2-pl-pj-wz` met vinkje en reden, doorgerekende duur, uitklapbare takentabel). Nieuwe taken staan uit.
+- De AI levert enkel wijzigingen (`PlanningAanpassingen`: weglaten, omvang %, duur zonder norm, volgorde, nieuwe taken); `PlanningSjabloonAanpasser` past ze toe op een kopie en weigert kringen; duren en einde komen uit de planningsmotor.
+- De AI-aanvraag loopt als opdracht in het geheugen (`PlanningAanpassingOpdrachten`), de pagina vraagt elke 3 s de stand.
+- Oppervlaktes en wijzigingen worden niet bij de bewaarde keuze van het project opgeslagen.

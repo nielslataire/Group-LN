@@ -22,7 +22,7 @@ public class ProjectSjabloonAiTests
     public void Een_gekozen_sjabloon_uit_de_lijst_en_de_antwoorden_komen_door_en_aannames_blijven_zichtbaar()
     {
         var v = ProjectSjabloonAiVerwerker.Verwerk(Antwoord("""
-            {"sjabloonId":7,"sjabloonReden":"Meerdere appartementen in één gebouw.","verdiepingen":4,"terrassen":[1,3,3],"kelder":true,"dak":"plat","eenPlanningVoorAlles":true,
+            {"sjabloonId":7,"gevel":["hout","steen","glas"],"sjabloonReden":"Meerdere appartementen in één gebouw.","verdiepingen":4,"terrassen":[1,3,3],"kelder":true,"dak":"plat","eenPlanningVoorAlles":true,
              "aannames":["Terrassen enkel bij de afdek van het gelijkvloers en de 2de verdieping."],"vragen":["Komt er een lift?"],"toelichting":"Gebouw met vier bouwlagen."}
             """), Context());
         Assert.True(v.Ok);
@@ -32,6 +32,7 @@ public class ProjectSjabloonAiTests
         Assert.Equal("plat", v.Antwoorden.Dak);
         Assert.Equal(new[] { 1, 3 }, v.Antwoorden.Terrassen);   // dubbele waarde weg
         Assert.True(v.Antwoorden.EenPlanningVoorAlles);
+        Assert.Equal(new[] { "steen", "hout" }, v.Antwoorden.Gevelafwerkingen);
         Assert.Single(v.Aannames);
         Assert.Equal(new[] { "Komt er een lift?" }, v.Vragen);
     }
@@ -54,7 +55,7 @@ public class ProjectSjabloonAiTests
     {
         var v = ProjectSjabloonAiVerwerker.Verwerk(Antwoord("""
             {"sjabloonId":9,"verdiepingen":99,"terrassen":[0,2,30,-1],"kelder":null,"dak":"zadel","eenPlanningVoorAlles":false,
-             "vragen":["a","b","c","d","e"],"toelichting":"x"}
+             "aannames":["Geen kelder vermeld: het sjabloon beslist.","Geen dak vermeld: plat aangenomen.","Geen lift vermeld."],"vragen":["a","b","c","d","e"],"toelichting":"x"}
             """), Context());
         Assert.Equal(20, v.Antwoorden.Verdiepingen);
         Assert.Equal(new[] { 2 }, v.Antwoorden.Terrassen);   // enkel bouwlagen die bestaan
@@ -63,6 +64,9 @@ public class ProjectSjabloonAiTests
         Assert.Contains(v.Aannames, a => a.StartsWith("Kelder niet vermeld"));
         Assert.Contains(v.Aannames, a => a.StartsWith("Dak niet vermeld"));
         Assert.Equal(3, v.Vragen.Count);
+        // Over kelder en dak telt enkel wat het programma zelf meldt; andere aannames van de AI blijven.
+        Assert.Contains("Geen lift vermeld.", v.Aannames);
+        Assert.DoesNotContain(v.Aannames, a => a.Contains("sjabloon beslist") || a.Contains("plat aangenomen"));
 
         // Zonder aantal bouwlagen: dat van het sjabloon, met een aanname.
         var zonder = ProjectSjabloonAiVerwerker.Verwerk(Antwoord("""{"sjabloonId":9,"eenPlanningVoorAlles":false,"toelichting":"x"}"""), Context());

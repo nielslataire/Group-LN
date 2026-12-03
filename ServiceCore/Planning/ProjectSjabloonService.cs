@@ -360,8 +360,12 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
         var eenheden = await _db.Units.AsNoTracking().CountAsync(u => u.ProjectId == projectId);
         var woningen = a.EenPlanningVoorAlles ? 1 : Math.Clamp(Math.Max(1, eenheden), 1, 20);
         // "Dagen per eenheid": bij één planning voor het gebouw telt het aantal hoofdeenheden, anders één eenheid per planning
-        var hoofdEenheden = (await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId).Select(u => u.Type != null ? (int?)u.Type.GroupId : null).ToListAsync()).Count(g => g == null || g == 1 || g == 4);
-        var proef = PlanningSjabloonProef.Rekenen(pl, woningen, new SjabloonVariabelen(a.Verdiepingen, a.Kelder, a.Dak, a.Terrassen, a.Gevelafwerkingen, a.EenPlanningVoorAlles ? Math.Max(1, hoofdEenheden) : 1));
+        var soorten = await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId).Select(u => new { Groep = u.Type != null ? (int?)u.Type.GroupId : null, u.Surface }).ToListAsync();
+        var hoofdEenheden = soorten.Count(u => u.Groep == null || u.Groep == 1 || u.Groep == 4);
+        var gemiddelde = soorten.Where(u => (u.Groep == null || u.Groep == 1 || u.Groep == 4) && u.Surface > 0).Select(u => u.Surface!.Value).DefaultIfEmpty(0m).Average();
+        var variabelen = new SjabloonVariabelen(a.Verdiepingen, a.Kelder, a.Dak, a.Terrassen, a.Gevelafwerkingen, a.EenPlanningVoorAlles ? Math.Max(1, hoofdEenheden) : 1,
+            a.EenPlanningVoorAlles ? a.Oppervlaktes : Woningoppervlaktes(new[] { ((int?)null, (decimal?)gemiddelde) }, a.Verdiepingen));
+        var proef = PlanningSjabloonProef.Rekenen(a.Aanpassingen == null ? pl : PlanningSjabloonAanpasser.Pas(pl, a.Aanpassingen, variabelen).Sjabloon, woningen, variabelen);
         var wd = woningen > 1 ? proef.WerkdagenAlle : proef.Werkdagen;
         if (wd <= 0) return null;
         var max = await _db.Project.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.ExecutionDays).FirstOrDefaultAsync();
@@ -391,6 +395,101 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
         return uit;
     }
 
+    // ── Aanpassen aan een beschrijving ──
+
+    /// <summary>Opslag bovenop de privé-oppervlakte voor gemene delen en muren, als eerste schatting van de bruto vloeroppervlakte.</summary>
+    private const double GemeneDelen = 1.15;
+
+    /// <summary>
+    /// De bruto vloeroppervlakte per bouwlaag (gelijkvloers eerst) uit de eenheden en hun verdieping (0 = gelijkvloers). Een eenheid zonder verdieping telt
+    /// gelijk verdeeld mee, een hogere verdieping dan het aantal bouwlagen bij de bovenste. Blijft er een bouwlaag zonder eenheid (de verdiepingen zijn niet
+    /// ingevuld, of het zijn woningen over meerdere lagen), dan wordt alles gelijk verdeeld.
+    /// </summary>
+    internal static List<double> PerBouwlaag(IEnumerable<(int? Verdieping, double M2)> eenheden, int bouwlagen)
+    {
+        var n = Math.Max(1, bouwlagen);
+        var lijst = eenheden.ToList();
+        var lagen = new double[n];
+        foreach (var (verdieping, m2) in lijst.Where(e => e.Verdieping != null))
+            lagen[Math.Clamp(verdieping!.Value, 0, n - 1)] += m2;
+        var zonder = lijst.Where(e => e.Verdieping == null).Sum(e => e.M2) / n;
+        if (lagen.Any(m2 => m2 <= 0)) return Enumerable.Repeat(Math.Round(lijst.Sum(e => e.M2) * GemeneDelen / n), n).ToList();
+        return lagen.Select(m2 => Math.Round((m2 + zonder) * GemeneDelen)).ToList();
+    }
+
+    /// <summary>
+    /// Voor een planning per woning (of per groep woningen): de bruto vloeroppervlakte per bouwlaag uit de oppervlaktes van die woningen, gelijk verdeeld
+    /// over de bouwlagen. Zo tellen de normen ook voor woningen. Mist een woning haar oppervlakte, dan blijft de lijst leeg en gelden de vaste duren;
+    /// bergingen en parkings tellen niet mee.
+    /// </summary>
+    private static List<double> Woningoppervlaktes(IEnumerable<(int? Groep, decimal? M2)> eenheden, int bouwlagen)
+    {
+        var woningen = eenheden.Where(u => u.Groep == null || u.Groep == 1 || u.Groep == 4).ToList();
+        if (woningen.Count == 0 || woningen.Any(u => u.M2 is not > 0m)) return new List<double>();
+        var n = Math.Max(1, bouwlagen);
+        return Enumerable.Repeat(Math.Round(woningen.Sum(u => (double)u.M2!.Value) * GemeneDelen / n), n).ToList();
+    }
+
+    private async Task<(PlanningSjabloon? Sjabloon, ProjectSjabloonAntwoorden Antwoorden, SjabloonVariabelen Variabelen, List<double> Eenheden, int Bijgebouwen, int? Max)> Gebouw(int projectId, int sjabloonId, ProjectSjabloonAntwoorden antwoorden)
+    {
+        var a = Schoon(antwoorden);
+        var sj = await _db.ProjectSjabloon.AsNoTracking().FirstOrDefaultAsync(x => x.Id == sjabloonId && x.IsActief);
+        var pl = sj?.PlanningSjabloonId is int pid
+            ? await _db.PlanningSjabloon.AsNoTracking().Include(x => x.Blokken).ThenInclude(b => b.Taken).ThenInclude(t => t.Voorgangers).FirstOrDefaultAsync(x => x.Id == pid)
+            : null;
+        var units = await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId)
+            .Select(u => new { Groep = u.Type != null ? (int?)u.Type.GroupId : null, u.Surface, u.Level }).ToListAsync();
+        var hoofd = units.Where(u => u.Groep == null || u.Groep == 1 || u.Groep == 4).ToList();
+        var opp = hoofd.Where(u => u.Surface > 0).Select(u => (double)u.Surface!.Value).ToList();
+        if (a.Oppervlaktes.Count == 0 && opp.Count > 0)
+            a.Oppervlaktes = PerBouwlaag(hoofd.Where(u => u.Surface > 0).Select(u => (u.Level, (double)u.Surface!.Value)), a.Verdiepingen);
+        var v = new SjabloonVariabelen(a.Verdiepingen, a.Kelder, a.Dak, a.Terrassen, a.Gevelafwerkingen, Math.Max(1, hoofd.Count), a.Oppervlaktes);
+        var max = await _db.Project.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.ExecutionDays).FirstOrDefaultAsync();
+        return (pl, a, v, opp, units.Count - hoofd.Count, max is > 0 ? max : null);
+    }
+
+    public async Task<PlanningAanpassingContext> AanpassingContext(int projectId, int sjabloonId, ProjectSjabloonAntwoorden antwoorden)
+    {
+        var (pl, a, v, opp, bij, max) = await Gebouw(projectId, sjabloonId, antwoorden);
+        if (pl == null) return new PlanningAanpassingContext { Fout = "Dit projectsjabloon heeft geen planningssjabloon." };
+        var ctx = new PlanningAanpassingContext { Ok = true, Antwoorden = a, Oppervlaktes = a.Oppervlaktes, Eenheden = opp, AantalBijgebouwen = bij, MaxWerkdagen = max };
+        foreach (var b in pl.Blokken.OrderBy(b => b.Volgorde).Where(b => !string.IsNullOrWhiteSpace(b.Code))) ctx.Blokken.TryAdd(b.Code!, b.Naam ?? "");
+        var taken = pl.Blokken.SelectMany(b => b.Taken.Select(t => (Blok: b, Taak: t))).Where(x => !string.IsNullOrWhiteSpace(x.Taak.Code))
+            .GroupBy(x => x.Taak.Code!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        foreach (var g in PlanningSjabloonUitrol.Rol(pl, v).Fases.SelectMany(f => f.Taken).Where(t => t.Code != null).GroupBy(t => t.Code!, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!taken.TryGetValue(g.Key, out var x)) continue;
+            ctx.Taken.Add(new PlanningAanpassingTaak
+            {
+                Code = x.Taak.Code!, Naam = x.Taak.Naam ?? "", Fase = x.Blok.Naam ?? "", Duur = string.Join(", ", g.Select(t => t.Duur)),
+                HeeftNorm = x.Taak.NormM2PerDag is > 0m && a.Oppervlaktes.Count > 0,
+                Voorgangers = string.Join(", ", x.Taak.Voorgangers.Select(p => p.VoorgangerCode + (p.Type == 0 ? "" : " " + (PlanLinkType)p.Type) + (p.WachtDagen == 0 ? "" : " +" + p.WachtDagen))),
+            });
+        }
+        return ctx;
+    }
+
+    public async Task<PlanningAanpassingBerekening> Doorrekenen(int projectId, int sjabloonId, ProjectSjabloonAntwoorden antwoorden)
+    {
+        var (pl, a, v, _, _, max) = await Gebouw(projectId, sjabloonId, antwoorden);
+        if (pl == null) return new PlanningAanpassingBerekening { Fout = "Dit projectsjabloon heeft geen planningssjabloon." };
+        // Vergelijken met het sjabloon zoals het zonder oppervlaktes toegepast zou worden.
+        var gewoon = v with { Oppervlaktes = null };
+        var (aangepast, geweigerd) = PlanningSjabloonAanpasser.Pas(pl, a.Aanpassingen, v);
+        var res = new PlanningAanpassingBerekening
+        {
+            Ok = true, MaxWerkdagen = max, Geweigerd = geweigerd, Oppervlaktes = a.Oppervlaktes,
+            WerkdagenSjabloon = PlanningSjabloonProef.Rekenen(pl, 1, gewoon).Werkdagen,
+            Werkdagen = PlanningSjabloonProef.Rekenen(aangepast, 1, v).Werkdagen,
+        };
+        var oud = PlanningSjabloonUitrol.Rol(pl, gewoon).Fases.SelectMany(f => f.Taken.Select(t => (f.Naam, Taak: t))).ToList();
+        var nieuw = PlanningSjabloonUitrol.Rol(aangepast, v).Fases.SelectMany(f => f.Taken.Select(t => (f.Naam, Taak: t))).ToDictionary(x => x.Taak.Sleutel);
+        foreach (var (fase, t) in oud)
+            res.Rijen.Add(new PlanningAanpassingRij { Fase = fase, Naam = t.Naam, Oud = t.Duur, Nieuw = nieuw.Remove(t.Sleutel, out var n) ? n.Taak.Duur : null });
+        foreach (var (fase, t) in nieuw.Values) res.Rijen.Add(new PlanningAanpassingRij { Fase = fase, Naam = t.Naam, Nieuw = t.Duur });
+        return res;
+    }
+
     private static ProjectSjabloonAntwoorden Schoon(ProjectSjabloonAntwoorden a)
     {
         var dak = string.IsNullOrWhiteSpace(a?.Dak) ? null : a.Dak.Trim().ToLowerInvariant();
@@ -400,6 +499,8 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
             Dak = dak is "hellend" or "plat" ? dak : null, EenPlanningVoorAlles = a?.EenPlanningVoorAlles ?? false,
             Terrassen = (a?.Terrassen ?? new List<int>()).Where(t => t >= 1).Distinct().OrderBy(t => t).Take(20).ToList(),
             Gevelafwerkingen = GevelAfwerkingen.Schoon(a?.Gevelafwerkingen),
+            Oppervlaktes = (a?.Oppervlaktes ?? new List<double>()).Where(x => x > 0).Select(x => Math.Min(x, 100000)).Take(20).ToList(),
+            Aanpassingen = a?.Aanpassingen,
             InHoofdplanning = a?.InHoofdplanning ?? false,
             GroepGrootte = Math.Max(0, Math.Min(a?.GroepGrootte ?? 0, 200)),
             VervangPlanning = a?.VervangPlanning ?? false,
@@ -545,8 +646,9 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
         {
             var planningIds = vervang && !uitvoeren ? new List<int>() : await _db.BouwPlanning.AsNoTracking().Where(b => b.ProjectId == projectId && b.IsActief).Select(b => b.Id).ToListAsync();
             var metPlanning = (await _db.BouwPlanningEenheid.AsNoTracking().Where(e => planningIds.Contains(e.BouwPlanningId)).Select(e => e.UnitId).ToListAsync()).ToHashSet();
-            var eenheden = (await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId).OrderBy(u => u.Name).Select(u => new { u.Id, u.Name }).ToListAsync())
+        var eenheden = (await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId).OrderBy(u => u.Name).Select(u => new { u.Id, u.Name, Groep = u.Type != null ? (int?)u.Type.GroupId : null, u.Surface }).ToListAsync())
                 .Where(u => !metPlanning.Contains(u.Id)).ToList();
+            List<double> M2Van(IEnumerable<int> ids) { var set = ids.ToHashSet(); return Woningoppervlaktes(eenheden.Where(u => set.Contains(u.Id)).Select(u => (u.Groep, u.Surface)), a.Verdiepingen); }
             var planningNaam = await _db.PlanningSjabloon.AsNoTracking().Where(x => x.Id == planningSjabloonId).Select(x => x.Naam).FirstOrDefaultAsync();
             if (planningNaam == null) res.Opmerkingen.Add("Het planningssjabloon van dit projectsjabloon bestaat niet meer: er komt geen planning.");
             else if (eenheden.Count == 0) res.Opmerkingen.Add("Er zijn geen eenheden zonder planning (of er zijn nog geen eenheden): er komt geen nieuwe planning.");
@@ -565,22 +667,22 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
                         ? "Er is nog geen hoofdplanning voor dit project: de planning komt in een aparte planning."
                         : "De hoofdplanning heeft al fasen of taken: de planning komt in een aparte planning.");
                 var rijen = inHoofd
-                    ? new List<PlanningToepassingPlanning> { new() { PlanningId = hoofd!.Id, Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen } }
+                    ? new List<PlanningToepassingPlanning> { new() { PlanningId = hoofd!.Id, Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen, Oppervlaktes = a.Oppervlaktes } }
                     : a.EenPlanningVoorAlles
-                    ? new List<PlanningToepassingPlanning> { new() { EenheidIds = eenheden.Select(u => u.Id).ToList(), Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen } }
+                    ? new List<PlanningToepassingPlanning> { new() { EenheidIds = eenheden.Select(u => u.Id).ToList(), Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen, Oppervlaktes = a.Oppervlaktes } }
                     : a.Groepen.Count > 0
                     ? ZelfIndeling(eenheden.Select(u => (u.Id, u.Name ?? "")).ToList(), a.Groepen).Select(g => new PlanningToepassingPlanning
                     {
-                        EenheidIds = g.Select(u => u.Id).ToList(), Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen,
+                        EenheidIds = g.Select(u => u.Id).ToList(), Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen, Oppervlaktes = M2Van(g.Select(u => u.Id)),
                         Naam = g.Count == 1 ? g[0].Name.Trim() : $"{g[0].Name.Trim()} t/m {g[^1].Name.Trim()}",
                     }).ToList()
                     : a.GroepGrootte >= 2
                     ? eenheden.Chunk(a.GroepGrootte).Select(g => new PlanningToepassingPlanning
                     {
-                        EenheidIds = g.Select(u => u.Id).ToList(), Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen,
+                        EenheidIds = g.Select(u => u.Id).ToList(), Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen, Oppervlaktes = M2Van(g.Select(u => u.Id)),
                         Naam = g.Length == 1 ? (g[0].Name ?? "").Trim() : $"{(g[0].Name ?? "").Trim()} t/m {(g[^1].Name ?? "").Trim()}",
                     }).ToList()
-                    : eenheden.Select(u => new PlanningToepassingPlanning { EenheidIds = new List<int> { u.Id }, Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen }).ToList();
+                    : eenheden.Select(u => new PlanningToepassingPlanning { EenheidIds = new List<int> { u.Id }, Verdiepingen = a.Verdiepingen, Kelder = a.Kelder, Dak = a.Dak, Terrassen = a.Terrassen, Gevelafwerkingen = a.Gevelafwerkingen, Oppervlaktes = M2Van(new[] { u.Id }) }).ToList();
                 if (woningenStart != null && !inHoofd) foreach (var r in rijen) r.StartDatum = woningenStart.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
                 var tekst = inHoofd ? $"in de hoofdplanning, voor {eenheden.Count} {(eenheden.Count == 1 ? "eenheid" : "eenheden")} ({Lijstje(eenheden.Select(u => u.Name ?? ""))})"
                           : a.Groepen.Count > 0 && rijen.Count > 0 && !a.EenPlanningVoorAlles ? $"{rijen.Count} {(rijen.Count == 1 ? "planning" : "plannings")} volgens jouw indeling, samen {eenheden.Count} eenheden ({Lijstje(rijen.Select(r => r.Naam ?? ""))})"
@@ -594,7 +696,7 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
                     var uit = await _planning.Voer(projectId, new PlanningCommando
                     {
                         Type = "sjabloonToepassen", PlanningId = 0, Versie = staat.Versie,
-                        Toepassing = new PlanningSjabloonToepassing { SjabloonId = planningSjabloonId, Planningen = rijen },
+                        Toepassing = new PlanningSjabloonToepassing { SjabloonId = planningSjabloonId, Planningen = rijen, Aanpassingen = a.EenPlanningVoorAlles ? a.Aanpassingen : null },
                     }, userId);
                     if (!uit.Ok) { res.Fout = "De planning kon niet gemaakt worden: " + uit.Fout; return res; }
                     res.Stappen.Add($"Planning “{planningNaam}” toegepast: {tekst}.");

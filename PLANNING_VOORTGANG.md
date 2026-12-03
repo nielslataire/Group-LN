@@ -510,3 +510,46 @@ Besluiten Niels: kiezen bij het aanmaken van het project én later (op de projec
 - Gecontroleerd: 570 tests slagen, 2 falen (`StructuredReferenceServiceTests`); CPMCore bouwt; 40 afdrukvarianten renderen zonder overloop; venster en beide animaties als losse render bekeken. **Deze correcties zijn nog niet in de draaiende app getest.**
 - **Te controleren:** in die afdruk duurt de afwerking nog 1 à 2 dagen (fase Afwerking 9 werkdagen), dus zonder "dagen × eenheden". Waarschijnlijk is de planning van vóór de correctie van vandaag: projectsjabloon opnieuw toepassen met **Vervang**. Blijft het dan 2 dagen voor pleisterwerk, dan opnieuw onderzoeken (aantal hoofdeenheden en koppeling van eenheden van dat project).
 - Alles van vandaag is nog **niet gecommit**. Geen migratie nodig.
+
+## Update 01/12/2026 – E5 deadlinewaarschuwingen gebouwd
+- Keuzes van Niels: meldingen op dashboard/belletje, projectdetail en e-mail; te laat én krappe marge (≤ 10 werkdagen); project- en kopersdeadlines.
+- Gebouwd: gedeelde regels, tabel `PlanningDeadlineStatus` (**migratie 177**), dagelijkse achtergrondtaak met mail aan de projectleider, dashboardmelding (ook te snoozen bij te laat), melding onder de planningsregel op het projectdetail, aandachtspunt "krappe marge" op de planningpagina. Een koper wordt nu vergeleken met de planning van zijn woning in plaats van met het einde van de getoonde planning.
+- Mail staat uit in Development (`Planning:DeadlineMail`). Bij de eerste controle op de server (± 15 minuten na de start) krijgt elke projectleider een mail voor elk project dat dan al te laat is.
+- Gecontroleerd: 584 tests slagen, 2 falen (`StructuredReferenceServiceTests`); CPMCore bouwt. **Niet in de draaiende app getest.**
+- Help: nieuw artikel `planning-deadlinewaarschuwingen`, `dashboard-lezen` en `planning-lezen-en-opvolgen` bijgewerkt.
+
+## Update 01/12/2026 – dashboard projectleider volgens design 1d
+- Gebouwd: planningsregel op elke werfkaart, geplande stand bij Fysiek, rangschikken op minste marge (standaard), KPI Achterstallig op taken, planningsmeldingen bovenaan en live berekend.
+- Grens krap nu "minder dan 10 werkdagen" (design), was "10 of minder".
+- Gecontroleerd: CPMCore bouwt, 588 tests slagen, 2 falen (`StructuredReferenceServiceTests`). **Niet in de browser getest.**
+- Op vraag van Niels dezelfde termijnlijn op de kaarten van Projecten/Index (niet in de browser getest).
+
+## Update 01/12/2026 – E2: AI-voorstel bij het projectsjabloon echt getest en hersteld
+- **Fout:** de knop faalde altijd (HTTP 400): `claude-sonnet-5-5` weigert een afgedwongen tool (`tool_choice`). Hersteld met structured outputs (`output_config.format`), effort low, max_tokens 8000, server-side fallback bij een weigering.
+- **Terrassen** kwamen een bouwlaag te hoog uit: prompt verduidelijkt (terras op de Nde verdieping = bouwlaag N). Dubbele of verzonnen aannames over kelder en dak worden vervangen door die van het programma.
+- Getest met echte aanroepen (project 79, drie sjablonen, zeven verzonnen beschrijvingen): sjabloonkeuze, bouwlagen, kelder, dak, terrassen en vragen kloppen. 3 à 4 s en ongeveer 1 dollarcent per voorstel. **Nog niet getest in de app** (knop en controle van de duur).
+- **Open (E3):** de AI vult de gevelafwerking niet in ("steen met houten accenten" blijft leeg).
+
+## Update 01/12/2026 – Planning aanpassen aan een beschrijving
+- Keuzes van Niels: normen per taak (eerste lijst door Claude, na te kijken), enkel een nieuwe planning, ontbrekende taken mag de AI voorstellen (staan uit). Bij een funderingsplaat is er geen aparte vloerplaat gelijkvloers.
+- Gebouwd: **migratie 178** (norm m²/dag + basis per sjabloontaak, eerste normen voor "Appartementsgebouw", afgeleid van project 81), veld Norm in de editor, `PlanningSjabloonAanpasser` (toepassen op een kopie), AI-voorstel met wijzigingen, nakijkblok in het projectsjabloonvenster (enkel gebouw met één planning).
+- Volgordewijzigingen en nieuwe taken staan standaard uit: in een proef verkortte een foute volgorde het plan met 69 werkdagen. Een volgorde voor een taak die haar voorganger verliest wordt genegeerd.
+- Echt getest (in het geheugen, project 81, tekst van Niels): 405 → 372 werkdagen, 10 s. 602 tests slagen, 2 falen (`StructuredReferenceServiceTests`). **Het scherm is niet in de browser getest.**
+- Niet gedaan: woningen met een planning per eenheid, bestaande planning aanpassen, oppervlakte per bouwlaag uit de niveaus van de eenheden (nu gelijk verdeeld), gevelkeuze door de AI (E3).
+
+## Update 01/12/2026 – eerste test van Niels in de app, verwerkt
+- Oppervlaktes nu per bouwlaag uit de verdieping van de eenheden (was gelijk verdeeld).
+- "Pas de planning aan" leest eerst bouwlagen, kelder, dak, terrassen en gevel uit de tekst (de gevel ook, nieuw); een gewijzigde keuze wist het voorstel.
+- Regels: funderingsplaat = taak Vloerplaat (blijft; eerder verkeerd begrepen), buitenaanleg = omgevingswerken, geen nieuwe taken voor dak of gevel.
+- Echt getest buiten de browser: 405 → 394 werkdagen. 605 tests slagen, 2 falen. Wacht op hertest in de app.
+
+## Update 03/12/2026 – Knop Toepassen, bouwregels, rendementen, verlofkalender
+- Bug: de algemene "Bezig …"-knopstaat (gl-v2-shell.js) liet Toepassen vergrendeld. Opt-out `data-eigen-bezig` op de vier planningsvensters.
+- **179** (gedraaid): gevelmetselwerk eindigt na bovenste metselwerk, taak Opmeting buitenschrijnwerk + 40 wd, dorpels enkel gelijkvloers, droogtijd chape, omgevingswerken na de chape.
+- **180** (gedraaid): rendementen van Niels (uitgraven 50, kelderwanden 18 + 7 wd, metselwerk 30, isolatie 300 + 2 wd, vloerverwarming 140 nieuwe taak, chape 230 + 30 wd). Duur uit norm nu naar boven afgerond; aantal ploegen = 1 (geen veld).
+- Waarschuwing bij jaren zonder verlofdagen (scherm + afdruk). Verlofkalender stopt op 31/12/2027: Niels moet 2028/2029 invullen.
+- Afdruk over meerdere bladen naast elkaar: per blad enkel de regels van die periode.
+- Doorgerekend (in het geheugen, project 81): 401 werkdagen tegenover 420. 608 tests slagen, 2 gekende fouten. Niet in de browser getest.
+- Open: Rioleringen in de onderbouw laten staan? Aantal ploegen als keuze?
+- **181** (nog te draaien): leidingen direct na het dak (niet meer na de ramen); afwerking elektriciteit en verwarmingstoestellen na de chape. (gedraaid)
+- **182** (gedraaid): gevelafwerking na de ramen, omgevingswerken pas na de gevelafwerking. Woningen: per planning rekenen de normen nu met de oppervlakte van de woning(en) (×1,15 / bouwlagen); niet bij "Sjabloon toepassen" op de planningpagina.

@@ -141,7 +141,9 @@
                 Projects  = Model.Projects,
                 Statuses  = Model.Statuses  ?? new List<BOCore.ProjectStatusBO>(),
                 SalesData = Model.SalesData ?? new Dictionary<int, BOCore.ProjectSalesDataBO>(),
-                Voortgang = Model.Voortgang ?? new Dictionary<int, BOCore.ProjectVoortgangBO>()
+                Voortgang = Model.Voortgang ?? new Dictionary<int, BOCore.ProjectVoortgangBO>(),
+                Planning = Model.Planning,
+                MagPlanning = Model.MagPlanning
             })
         }
     </div>

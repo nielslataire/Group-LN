@@ -178,6 +178,27 @@ public class HomeController : BaseController
             model.ContractorCommentMeldingen = await _issueService.GetContractorCommentMeldingen(projectIds);
         }
 
+        // Planning op het projectleider-dashboard (design-handoff 1d): werfkaarten, meldingen (E5) en de KPI Achterstallig.
+        if (model.DashboardType == Models.DashboardType.Projectleider && model.Projects.Count > 0
+            && HttpContext.RequestServices.GetRequiredService<IPermissionService>().HasRead(PermissionCodes.ProjectsPlanning))
+        {
+            var planning = HttpContext.RequestServices.GetRequiredService<IPlanningService>();
+            var namen = model.Projects.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            model.PlanningKaarten = await CPMCore.Services.PlanningKaartLader.Laad(planning, namen.Keys.ToList(), _logger);
+            model.PlanningWarnings = model.PlanningKaarten.Values.SelectMany(k => k.Deadlines)
+                .OrderBy(d => d.Marge)
+                .Select(d => new WarningBO
+                {
+                    ID = d.ClientAccountId ?? 0,
+                    ProjectId = d.ProjectId,
+                    Type = d.Ernst == PlanningDeadlineErnst.TeLaat ? "danger" : "warning",
+                    Category = "planning",
+                    Display = d.ClientAccountId == null && d.Ernst == PlanningDeadlineErnst.TeLaat
+                        ? $"{namen[d.ProjectId]}: planning eindigt {(d.Marge == -1 ? "1 werkdag" : -d.Marge + " werkdagen")} na de deadline"
+                        : $"{namen[d.ProjectId]}: {d.Tekst}",
+                }).ToList();
+        }
+
         // gl-v2 dashboard-meldingenscherm (design-handoff 7b) — belletje-badge. Moet HIER al
         // vaststaan (niet pas in _DashboardProjectleider.cshtml, waar de partial haar eigen volledige
         // groepen-VM opbouwt): ViewData die tijdens het renderen van de body (@@RenderBody, dus ook
@@ -200,6 +221,10 @@ public class HomeController : BaseController
             if (model.ContractorCommentMeldingen != null)
                 bellMeldingen.AddRange(model.ContractorCommentMeldingen.Where(w => myProjectIds.Contains(w.ProjectId))
                     .Select(w => (w.Display ?? string.Empty, w.ProjectId, w.Type ?? "info", w.Category ?? string.Empty)));
+
+            if (model.PlanningWarnings != null)
+                bellMeldingen.AddRange(model.PlanningWarnings.Where(w => myProjectIds.Contains(w.ProjectId))
+                    .Select(w => (w.Display ?? string.Empty, w.ProjectId, w.Type ?? "warning", w.Category ?? string.Empty)));
 
             var badgeMeldingen = bellMeldingen.Where(m => m.Severity == "danger" || m.Severity == "warning").ToList();
             if (userId.HasValue && badgeMeldingen.Count > 0)

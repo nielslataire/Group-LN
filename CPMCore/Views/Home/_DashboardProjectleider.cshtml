@@ -7,6 +7,9 @@
 @using Microsoft.EntityFrameworkCore
 @inject IConfiguration Configuration
 @inject cpmRunningContext Db
+@inject IPermissionService Permissies
+@using FacadeCore
+@using CPMCore.Services.Security
 
 @{
     var uitvoeringStatusId  = (int)ProjectStatusType.Uitvoering;
@@ -25,14 +28,44 @@
     // ernaast/eronder blijven staan als een tweede, botsende onderbalk.
     var useGlV2Layout = ViewData["UseGlV2Layout"] as bool? == true;
 
-    // Handmatige volgorde (Rangschikken) toepassen; projecten zonder opgeslagen
-    // positie (bv. net toegewezen/vastgezet) sluiten stabiel aan achteraan.
-    if (Model.ProjectSortOrder.Any())
+    // Volgorde (design-handoff 1d): standaard "minste marge eerst"; de keuze staat in een cookie per browser.
+    // Zonder planningscijfers (geen leesrecht) of op het oude dashboard blijft het de eigen volgorde.
+    var kaarten = Model.PlanningKaarten;
+    var sorteerKeuzes = new (string Sleutel, string Label)[]
+    {
+        ("marge", "Minste marge eerst"), ("eigen", "Eigen volgorde (slepen)"), ("naam", "Naam"), ("oplevering", "Opleverdatum"),
+    };
+    var toonSorteren = useGlV2Layout && kaarten != null;
+    var sortering = Context.Request.Cookies["gl_v2_werven_sort"] ?? "marge";
+    if (!toonSorteren || !sorteerKeuzes.Any(k => k.Sleutel == sortering)) { sortering = toonSorteren ? "marge" : "eigen"; }
+
+    PlanningDashboardProject? Kaart(int id) => kaarten != null && kaarten.TryGetValue(id, out var k) ? k : null;
+    // Handmatige volgorde; projecten zonder opgeslagen positie sluiten stabiel aan achteraan.
+    if (sortering == "eigen" && Model.ProjectSortOrder.Any())
     {
         werfProjects = werfProjects
             .OrderBy(p => Model.ProjectSortOrder.TryGetValue(p.Id, out var pos) ? pos : int.MaxValue)
             .ToList();
     }
+    else if (sortering == "marge")
+    {
+        // Eerst de marge (te laat bovenaan), dan planningen zonder deadline, dan projecten zonder planning, opgeleverde projecten achteraan.
+        werfProjects = werfProjects
+            .OrderBy(p => Kaart(p.Id) is not { } k ? 3 : k.Marge != null ? 0 : k.HeeftPlanning ? 1 : 2)
+            .ThenBy(p => Kaart(p.Id)?.Marge ?? 0)
+            .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+    else if (sortering == "naam")
+    {
+        werfProjects = werfProjects.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+    else if (sortering == "oplevering")
+    {
+        werfProjects = werfProjects.OrderBy(p => Kaart(p.Id)?.Deadline ?? p.DeliveryDate ?? DateOnly.MaxValue)
+            .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+    var magPlanning = Permissies.HasWrite(PermissionCodes.ProjectsPlanning);
 
     // KPI: werven waarvan de opleverdatum voorbij is maar die nog niet als
     // "Opgeleverd" geregistreerd staan.
@@ -44,6 +77,13 @@
 
     // Meldingen enkel voor eigen projecten, met category (enum) en bekijk-URL per bron
     var meldingen = new List<(string Tekst, int ProjectId, string Severity, string BekijkUrl, MeldingType Category)>();
+    // De planning eerst: een planning voorbij de deadline staat bovenaan (design-handoff 1d).
+    if (Model.PlanningWarnings != null)
+        meldingen.AddRange(Model.PlanningWarnings
+            .Where(w => myProjectIds.Contains(w.ProjectId))
+            .Select(w => (w.Display ?? string.Empty, w.ProjectId, w.Type ?? "warning",
+                Url.Action("Index", "ProjectPlanning", new { projectId = w.ProjectId }) ?? "#",
+                MeldingTypeHelper.FromString(w.Category))));
     if (Model.InsuranceWarnings != null)
         meldingen.AddRange(Model.InsuranceWarnings
             .Where(w => myProjectIds.Contains(w.ProjectId))
@@ -110,6 +150,25 @@
         new() { Label = "Urgent", Value = urgentMeldingen.Count.ToString(), IconClass = "ph-warning", Tone = CPMCore.Models.GlV2.GlV2KpiTone.Danger },
         new() { Label = "Achterstallig", Value = overdueCount.ToString(), IconClass = "ph-timer", Tone = CPMCore.Models.GlV2.GlV2KpiTone.Warning },
     };
+    if (kaarten != null)
+    {
+        // Design-handoff 1d: taken voorbij hun einddatum die niet afgevinkt zijn, met in welke projecten; klik opent de planning.
+        var achter = kaarten.Values.Where(k => k.Achterstallig > 0)
+            .Select(k => (k.ProjectId, Aantal: k.Achterstallig, Naam: myProjects.First(p => p.Id == k.ProjectId).Name))
+            .OrderByDescending(x => x.Aantal).ThenBy(x => x.Naam).ToList();
+        var totaal = achter.Sum(x => x.Aantal);
+        var wie = achter.Take(2).Select(x => $"{x.Naam} ({x.Aantal})").ToList();
+        var waar = achter.Count > 2 ? $"{string.Join(", ", wie)} en {achter.Count - 2} andere" : string.Join(" en ", wie);
+        kpis[3] = new()
+        {
+            Label = "Achterstallig",
+            Value = totaal == 1 ? "1 taak" : totaal + " taken",
+            Hint = totaal == 0 ? "geen taken voorbij hun einddatum" : $"in {waar} · voorbij einde, niet afgevinkt",
+            Url = totaal == 0 ? null : Url.Action("Index", "ProjectPlanning", new { projectId = achter[0].ProjectId }),
+            IconClass = "ph-timer",
+            Tone = CPMCore.Models.GlV2.GlV2KpiTone.Warning,
+        };
+    }
     @await Html.PartialAsync("GlV2/_KpiStrip", kpis)
 }
 else
@@ -234,7 +293,9 @@ else
             foreach (var (tekst, projectId, severity, bekijkUrl, category) in bron)
             {
                 var categoryKey = category.ToString();
-                if (canSnooze)
+                // Een planning die te laat is blijft weken staan: die mag je ook in "Actie vereist" snoozen.
+                var magSnoozen = canSnooze || category == MeldingType.Planning;
+                if (magSnoozen)
                 {
                     var key = MeldingKeyHelper.ComputeKey(projectId, category, tekst);
                     if (activeSnoozed.TryGetValue(key, out var until))
@@ -255,7 +316,7 @@ else
                     Meta = MeldingTypeHelper.GetLabel(category),
                     IconClass = MeldingTypeHelper.GetPhosphorIcon(category),
                     BekijkUrl = bekijkUrl,
-                    CanSnooze = canSnooze,
+                    CanSnooze = magSnoozen,
                     ProjectId = projectId,
                     Category = categoryKey
                 });
@@ -429,7 +490,25 @@ else
                     data-bs-toggle="@(useGlV2Layout ? "modal" : null)" data-bs-target="@(useGlV2Layout ? "#glV2ProjectPickerModal" : null)">
                 <i class="bx bx-plus"></i>
             </button>
-            @if (werfProjects.Count > 1)
+            @if (toonSorteren && werfProjects.Count > 1)
+            {
+                <button type="button" id="mw-sort-toggle" class="gl-v2-mw-arrange-toggle js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="mw-sort-menu">
+                    <i class="ph ph-arrows-down-up" aria-hidden="true"></i>
+                    @sorteerKeuzes.First(k => k.Sleutel == sortering).Label
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </button>
+                <div class="gl-v2-menu" id="mw-sort-menu" role="menu">
+                    <span class="gl-v2-menu-title">Rangschikken</span>
+                    @foreach (var keuze in sorteerKeuzes)
+                    {
+                        <button type="button" class="gl-v2-menu-item" role="menuitemradio" aria-checked="@(keuze.Sleutel == sortering ? "true" : "false")" data-werven-sort="@keuze.Sleutel">
+                            <i class="ph @(keuze.Sleutel == sortering ? "ph-check" : "ph-dot-outline")" aria-hidden="true"></i>
+                            <span class="gl-v2-menu-item-text">@keuze.Label</span>
+                        </button>
+                    }
+                </div>
+            }
+            @if (sortering == "eigen" && werfProjects.Count > 1)
             {
                 <button type="button" class="gl-arrange-toggle gl-v2-mw-arrange-toggle" id="mw-arrange-toggle" aria-pressed="false">
                     <i class="ph ph-arrows-down-up" aria-hidden="true"></i>
@@ -461,8 +540,10 @@ else
                         Voortgang      = vg,
                         ImageBaseUrl   = imgBase,
                         ColumnClasses  = "",
-                        ShowArrangeBar = true,
-                        IsPinned       = Model.PinnedProjectIds.Contains(project.Id)
+                        ShowArrangeBar = sortering == "eigen",
+                        IsPinned       = Model.PinnedProjectIds.Contains(project.Id),
+                        Planning       = Kaart(project.Id),
+                        MagPlanning    = magPlanning
                     })
                 }
             </div>
@@ -1238,6 +1319,12 @@ window.addEventListener('load', function () {
     // Sleep (jQuery UI sortable, al site-breed geladen incl. touch-punch
     // voor tablet) of gebruik de pijltjes; opslaan gebeurt pas bij "Klaar",
     // niet bij elke stap, zodat een half-gemaakte volgorde nooit blijft hangen.
+    // Rangschikken: de keuze bewaren in een cookie, de server sorteert.
+    $(document).on('click', '[data-werven-sort]', function () {
+        document.cookie = 'gl_v2_werven_sort=' + $(this).data('werven-sort') + ';path=/;max-age=31536000;samesite=lax';
+        window.location.reload();
+    });
+
     var $arrangeToggle = $('#mw-arrange-toggle');
     var $werfGrid      = $('#mw-werf-grid');
     var $werfSection   = $('.gl-werven-section');
