@@ -478,7 +478,10 @@
         var lines = activeLines(), t = totals(lines), credit = state.credit, d = state.detail;
         var title = credit ? "Proforma creditnota" : "Proforma factuur";
         var due = dueDate(), date = isoToDate(dateInput.value);
-        var meta = [["Type", title], [credit ? "Creditnotanummer" : "Factuurnummer", "volgt bij nummeren"], [credit ? "Datum" : "Factuurdatum", date ? dmy(date) : "—"], ["Vervaldatum", due ? dmy(due) : "—"]];
+        var meta = [["Type", title], [credit ? "Creditnotanummer" : "Factuurnummer", "volgt bij nummeren"], [credit ? "Datum" : "Factuurdatum", date ? dmy(date) : "—"]];
+        var prepaid = $("#IsPrepaid").checked;
+        meta.push(prepaid ? ["Betaling", "Reeds betaald"] : ["Vervaldatum", due ? dmy(due) : "—"]);
+        var grandLabel = prepaid ? "Reeds betaald" : "Te betalen";
         if (state.project) meta.push(["Project", state.project.name]);
         var clientName = d && d.name ? d.name : (state.party ? state.party.text : "");
         var clientLines = [d && [d.street, d.houseNumber].filter(Boolean).join(" ") + (d && d.busNumber ? " bus " + d.busNumber : ""), d && [d.postalCode, d.city].filter(Boolean).join(" "), d && d.vatNumber].filter(function (x) { return x && String(x).trim(); });
@@ -498,6 +501,11 @@
         }
         var head = $("#HeaderDescription").value, detail = $("#DetailDescription").value, foot = $("#FooterDescription").value;
         var pay = [["Bedrag", euro(t.incl), true], ["Begunstigde", [iss.legalName || iss.name, iss.legalForm].filter(Boolean).join(" "), false], ["IBAN", ibanGroups(bankIban()), true]].filter(function (p) { return p[1]; });
+        var payNote = (credit ? "Proforma creditnota" : "Proforma factuur") + " — dit is nog geen definitieve factuur en nog niet te betalen. Het nummer en de gestructureerde mededeling volgen bij het nummeren.";
+        if (prepaid) {
+            pay = [["Openstaand saldo", euro(0), true]];
+            payNote = "Wij bevestigen de ontvangst van uw betaling. Het openstaand saldo van deze " + (credit ? "creditnota" : "factuur") + " bedraagt " + euro(0) + ".";
+        }
         var addr1 = [iss.addressLine1, iss.addressLine2].filter(Boolean).join(", "), addr2 = [iss.postalCode, iss.city].filter(Boolean).join(" ");
         var contact = [[iss.phone, iss.email].filter(Boolean).join(" · "), iss.website].filter(Boolean).join("<br>");
         var legal = [[iss.legalName || iss.name, iss.legalForm].filter(Boolean).join(" "), iss.vat ? "btw " + iss.vat : ""].filter(Boolean).join(" · ");
@@ -508,10 +516,10 @@
             '<div class="gl-v2-ps-addr">' + (clientName ? '<b>' + esc(clientName.toUpperCase()) + '</b>' + clientLines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join("") : '<span style="color:#7a8a78">klant volgt in stap 1</span>') + '</div></div>' +
             ((head.trim() || detail.trim()) ? '<div class="gl-v2-ps-desc"><span class="gl-v2-ps-label">BESCHRIJVING</span><div class="gl-v2-ps-header">' + nl2br(head) + '</div><div class="gl-v2-ps-detail">' + nl2br(detail) + '</div></div>' : "") +
             '<div class="gl-v2-ps-table"><div class="gl-v2-ps-tr is-head"><span>OMSCHRIJVING</span><span class="r">AANTAL</span><span class="r">EENHEIDSPRIJS</span><span class="r">BTW</span><span class="r">TOTAAL EXCL.</span></div>' + rows + '</div>' +
-            '<div class="gl-v2-ps-totals"><div class="gl-v2-ps-mentions"></div><div class="gl-v2-ps-sums">' + sums + '<div class="gl-v2-ps-grand"><span>Te betalen</span><b>' + euro(t.incl) + '</b></div></div></div>' +
+            '<div class="gl-v2-ps-totals"><div class="gl-v2-ps-mentions"></div><div class="gl-v2-ps-sums">' + sums + '<div class="gl-v2-ps-grand"><span>' + grandLabel + '</span><b>' + euro(t.incl) + '</b></div></div></div>' +
             (foot.trim() ? '<div class="gl-v2-ps-extra"><span class="gl-v2-ps-label">BIJKOMENDE VERMELDING</span><div>' + nl2br(foot) + '</div></div>' : "") +
             (state.file ? '<div class="gl-v2-ps-extra"><div>bijlage: ' + esc(state.file.name) + '</div></div>' : "") +
-            '<span class="gl-v2-ps-fill"></span><div class="gl-v2-ps-pay"><div class="gl-v2-ps-pay-main"><span class="gl-v2-ps-label">BETALINGSGEGEVENS</span><div class="gl-v2-ps-pay-grid">' + pay.map(function (p) { return '<div><small>' + esc(p[0].toUpperCase()) + '</small><span class="' + (p[2] ? "g" : "") + '">' + esc(p[1]) + '</span></div>'; }).join("") + '</div><em>' + (credit ? "Proforma creditnota" : "Proforma factuur") + ' — dit is nog geen definitieve factuur en nog niet te betalen. Het nummer en de gestructureerde mededeling volgen bij het nummeren.</em></div></div></div>' +
+            '<span class="gl-v2-ps-fill"></span><div class="gl-v2-ps-pay"><div class="gl-v2-ps-pay-main"><span class="gl-v2-ps-label">' + (prepaid ? "REEDS BETAALD" : "BETALINGSGEGEVENS") + '</span><div class="gl-v2-ps-pay-grid">' + pay.map(function (p) { return '<div><small>' + esc(p[0].toUpperCase()) + '</small><span class="' + (p[2] ? "g" : "") + '">' + esc(p[1]) + '</span></div>'; }).join("") + '</div><em>' + esc(payNote) + '</em></div></div></div>' +
             '<div class="gl-v2-ps-foot"><div class="gl-v2-ps-footrow"><span class="c1">' + esc(addr1) + '<br>' + esc(addr2) + '</span><span class="c2">' + contact.replace(/&/g, "&amp;") + '</span><span class="c3">' + esc(legal) + '</span><span class="c4">1 / 1</span></div><div class="gl-v2-ps-gap"></div><div class="gl-v2-ps-band"></div></div></div>';
         drawTotals(t);
     }

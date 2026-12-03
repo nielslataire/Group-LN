@@ -73,7 +73,11 @@ public sealed class DefaultHeaderRenderer : ISectionRenderer
                 if (!string.IsNullOrWhiteSpace(vm.Client.VAT))
                     AddInfoRow(info, "BTW-nummer", vm.Client.VAT, ctx);
 
-                if (vm.Payment?.UsePaymentTermsText == true && !string.IsNullOrWhiteSpace(vm.Payment.Terms))
+                if (vm.Invoice.IsPrepaid)
+                {
+                    AddInfoRow(info, "Betaling", "Reeds betaald", ctx);
+                }
+                else if (vm.Payment?.UsePaymentTermsText == true && !string.IsNullOrWhiteSpace(vm.Payment.Terms))
                 {
                     AddInfoRow(info, "Betaalvoorwaarden", vm.Payment.Terms, ctx);
                 }

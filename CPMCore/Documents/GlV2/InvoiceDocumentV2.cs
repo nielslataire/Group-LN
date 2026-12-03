@@ -108,7 +108,7 @@ namespace CPMCore.Documents.GlV2
                 ("Type", TypeLabel(), false),
                 (_creditNote ? "Creditnotanummer" : "Factuurnummer", number, false),
                 (_creditNote ? "Datum" : "Factuurdatum", Datum(_vm.Invoice.IssueDate), false),
-                ("Vervaldatum", due, false),
+                _vm.Invoice.IsPrepaid ? ("Betaling", "Reeds betaald", false) : ("Vervaldatum", due, false),
             };
             if (!string.IsNullOrWhiteSpace(_vm.Project.Name)) rows.Add(("Project", _vm.Project.Name!, false));
             if (!string.IsNullOrWhiteSpace(_vm.Unit.Name)) rows.Add(("Eenheid", _vm.Unit.Name!, false));
@@ -200,11 +200,22 @@ namespace CPMCore.Documents.GlV2
         private void Totalen(IContainer c)
         {
             var tarieven = _vm.VatSummary.OrderBy(v => v.Rate).Select(v => (v.Rate, Base: v.Net, v.Vat)).ToList();
-            GlV2PdfComponents.TotalenBtw(c, BodyFont, tarieven, _vm.Totals.Excl, _vm.Totals.Vat, _vm.Totals.Incl, _vm.VatMentionsByRate, eindLabel: "Te betalen", accent: _accent);
+            GlV2PdfComponents.TotalenBtw(c, BodyFont, tarieven, _vm.Totals.Excl, _vm.Totals.Vat, _vm.Totals.Incl, _vm.VatMentionsByRate, eindLabel: _vm.Invoice.IsPrepaid ? "Reeds betaald" : "Te betalen", accent: _accent);
         }
 
         private void Betaling(IContainer c)
         {
+            // "Al betaald": geen vervaldatum, rekening, mededeling of QR — enkel de bevestiging (zelfde tekst als de JSON-layouts).
+            if (_vm.Invoice.IsPrepaid)
+            {
+                var soort = _creditNote ? "creditnota" : "factuur";
+                GlV2PdfComponents.Betaalblok(c, BodyFont,
+                    new List<(string, string?, bool)> { ("Openstaand saldo", Euro(0m), true) },
+                    $"Wij bevestigen de ontvangst van uw betaling. Het openstaand saldo van deze {soort} bedraagt {Euro(0m)}.",
+                    null, _accent, titel: "REEDS BETAALD");
+                return;
+            }
+
             var beneficiary = string.Join(" ", new[] { _vm.IssuerCompany.LegalName ?? _vm.IssuerCompany.Name, _vm.IssuerCompany.LegalFormAbbreviation }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
             var due = _vm.Payment.UsePaymentTermsText && !string.IsNullOrWhiteSpace(_vm.Payment.Terms)
