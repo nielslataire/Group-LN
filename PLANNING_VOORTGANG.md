@@ -573,3 +573,7 @@ Besluiten Niels: kiezen bij het aanmaken van het project én later (op de projec
 - **Volgende (voorstel):** D6 voorgangers trekken van balk naar balk; daarna selectiebalk met meerdere rijen, samenvoegen bij een conflict, tablet en gsm.
 - **Verder open:** D2 (keuze nodig), E3, E4, G1 helpafbeeldingen.
 - **Bij het verfijnen:** rendement gevelmetselwerk (25 m²/d is een schatting), aantal ploegen als keuze, rendementen bij woningen nakijken (metselwerk 4 i.p.v. 15 dagen per laag bij 160 m²), blijft Rioleringen in de onderbouw.
+
+### 03/12/2026 – D6 deel 1 in master
+- Het slepen (hele fase, meteen zichtbaar, grens van de voorganger) is gecommit, samengevoegd in `master` en gepusht. 612 tests, 2 gekende fouten; CPMCore bouwt. Nog te testen door Niels in de app (testlijst sectie 14). De notities hierboven over "niet gecommit" en "Niels pusht zelf" zijn achterhaald.
+- Volgende (voorstel): voorgangers trekken van balk naar balk.
