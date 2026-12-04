@@ -16,6 +16,9 @@ public class PlanningIndexVm
     public bool CanSaveTemplate { get; set; }
     public bool CanDeleteTemplate { get; set; }
 
+    /// <summary>Welk eigen scherm de pagina toont in plaats van de planning: leeg of "projectsjabloon" (69e).</summary>
+    public string? Scherm { get; set; }
+
     /// <summary>De volledig doorgerekende planning (<c>FacadeCore.PlanningStaat</c>) als JSON.</summary>
     public string StaatJson { get; set; } = "{}";
 }

@@ -14,6 +14,9 @@ public sealed class PlanningCommando
     /// <summary>Versie van de planning waarop de pagina zich baseert (conflictdetectie).</summary>
     public int Versie { get; set; }
 
+    /// <summary>Enkel doorrekenen: het antwoord toont wat er zou gebeuren, er wordt niets bewaard (69g nieuwe taak, 69i verschuiven).</summary>
+    public bool Proef { get; set; }
+
     /// <summary>"taak" of "fase" (voor wijzig en verplaats).</summary>
     public string? Soort { get; set; }
 
@@ -86,6 +89,9 @@ public sealed class PlanningUitkomst
     /// <summary>Rij-sleutels (t12 / f3) waarvan de datums verschoven zijn door deze wijziging, zonder de rij zelf.</summary>
     public List<string> Verschoven { get; set; } = new();
 
+    /// <summary>Hoeveel werkdagen het einde van de planning opschuift (negatief = vroeger).</summary>
+    public int EindeDelta { get; set; }
+
     /// <summary>Korte zin voor de wijzigingsbalk, bv. "7 andere taken verschoven · einde +4 werkdagen (13/03/2027)".</summary>
     public string? Samenvatting { get; set; }
 }
@@ -95,6 +101,9 @@ public sealed class PlanningStaat
     public int ProjectId { get; set; }
     public int Versie { get; set; }
     public bool HeeftPlanning { get; set; }
+
+    /// <summary>Deze server kan een opdracht enkel doorrekenen (PlanningCommando.Proef). De pagina vraagt dat nooit zonder deze vlag.</summary>
+    public bool ProefKan { get; set; } = true;
 
     /// <summary>De planning waarvan de rijen en de kop getoond worden.</summary>
     public int ActiefPlanningId { get; set; }
@@ -166,6 +175,9 @@ public sealed class PlanningEenheidOptie
 
     /// <summary>Het type van de eenheid ("Appartement", "Autostaanplaats", ...), voor de samenvatting "Geldt voor" in de kop.</summary>
     public string? TypeNaam { get; set; }
+
+    /// <summary>Units.Level: 0 = gelijkvloers, negatief = ondergronds; leeg = onbekend. Om de keuzelijsten per verdieping te groeperen.</summary>
+    public int? Verdieping { get; set; }
 }
 
 public sealed class PlanningKop
@@ -293,6 +305,10 @@ public sealed class PlanningMelding
     public string Titel { get; set; } = "";
     public string? Tekst { get; set; }
     public string? RijSleutel { get; set; }
+    /// <summary>Korte uitleg voor de compacte melding boven de planning (69a).</summary>
+    public string? Kort { get; set; }
+    /// <summary>Welke knop bij de melding hoort: verlof · project · leeg.</summary>
+    public string? Actie { get; set; }
 }
 
 public sealed class PlanningUitvoerderOptie
@@ -452,6 +468,9 @@ public sealed class PlanningSjabloonToepassing
 
 public sealed class PlanningToepassingPlanning
 {
+    /// <summary>De hoofdplanning van het project, ook als ze nog niet bewaard was. Heeft ze al taken, dan komt het sjabloon er achteraan bij.</summary>
+    public bool Hoofdplanning { get; set; }
+
     /// <summary>Bruto vloeroppervlakte per bouwlaag (gelijkvloers eerst); leeg = de normen tellen niet.</summary>
     public List<double> Oppervlaktes { get; set; } = new();
     /// <summary>Een bestaande planning die het sjabloon vult (of vervangt, zie <see cref="Vervang"/>); leeg = er komt een nieuwe planning voor <see cref="EenheidIds"/>.</summary>

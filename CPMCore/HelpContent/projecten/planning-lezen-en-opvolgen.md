@@ -6,7 +6,7 @@ treeOrder: 7
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-12-01
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, planning-navigeren, basisplanning-vastleggen, planning-bijhouden-tijdens-de-bouw, planning-problemen-oplossen, slechtweerdagen-registreren
@@ -77,7 +77,9 @@ Kies in het menu **Sjablonen** de actie **Exporteren naar Excel**. Je krijgt een
 
 ## Een wijziging ongedaan maken
 
-Na elke wijziging toont de balk bovenaan wat er verschoven is, bijvoorbeeld "7 andere taken verschoven, einde +4 werkdagen". Klik op **Ongedaan maken** om terug te gaan. Daarna kun je **Opnieuw** kiezen.
+Na elke wijziging toont de melding linksonder wat er verschoven is, bijvoorbeeld "7 andere taken verschoven, einde +4 werkdagen". Klik op **Ongedaan maken** om terug te gaan. Daarna kun je **Opnieuw** kiezen. De melding verdwijnt na enkele seconden. Daarna draai je de laatste wijziging nog terug met **Ctrl+Z**.
+
+Boven de planning staan korte meldingen met een knop. **Invullen** brengt je naar de verlofdagen of naar het project. **Tonen** klapt de aandachtspunten open.
 
 ## De basisplanning
 

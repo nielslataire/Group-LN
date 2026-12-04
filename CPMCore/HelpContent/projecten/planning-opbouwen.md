@@ -37,8 +37,9 @@ faq:
 1. Klik rechtsboven op **Fase**.
 2. Typ de **Naam**, bijvoorbeeld Ruwbouw.
 3. Kies bij **Plaats in de planning** waar de fase komt. Een deelfase komt binnen een andere fase.
-4. Typ eventueel de naam en de duur van de eerste taak en na welke taak de fase start.
-5. Klik op **Fase toevoegen**.
+4. Typ onder **Eerste taak** de naam en de duur.
+5. Wacht de fase op een andere taak, klik dan bij **De fase start na** op **+ Kies een taak**.
+6. Klik op **Fase toevoegen**.
 
 ## Een deelfase maken
 
@@ -71,8 +72,9 @@ Elke wijziging is met **Ongedaan maken** terug te draaien.
 1. Klik rechtsboven op **Taak toevoegen**. Of klik in een fase op **+ Taak**.
 2. Typ de **Naam** en de **Duur** in werkdagen.
 3. Kies de **Fase** en de **Plaats in de fase**.
-4. Vul bij **Voorgangers** in welke taak eerst klaar moet zijn. CPM vult de taak erboven alvast in.
-5. Klik op **Toevoegen**. Met **Toevoegen en nog één** blijft het paneel open voor de volgende taak.
+4. Bij **Voorgangers** staat welke taak eerst klaar moet zijn. CPM zet de taak erboven er alvast in. Voeg er een toe met **+ Voorganger** of haal er een weg met het kruisje.
+5. Lees onderaan het paneel wat er gebeurt: het nummer van de nieuwe taak, haar datums en wat ze met het einde van de planning doet.
+6. Klik op **Toevoegen**. Met **Toevoegen en nog één** blijft het paneel open voor de volgende taak.
 
 Een weekend, een feestdag, bouwverlof of een weerverletdag telt niet als werkdag.
 
@@ -82,25 +84,34 @@ Klik in de lijst op de naam, de duur of de voorgangers van een taak en typ de ni
 
 ## Het menu van een rij
 
-Klik op de drie puntjes bij een rij.
+Klik op de drie puntjes bij een rij, of klik met de rechtermuisknop op de rij of de balk. Bovenaan zet je bij een taak meteen de **Voortgang**.
 
-| Keuze | Wat ze doet |
-|---|---|
-| **Bewerken** | Opent het paneel van de taak of de fase. |
-| **Voorganger trekken** | Enkel bij een taak. Zet de bolletjes aan de balk vast, handig op een tablet. |
-| **Taak eronder toevoegen** of **Taak toevoegen in de fase** | Voegt een taak toe op die plaats. |
-| **Fase eronder toevoegen** | Enkel bij een fase. Voegt een fase toe na deze. |
-| **Markeren als voltooid** | Enkel bij een taak. Zet de voortgang op 100 %. |
-| **Omhoog** en **Omlaag** | Verplaatst de rij binnen haar fase. |
-| **Inspringen** | De rij komt achteraan in de fase erboven. Dat moet een fase zijn. |
-| **Uitspringen** | De rij komt een niveau hoger, direct na haar fase. Een taak kan enkel in een andere fase landen. |
-| **Verwijderen** | Verwijdert de rij na bevestiging. |
+![Het menu van een rij met de voortgang, de acties en de verplaatsknoppen](/img/help/projecten/planning-opbouwen/3-rijmenu.png)
+
+| Keuze | Wat ze doet | Toets op de balk |
+|---|---|---|
+| **Vandaag gestart** | Enkel bij een taak die nog niet gestart is. | |
+| **Markeren als voltooid** | Enkel bij een taak. Zet de voortgang op 100 %. | **Ctrl+Enter** |
+| **Op schema zetten** | De voortgang volgt hoeveel van de geplande periode voorbij is. | |
+| **Bewerken…** | Opent het paneel van de taak of de fase. | **F2** |
+| **Voorganger trekken** | Enkel bij een taak. Zet de bolletjes aan de balk vast, handig op een tablet. | |
+| **Taak eronder toevoegen** of **Taak toevoegen in de fase** | Voegt een taak toe op die plaats. | **Insert** |
+| **Fase eronder toevoegen** | Enkel bij een fase. Voegt een fase toe na deze. | |
+| **Vastpinnen op de startdatum** | De taak schuift niet meer mee. | |
+| De pijlen naar boven en onder | Verplaatsen de rij binnen haar fase. | |
+| De pijl naar rechts | De rij komt achteraan in de fase erboven. Dat moet een fase zijn. | |
+| De pijl naar links | De rij komt een niveau hoger, direct na haar fase. Een taak kan enkel in een andere fase landen. | |
+| **Verwijderen…** | Verwijdert de rij na bevestiging. | **Delete** |
+
+Heeft de rij een betalingsschijf die klaarstaat, dan staat in het menu de kop **Schijf … bereikt**, met een regel per betalingsgroep.
+
+De toetsen werken wanneer de balk in de grafiek geselecteerd is met het toetsenbord.
 
 Taken verplaats je enkel binnen of tussen fases. Een taak blijft altijd in een fase.
 
 ## Verwijderen
 
-Kies **Verwijderen** in het menu van de rij en bevestig. Verwijder je een fase, dan verdwijnen ook haar deelfases en taken. Taken die op een verwijderde taak wachtten, verliezen die voorganger. Je kunt dit ongedaan maken via de balk bovenaan.
+Kies **Verwijderen** in het menu van de rij en bevestig. Verwijder je een fase, dan verdwijnen ook haar deelfases en taken. Taken die op een verwijderde taak wachtten, verliezen die voorganger. Je kunt dit ongedaan maken via de melding linksonder.
 
 ## Let op
 

@@ -97,6 +97,8 @@ public sealed class PlanningAanpassingVoorstel
 /// <summary>Het voorstel doorgerekend door de planning (niet door de AI).</summary>
 public sealed class PlanningAanpassingBerekening
 {
+    /// <summary>De verdiepingen die samen de bovenste gekozen bouwlaag vormen; leeg als er niets samengevoegd is.</summary>
+    public List<PlanningLaagDeel> SamengevoegdeLagen { get; set; } = new();
     public bool Ok { get; set; }
     public string? Fout { get; set; }
     public int WerkdagenSjabloon { get; set; }
@@ -117,4 +119,10 @@ public sealed class PlanningAanpassingRij
     public int? Oud { get; set; }
     /// <summary>Leeg = weggelaten.</summary>
     public int? Nieuw { get; set; }
+}
+
+public sealed class PlanningLaagDeel
+{
+    public int Verdieping { get; set; }
+    public double M2 { get; set; }
 }

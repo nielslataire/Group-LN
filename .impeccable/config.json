@@ -47,6 +47,15 @@
         ],
         "createdAt": "2026-11-13T15:34:21.155Z",
         "reason": "assistent: CSS-driehoekje (border-truc) voor de haakjes van een fasebalk in de Gantt, geen accentrand op een kaart; niet door gebruiker bevestigd"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "CPMCore/wwwroot/css/gl-v2-projecten-planning.css"
+        ],
+        "createdAt": "2026-12-04T16:29:11.460Z",
+        "reason": "Claude: false positive, .gl-v2-pl-pjs-balk i.is-over border-left is the deadline tick inside an 8px duration bar (design-handoff 69e), not a card side accent"
       }
     ]
   }

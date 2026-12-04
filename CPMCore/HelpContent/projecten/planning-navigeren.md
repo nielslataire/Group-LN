@@ -72,7 +72,7 @@ Je kunt ook de rand tussen lijst en grafiek met je vinger verslepen. De vakjes o
 
 ## Volledig scherm
 
-Klik op **Volledig scherm** om de planning over het hele scherm te tonen. Klik op **Sluiten** of druk op **Esc** om terug te keren. Het zijpaneel voor een taak werkt ook in volledig scherm.
+Klik rechts boven de grafiek op het icoon **Volledig scherm** om de planning over het hele scherm te tonen. Klik er nog eens op of druk op **Esc** om terug te keren. Het zijpaneel voor een taak werkt ook in volledig scherm.
 
 ## De rij volgen
 

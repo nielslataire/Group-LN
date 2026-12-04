@@ -77,6 +77,23 @@ public class PlanningServiceTests
         Assert.Null((await svc.Laad(ProjectId, 0)).Kop.VerlofOntbreektVanaf);
     }
 
+    // De InMemory-database kan niet terugdraaien: hier telt enkel wat het antwoord toont. Dat er niets bewaard wordt, regelt de transactie.
+    [Fact]
+    public async Task Een_proef_toont_het_nieuwe_nummer_en_wat_het_einde_doet()
+    {
+        var (svc, _, s) = await MetTweeTaken();
+        var cmd = Taak(s.Versie, Rij(s, "1").Id, "Chape", 4, "1.2");
+        cmd.Proef = true;
+
+        var uit = await svc.Voer(ProjectId, cmd, "u1");
+
+        Assert.True(uit.Ok, uit.Fout);
+        Assert.Equal("Chape", Rij(uit.Staat!, "1.3").Naam);
+        Assert.Equal(4, uit.EindeDelta);
+        Assert.Null(uit.Undo);
+        Assert.True(uit.Staat!.ProefKan);
+    }
+
     [Fact]
     public async Task Een_hele_fase_verschuift_in_een_keer_en_haar_taken_volgen_hun_voorgangers()
     {

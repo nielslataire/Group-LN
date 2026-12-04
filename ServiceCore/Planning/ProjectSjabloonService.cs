@@ -405,6 +405,15 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
     /// gelijk verdeeld mee, een hogere verdieping dan het aantal bouwlagen bij de bovenste. Blijft er een bouwlaag zonder eenheid (de verdiepingen zijn niet
     /// ingevuld, of het zijn woningen over meerdere lagen), dan wordt alles gelijk verdeeld.
     /// </summary>
+    /// <summary>Liggen er eenheden hoger dan het gekozen aantal bouwlagen, dan telt de bovenste laag meerdere verdiepingen samen: de m² per verdieping, om dat te tonen.</summary>
+    public static List<PlanningLaagDeel> SamengevoegdeLagen(IEnumerable<(int Verdieping, double M2)> eenheden, int bouwlagen)
+    {
+        var top = Math.Max(1, bouwlagen) - 1;
+        var delen = eenheden.Where(e => e.Verdieping >= top && e.M2 > 0).GroupBy(e => e.Verdieping).OrderBy(g => g.Key)
+            .Select(g => new PlanningLaagDeel { Verdieping = g.Key, M2 = Math.Round(g.Sum(e => e.M2) * GemeneDelen) }).ToList();
+        return delen.Count > 1 ? delen : new List<PlanningLaagDeel>();
+    }
+
     internal static List<double> PerBouwlaag(IEnumerable<(int? Verdieping, double M2)> eenheden, int bouwlagen)
     {
         var n = Math.Max(1, bouwlagen);
@@ -476,8 +485,12 @@ public sealed class ProjectSjabloonService : IProjectSjabloonService
         // Vergelijken met het sjabloon zoals het zonder oppervlaktes toegepast zou worden.
         var gewoon = v with { Oppervlaktes = null };
         var (aangepast, geweigerd) = PlanningSjabloonAanpasser.Pas(pl, a.Aanpassingen, v);
+        var lagen = await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId && (u.Type == null || u.Type.GroupId == 1 || u.Type.GroupId == 4) && u.Surface > 0 && u.Level != null)
+            .Select(u => new { u.Level, u.Surface }).ToListAsync();
+        var samen = SamengevoegdeLagen(lagen.Select(u => (u.Level!.Value, (double)u.Surface!.Value)), a.Verdiepingen);
         var res = new PlanningAanpassingBerekening
         {
+            SamengevoegdeLagen = samen,
             Ok = true, MaxWerkdagen = max, Geweigerd = geweigerd, Oppervlaktes = a.Oppervlaktes,
             WerkdagenSjabloon = PlanningSjabloonProef.Rekenen(pl, 1, gewoon).Werkdagen,
             Werkdagen = PlanningSjabloonProef.Rekenen(aangepast, 1, v).Werkdagen,

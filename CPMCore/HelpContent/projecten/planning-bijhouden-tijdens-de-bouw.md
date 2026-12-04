@@ -6,7 +6,7 @@ treeOrder: 6
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-24
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, taak-datums-en-verantwoordelijke, planning-lezen-en-opvolgen, basisplanning-vastleggen, planning-voortgang-budget
@@ -27,7 +27,7 @@ faq:
   - q: Een taak start later dan gepland. Wat doe ik?
     a: Vul de Werkelijke start in. De taak behoudt haar duur in werkdagen en eindigt dan later. Kost ze meer of minder werkdagen, pas dan ook de duur aan.
   - q: Hoe maak ik een afvinking ongedaan?
-    a: Klik opnieuw op het rondje. De voortgang gaat terug naar 0 % en het werkelijk einde verdwijnt. Direct na een wijziging kun je ook Ongedaan maken in de balk bovenaan gebruiken.
+    a: Klik opnieuw op het rondje. De voortgang gaat terug naar 0 % en het werkelijk einde verdwijnt. Direct na een wijziging kun je ook Ongedaan maken in de melding linksonder gebruiken.
 ---
 ## Een taak afvinken
 
@@ -43,7 +43,7 @@ Loopt de planning achter op wat er al gebeurd is, kies dan in het gouden kader *
 ## Een deel van een taak als klaar aanduiden
 
 1. Open de taak.
-2. Vul bij **Voortgang** een percentage in, zoals 40.
+2. Kies bij **Voortgang** 25, 50, 75 of 100 %. Wil je een ander percentage, sleep dan in de grafiek het voortgangsstreepje van de balk.
 3. Klik op **Opslaan**.
 
 Is er nog geen werkelijke start, dan wordt die de geplande start, of vandaag als de taak nog niet gepland was. Een deel van de balk wordt donker. Een taak van 100 % telt als afgerond.
@@ -60,7 +60,7 @@ Vul je een werkelijk einde in, dan staat de voortgang op 100 %. Wis je het weer,
 
 ## Zien wat er opschuift
 
-Na elke wijziging toont de balk bovenaan wat er verschoven is, bijvoorbeeld "7 andere taken verschoven · einde +4 werkdagen". Verschoven taken krijgen een gouden rand en het woordje **verschoven**.
+Na elke wijziging toont de melding linksonder wat er verschoven is, bijvoorbeeld "7 andere taken verschoven · einde +4 werkdagen". Verschoven taken krijgen een gouden rand en het woordje **verschoven**.
 Klik op **Ongedaan maken** als de wijziging niet klopt. Daarna kun je **Opnieuw** kiezen.
 
 ## Uitloop opvangen

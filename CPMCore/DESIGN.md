@@ -7975,6 +7975,14 @@ Overzicht: rijmarkering over lijst en grafiek (`gantt.hover/select`), de grafiek
 
 **Fiche, alleen lezen, mailen:** `.gl-v2-pl-fiche` (450 ms hover op een balk, enkel muis), chip `.gl-v2-pl-ro` naast de titel zonder schrijfrecht, venster `#gl-v2-pl-am` bij Per aannemer (pdf via `PlanningAannemer.Filter`, verzenden via `IWerfMail`).
 
+**Punt 69 (04/12/2026, branch planning-69, status in `docs/voortgang/PLANNING_69.md`):**
+- Meldingen boven de planning: rood blijft uitgebreid; de rest is `.gl-v2-notice-compact.gl-v2-pl-mel` naast elkaar met een knop (`.gl-v2-pl-mel-a`). De server geeft `Kort` en `Actie` (`verlof`, `project`) mee.
+- Wijzigingsmelding: donkere pil linksonder (`.gl-v2-pl-changebar`), weg na 8 s (blijft bij hover of focus); Ctrl+Z is de weg terug.
+- Lijst: rijen 32 px, vakjes altijd zichtbaar. Gantt: week 4,5 px/dag met enkel even weeknummers, maand 2,2; weekends gearceerd vanaf 6 px/dag.
+- Zijpaneel: groepen `.gl-v2-pl-groep`; blokjesveld `.gl-v2-pl-vchips` + `.gl-v2-pl-vchip` met `.gl-v2-pl-vadd` (voorgangers en schijven) boven een verborgen bronveld; voortgang `.gl-v2-pl-pctk`.
+- Een opdracht enkel doorrekenen: `PlanningCommando.Proef` (transactie wordt teruggedraaid). De pagina vraagt dat enkel als de stand `proefKan` heeft.
+- Eigen scherm binnen een bestaande pagina (69e Projectsjabloon): `?scherm=…` zet `.is-pj` op de wortel; stappenbalk `.gl-v2-pl-pjs-stappen`, links de genummerde secties, rechts "Wat er gebeurt", vaste voetbalk; onder 992 px één stap per scherm met een samenvattingsbalk en blad. Eén AI-knop per beschrijvingsveld.
+
 **Een hele fase slepen (03/12/2026):** de fasebalk sleept in modus "fase": de balken van haar inhoud (niet de afgeronde) krijgen tijdens het slepen dezelfde `translateX`; loslaten stuurt één commando `verschuifFase` (werkdagen, dus één keer "Ongedaan maken"). Pijltjes op een fasebalk = één werkdag.
 
 **Slepen in de planning (19/11/2026, fase 4 deels):** balken slepen met de muis (`#gl-v2-pl-gantt` pointerdown): verschuiven (zet beperking "niet eerder beginnen dan" of behoudt "moet beginnen op"; werkdagen volgens `state.nietWerkdagen` en ma-vr), duur (rechterrand, 6 px) en voortgang (streepje, stappen van 5 %), met label `.gl-v2-pl-draglabel`. Toetsenbord op een balk: 0-4, pijltjes, Delete, menutoets of Shift+F10. Rijen slepen aan `[data-grip]`: nieuwe verplaats-actie `naar` (`SectieId` = doelfase, `NaId/NaSoort` of `NaSoort=begin`), drop-indicatie `.gl-v2-pl-dropline` of `.is-dropinto`. Nog niet: een hele fase slepen, afhankelijkheid trekken, selectiebalk met meerdere rijen (punt 15), PDF A3 (59d), samenvoegen bij een conflict, tablet-/gsm-verfijning.

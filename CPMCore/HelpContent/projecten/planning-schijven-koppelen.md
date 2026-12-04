@@ -6,7 +6,7 @@ treeOrder: 14
 role: Projectleider
 device: Desktop
 minutes: 4
-updated: 2026-11-19
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: betalingsgroep-instellen, betalingsschijven-volgen, planning-per-bouwdeel
@@ -17,7 +17,7 @@ intro: |
 before: |
   Je hebt schrijfrecht op de planning. Om een schijf ook te markeren heb je schrijfrecht op facturatie van projecten. De eenheden van de planning horen bij een betalingsgroep met schijven.
 faq:
-  - q: Waarom zie ik "Koppeling met schijven" niet?
+  - q: Waarom zie ik "Schijven" niet in het paneel?
     a: De planning heeft geen eenheden in een betalingsgroep met schijven. Kies bij **Instellen** de woningen of gebouwen van de planning, en koppel de eenheden aan een betalingsgroep.
   - q: Kan ik dezelfde schijf in twee plannings koppelen?
     a: Ja, elke planning heeft haar eigen koppeling. Binnen één planning hangt een schijf aan één plek. Kies je ze ergens anders, dan verhuist ze.
@@ -34,8 +34,9 @@ faq:
 ---
 ## Een schijf koppelen
 
-1. Open de taak of fase en vink bij **Koppeling met schijven** één of meer schijven aan. De lijst toont groep, nummer, naam en percentage. Met het zoekveld erboven vind je snel een schijf, bijvoorbeeld op een stukje van de naam of de groep. Je vinkjes blijven staan als je zoekt.
-2. Klik op **Opslaan**. De schijf staat nu als label bij de taak of fase, met hoeveel eenheden ze al bereikt hebben.
+1. Open de taak of fase en ga naar **Koppelingen › Schijven**. Past een schijf bij de naam van de taak, dan stelt CPM ze voor: klik op **Koppelen**.
+2. Wil je een andere of nog een schijf, klik dan op **+ Schijf** en vink ze aan. De lijst toont groep, nummer, naam en percentage. Met het zoekveld erboven vind je snel een schijf. Elke gekozen schijf staat als blokje in het paneel; met het kruisje koppel je ze los.
+3. Klik op **Opslaan**. De schijf staat nu als label bij de taak of fase, met hoeveel eenheden ze al bereikt hebben.
 
 ![De koppeling met een schijf in het taakpaneel](/img/help/projecten/planning-schijven-koppelen/1-koppeling.png)
 
