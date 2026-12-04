@@ -8,7 +8,7 @@ minutes: 10
 updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
-related: planning-voorbereiden, planning-opbouwen, planning-grafiek-slepen, planning-per-bouwdeel, planning-importeren-ms-project, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-lezen-en-opvolgen, basisplanning-vastleggen, planning-bijhouden-tijdens-de-bouw, planning-voortgang-budget, planning-navigeren, planning-problemen-oplossen
+related: planning-voorbereiden, planning-opbouwen, planning-grafiek-slepen, planning-meerdere-taken, planning-per-bouwdeel, planning-importeren-ms-project, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-lezen-en-opvolgen, basisplanning-vastleggen, planning-bijhouden-tijdens-de-bouw, planning-voortgang-budget, planning-navigeren, planning-problemen-oplossen
 synonyms: planning, bouwplanning, planning opstellen, planning maken, gantt, werkwijze, handleiding, fases, taken, mijlpaal, voorgangers, kritiek pad, deadline, oplevering
 description: de hele planning van een bouwproject opbouwen, controleren en opvolgen, stap voor stap
 intro: |
@@ -129,4 +129,4 @@ Open een fase en kies een **Budgetlot**. Zet daarna **Telt mee voor de fysieke v
 
 ## Let op
 
-Je wijzigingen worden meteen bewaard. Met **Ongedaan maken** in de balk bovenaan keer je de laatste wijziging terug, tot je de pagina herlaadt. Werk je met twee personen tegelijk in dezelfde planning, dan herlaadt CPM de pagina als iemand anders net iets wijzigde. Je verliest dan niets, maar je laatste wijziging is niet bewaard.
+Je wijzigingen worden meteen bewaard. Met **Ongedaan maken** in de balk bovenaan keer je de laatste wijziging terug, tot je de pagina herlaadt. Werk je met twee personen tegelijk in dezelfde planning, dan toont CPM wat de ander wijzigde. Je kunt beide wijzigingen samenvoegen.

@@ -34,6 +34,8 @@
 
     <div class="gln-ai-grid">
         <div class="gln-ai-main">
+            @await Html.PartialAsync("GlV2/_ErrorSummaryV2")
+
             @* Upload-dropzone (design-handoff 42c, 06) — enkel kolom 1, zodat het contractinfo-paneel
                ernaast staat i.p.v. er volledig onder. Leverancier/nummer/datum/bedrag worden ingevuld;
                de gebruiker kiest zelf nog altijd het Contract/Bedrijf (geen automatische matching op
@@ -117,7 +119,7 @@
                     </div>
                     @* Drie gelijke kolommen op desktop (col-4 elk): Factuurdatum, Vervaldatum, Factuurbedrag
                        samen op één rij — niet Factuurdatum alleen op zijn eigen volle rij. *@
-                    <div class="gl-v2-col-4">
+                    <div class="gl-v2-col-4" data-gl-v2-required="Vul de factuurdatum in.">
                         @Html.EditorFor(m => m.IncommingInvoice.IncommingInvoiceDate, "GlV2Date", new { Label = "Factuurdatum" })
                     </div>
                     <div class="gl-v2-col-4">
@@ -154,7 +156,7 @@
                 <div class="gln-ai-row-grid gln-ai-row-head">
                     <span>Lot</span><span>Type</span><span>Omschrijving</span><span>Bedrag</span><span>WO</span><span></span>
                 </div>
-                <div id="DetailRows">
+                <div id="DetailRows" tabindex="-1">
                     @foreach (var item in Model.IncommingInvoice.Details)
                     {
                         @await Html.PartialAsync("_IncommingInvoiceDetailRowV2", item)

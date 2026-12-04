@@ -6,7 +6,7 @@ treeOrder: 13
 role: Projectleider
 device: Desktop
 minutes: 3
-updated: 2026-11-24
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-importeren-ms-project, planning-per-bouwdeel, planning-opbouwen
@@ -47,3 +47,18 @@ Kies **1 rij per aannemer** om te zien wie wanneer op de werf staat over het hel
 ![Planning per aannemer](/img/help/projecten/planning-per-aannemer/1-per-aannemer.png)
 
 De datums volgen uit de planning. Verschuift de planning, dan verschuift dit overzicht mee.
+
+## De planning naar een aannemer sturen
+
+![Het venster om de planning naar een aannemer te sturen, met het adres, het bericht en de knop Pdf bekijken](/img/help/projecten/planning-per-aannemer/4-versturen.png)
+
+1. Klik bij **Per aannemer** op **Sturen naar aannemer**.
+2. Kies de **Aannemer**.
+3. Controleer het veld **Aan**. CPM vult de contactpersoon van zijn contract in. Klik op een ander adres eronder om het toe te voegen.
+4. Pas het **Onderwerp** en het **Bericht** aan als je wilt.
+5. Klik op **Pdf bekijken** om na te kijken wat hij krijgt.
+6. Klik op **Versturen**.
+
+De pdf toont enkel zijn taken en de fases waarin ze zitten. Met de eerste schakelaar staan ook de taken van anderen erbij waarop hij wacht. Ze beginnen met **Vooraf** en tonen geen naam van die partij. Het kritieke pad, de basisplanning, de deadline en de schijven gaan niet mee.
+
+De mail vertrekt vanuit de mailbox van de werfleider. Lukt dat niet, dan vanuit het algemene adres. Versturen kun je niet terugdraaien. CPM houdt geen lijst bij van wat je verstuurde.

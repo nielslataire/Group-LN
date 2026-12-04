@@ -10,7 +10,7 @@ updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, planning-grafiek-slepen, planning-lezen-en-opvolgen, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke
-synonyms: aandachtspunt, melding, waarschuwing, fout, cyclus, geen voorganger, te laat, deadline overschreden, conflict, herladen, opslaan mislukt, kan niet
+synonyms: samenvoegen, iemand anders, tegelijk werken, hun versie, aandachtspunt, melding, waarschuwing, fout, cyclus, geen voorganger, te laat, deadline overschreden, conflict, herladen, opslaan mislukt, kan niet
 description: wat elke melding en foutboodschap in de planning betekent en hoe je ze oplost
 intro: |
   Bovenaan de planning kunnen meldingen staan. Dat zijn waarschuwingen over je planning. Een foutboodschap verschijnt als CPM een wijziging weigert.
@@ -18,6 +18,8 @@ intro: |
 before: |
   Je hebt leesrecht op de planning om de meldingen te zien.
 faq:
+  - q: Twee mensen werken tegelijk in de planning. Gaat er iets verloren?
+    a: Nee. CPM toont wat de ander wijzigde en vraagt wat blijft. Niets wordt ongemerkt overschreven.
   - q: Moet ik elk aandachtspunt oplossen?
     a: Nee. Het zijn waarschuwingen. Een taak zonder voorganger, bijvoorbeeld de eerste van de planning, is vaak in orde. De rode melding over de deadline oplevering verdient wel aandacht.
   - q: Waarom is een taak niet verschoven nadat ik haar voorganger wijzigde?
@@ -79,8 +81,17 @@ Bij een foutboodschap is er niets bewaard.
 
 ## Als iemand anders ook werkt
 
-Wijzigt een collega de planning terwijl jij ze open hebt, dan verschijnt "Planning herladen". CPM toont dan de nieuwste planning. Je laatste wijziging is niet bewaard. Voer ze opnieuw uit.
-Een melding "Opslaan mislukt" of "Je hebt hier geen recht toe" betekent dat de verbinding wegviel of dat je geen schrijfrecht hebt. Probeer het opnieuw of vraag het recht aan.
+Wijzigde een collega de planning terwijl jij ze open had, dan merk je dat bij je eerstvolgende wijziging. Het venster **Iemand anders wijzigde intussen** toont wie, wanneer en wat.
+
+| Wat het venster zegt | Wat je doet |
+|---|---|
+| **Geen conflict**, jullie wijzigingen raken elkaar niet | Klik op **Samenvoegen**. Beide wijzigingen blijven. |
+| Jullie raakten **dezelfde rij** | Kies per rij **Hun waarde** of **De jouwe**. Klik daarna op **Samenvoegen**. |
+| Je wilt eerst rustig kijken | Klik op **Hun versie bekijken**. Jouw wijziging wordt dan niet bewaard. |
+
+Heeft de collega een rij verwijderd die jij wijzigde, dan kan enkel hun versie. Bij **Ongedaan maken**, importeren, een sjabloon toepassen en wijzigingen aan de plannings zelf kan niet samengevoegd worden. CPM toont dan **Planning herladen**. Voer je actie daarna opnieuw uit.
+
+Een melding **Opslaan mislukt** of **Je hebt hier geen recht toe** betekent dat de verbinding wegviel of dat je geen schrijfrecht hebt. Probeer het opnieuw of vraag het recht aan.
 
 ## Let op
 

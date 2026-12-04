@@ -9,7 +9,7 @@ minutes: 5
 updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
-related: planning-handleiding, planning-grafiek-slepen, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-navigeren
+related: planning-handleiding, planning-meerdere-taken, planning-grafiek-slepen, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-navigeren
 synonyms: voorganger trekken, taken koppelen, afhankelijkheid, planning, bouwplanning, gantt, fase, deelfase, taak, mijlpaal, duur, werkdagen, verplaatsen, inspringen, uitspringen, verwijderen, nummering, wbs, ms project
 description: fases en taken aanmaken, met een duur in werkdagen
 intro: |
@@ -58,6 +58,7 @@ In de grafiek kun je met de muis ook meteen werken.
 | Een taak of fase verschuiven | Sleep de balk. | "De planning aanpassen door te slepen" |
 | De duur of de voortgang wijzigen | Sleep de rechterrand of het voortgangsstreepje. | "De planning aanpassen door te slepen" |
 | Een rij verplaatsen | Sleep aan het handvat ⋮⋮. | "De planning aanpassen door te slepen" |
+| Meerdere rijen samen wijzigen | Vink de vakjes vooraan aan. | "Meerdere taken tegelijk wijzigen" |
 | Twee taken koppelen | Sleep een bolletje van de ene balk naar de andere taak. | "Voorgangers en wachttijd invullen" |
 | Een koppeling wijzigen of weghalen | Klik op de pijl. | "Voorgangers en wachttijd invullen" |
 

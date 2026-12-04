@@ -119,3 +119,8 @@ A2 en A3 afwerken → C1/C2 (controle) → B1 tot B4 (appartementsgebouw) → E1
 - **D6 deel 1, een hele fase slepen:** gebouwd op branch `planning-d6-fase-slepen`, 611 tests (2 gekende fouten), CPMCore bouwt. Niet gecommit, niet in de browser getest (testlijst sectie 14).
 - Volgende: voorgangers trekken (D6 deel 2). Open blijft: rest van D6, D2, E3, E4, G1; verlofdagen 2028/2029; planning later verfijnen.
 - Logboek en details: onderaan `PLANNING_VOORTGANG.md`.
+
+## Update 04/12/2026
+- **D6 volledig gebouwd** (hele fase slepen, voorgangers trekken, selectiebalk, samenvoegen, tablet); testen door Niels: testlijst secties 14 tot 16.
+- **D2 geschrapt** (Niels: niet nodig). **Planning verfijnen** geen apart punt meer: tijdens het gebruik.
+- Open: E3 en E4 (AI uitbreiden, Niels beslist na uitleg), venster Sjabloon toepassen herwerken tot een scherm (Niels, later), resterende helpafbeeldingen.

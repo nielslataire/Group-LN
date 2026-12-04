@@ -52,7 +52,13 @@
                     if (dateHidden) { dateHidden.value = data.invoiceDate; dateHidden.dispatchEvent(new Event('change', { bubbles: true })); }
                     if (dateText) { var d = data.invoiceDate.split('-'); dateText.value = d[2] + '/' + d[1] + '/' + d[0]; }
                 }
-                if (data.amount) document.getElementById('IncommingInvoice_InvoicePrice').value = Number(data.amount).toFixed(2).replace('.', ',');
+                if (data.amount) {
+                    // Via AutoNumeric zetten: een rechtstreekse .value kent het geldmasker niet en gaat bij opslaan verloren.
+                    var prijsEl = document.getElementById('IncommingInvoice_InvoicePrice');
+                    var prijsMask = window.AutoNumeric && AutoNumeric.getAutoNumericElement(prijsEl);
+                    if (prijsMask) prijsMask.set(Number(data.amount).toFixed(2));
+                    else prijsEl.value = Number(data.amount).toFixed(2).replace('.', ',');
+                }
                 if (data.isCreditNote) { kindButtons[2].click(); }
                 showStatus('Leverancier ' + (data.vendorName || '?') + ' — velden ingevuld, controleer ze.', 'is-success');
                 recomputeSomcontrole();
@@ -536,7 +542,67 @@
         inhBedragEl.addEventListener('input', refreshBorg);
         inhBedragEl.addEventListener('blur', function () { if (inhBedragEl.value && !inhBedragEl.readOnly) inhBedragEl.value = dutch(parseCurrency(inhBedragEl.value)); });
     }
+    // ── Foutoverzicht (design-handoff punt 24) ───────────────────────────────────────────────────────
+    // Dezelfde regels en teksten als ProjectenController.ValideerFactuurV2 (server-vangnet).
+    // Bedragen via AutoNumeric lezen: die zet de velden bij submit om naar "1234.56", wat parseCurrency verkeerd leest.
+    function bedragVan(input) {
+        var an = input && window.AutoNumeric && AutoNumeric.getAutoNumericElement(input);
+        return an ? Number(an.getNumber() || 0) : parseCurrency(input ? input.value : '');
+    }
+    var errorSummary = null;
+    function validateFactuur(errors) {
+        function fout(target, veld, message, locatie) {
+            errors.push({ message: message, field: veld, location: locatie, tab: '', target: target });
+        }
+        // Met of zonder contract
+        var metContract = isMetContract();
+        var keuzeHidden = metContract ? contractHidden : companyHidden;
+        var keuzeWrap = metContract ? contractField : companyField;
+        if (keuzeWrap) {
+            var leeg = !(keuzeHidden && parseInt(keuzeHidden.value, 10) > 0);
+            var tekst = metContract ? 'Kies een contract.' : 'Kies een leverancier.';
+            errorSummary.setFieldError(keuzeWrap, tekst, leeg);
+            if (leeg) fout(keuzeWrap.querySelector('.gl-v2-field'), metContract ? 'Contract' : 'Leverancier', tekst, 'Algemene info');
+        }
+        // Factuurbedrag
+        var bedragInput = document.getElementById('IncommingInvoice_InvoicePrice');
+        var bedragVeld = bedragInput.closest('.gl-v2-field');
+        var bedrag = bedragVan(bedragInput);
+        errorSummary.setFieldError(bedragVeld, 'Vul het factuurbedrag in.', bedrag === 0);
+        if (bedrag === 0) fout(bedragVeld, 'Factuurbedrag', 'Vul het factuurbedrag in.', 'Algemene info');
+        // Factuurregels: minstens één, en samen gelijk aan het factuurbedrag
+        var regels = document.getElementById('DetailRows');
+        var rows = regels.querySelectorAll('[data-row]');
+        if (!rows.length) {
+            fout(regels.closest('.gl-v2-section-card'), 'Factuurregels', 'Voeg minstens één factuurregel toe.', 'Factuurregels');
+        } else if (bedrag !== 0) {
+            var centen = 0;
+            rows.forEach(function (r) { centen += Math.round(bedragVan(r.querySelector('.gln-ai-row-price input')) * 100); });
+            if (centen !== Math.round(bedrag * 100))
+                fout(regels.closest('.gl-v2-section-card'), 'Factuurregels', 'De som van de factuurregels (' + geld(centen / 100) + ') is niet gelijk aan het factuurbedrag (' + geld(bedrag) + ').', 'Factuurregels');
+        }
+        // Na een geblokkeerde submit de bedragvelden weer als geld tonen.
+        window.setTimeout(function () {
+            if (!window.AutoNumeric) return;
+            document.querySelectorAll('#gln-ai-form .Currencymask').forEach(function (el) {
+                var an = AutoNumeric.getAutoNumericElement(el);
+                if (an && document.activeElement !== el && /^-?\d+(\.\d+)?$/.test(el.value)) an.set(an.getNumericString());
+            });
+        }, 0);
+    }
+
     var hoofdForm = document.getElementById('gln-ai-form');
+    // Vóór de andere submit-afhandelingen: een geblokkeerde submit mag de velden niet herschrijven.
+    if (hoofdForm && window.GlV2ErrorSummary) {
+        errorSummary = window.GlV2ErrorSummary.init({
+            form: hoofdForm,
+            container: document.getElementById('gl-v2-error-summary'),
+            validators: [validateFactuur]
+        });
+    }
+    // Eenmaal er fouten getoond zijn, volgt het overzicht ook regels toevoegen en verwijderen.
+    function hervalideer() { if (errorSummary && errorSummary.lastErrors.length) errorSummary.validate(); }
+
     if (hoofdForm) hoofdForm.addEventListener('submit', function () {
         // Netjes in Nederlandse notatie posten (komma, geen duizendtallen) zodat de model binder het niet verkeerd leest.
         if (borgPct && borgPct.value) borgPct.value = dutch(parsePct(borgPct.value));
@@ -680,6 +746,7 @@
                     document.getElementById('DetailRows').appendChild(row);
                     if (window.CurrencyMask) window.CurrencyMask.init(row.querySelectorAll('.Currencymask'));
                     recomputeSomcontrole();
+                    hervalideer();
                 });
             if (activiteitenWrap && window.GlV2Select) window.GlV2Select.setItems(activiteitenWrap, huidigeActiviteiten, '');
         });
@@ -688,7 +755,7 @@
     document.addEventListener('click', function (e) {
         if (e.target.closest('[data-row-delete]')) {
             var row = e.target.closest('[data-row]');
-            if (row) { row.remove(); recomputeSomcontrole(); }
+            if (row) { row.remove(); recomputeSomcontrole(); hervalideer(); }
         }
     });
 

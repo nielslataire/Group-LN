@@ -140,3 +140,29 @@ Herstart de app en ververs met Ctrl+F5. Geen script nodig.
 - [ ] **Verwijderen**: eerst de bevestiging. Annuleren brengt je terug in het venster; bevestigen haalt de pijl weg; Ongedaan maken zet ze terug.
 - [ ] Pijlen die over elkaar lopen: klopt de zin in het venster met de pijl die je bedoelde?
 - [ ] Tablet: ⋯ › **Voorganger trekken**, bolletje met de vinger naar een andere taak slepen; op een pijl tikken opent het venster.
+
+## 16. Meerdere rijen, samenvoegen en tablet (04/12/2026, branch planning-d6-rest)
+Herstart de app en ververs met Ctrl+F5. Geen script nodig.
+- [ ] Vakje vooraan bij een rij; Shift neemt een reeks mee; vakje bij WBS neemt alles; Esc wist.
+- [ ] Voltooid, 50 %, Volgens schema: meteen zichtbaar, en Ongedaan maken zet alles in een keer terug.
+- [ ] Omhoog, Omlaag, Inspringen, Uitspringen met meerdere rijen: de volgorde onderling blijft.
+- [ ] Verschuiven +5 en -3; een afgeronde taak blijft staan.
+- [ ] Uitvoerder op een fase: de taken erin nemen hem over. Controleer in Per aannemer.
+- [ ] In nieuwe fase: de fase komt op de plaats van de eerste rij; Ongedaan maken verwijdert ze weer.
+- [ ] Verwijderen: eerst de bevestiging; Annuleren doet niets.
+- [ ] Samenvoegen: open dezelfde planning in twee browservensters. Wijzig in A taak 1, daarna in B taak 2: B krijgt het venster, "Geen conflict", Samenvoegen houdt beide.
+- [ ] Zelfde taak in beide: keuze Hun waarde of De jouwe; probeer ze alle twee, en ook Hun versie bekijken.
+- [ ] A verwijdert een taak, B wijzigt ze: enkel Hun waarde.
+- [ ] Tablet (of venster 1000 breed): smalle lijst, knop Lijst uitklappen, rand verslepen met de vinger, vakjes zichtbaar.
+- [ ] Tablet liggend: de snelknoppen rechts staan wit op groen (ook op andere pagina's).
+
+## 17. Mailen naar de aannemer, fiche en alleen lezen (04/12/2026, branch planning-d6-rest)
+Herstart de app en ververs met Ctrl+F5. Geen script nodig.
+**Let op: Versturen mailt echt, ook vanaf je eigen pc. Vervang het ingevulde adres eerst door je eigen adres.**
+- [ ] Per aannemer › Sturen naar aannemer: de juiste aannemer, en bij Aan de contactpersoon van het contract.
+- [ ] Pdf bekijken: enkel zijn taken en fases; "Vooraf: ..." zonder naam van de andere partij; geen kritiek pad, deadline of schijven.
+- [ ] Beide schakelaars veranderen de pdf.
+- [ ] Versturen naar je eigen adres: mail komt aan van de werfleider (of het algemene adres), met de pdf.
+- [ ] Een ongeldig adres geeft een melding en verstuurt niets.
+- [ ] Muis even op een balk: het kaartje klopt; weg bij klikken, slepen en scrollen.
+- [ ] Met een gebruiker zonder schrijfrecht: label ALLEEN LEZEN, geen knop Sturen naar aannemer.

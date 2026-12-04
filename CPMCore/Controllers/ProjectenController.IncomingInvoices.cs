@@ -223,20 +223,7 @@ namespace CPMCore.Controllers
                 model.IncommingInvoice.Details.Add(invoiceRow);
             }
 
-            if (model.IncommingInvoice.ContractID is null && model.IncommingInvoice.CompanyId is null)
-            {
-                ModelState.AddModelError("CustomError", "Er is geen bedrijf geselecteerd");
-            }
-
-            // Controleer of de totalen overeenkomen
-            if (model.IncommingInvoice.InvoicePrice != details.Sum(m => m.Price))
-            {
-                ModelState.AddModelError("CustomError", "De prijs van de factuuronderdelen komt niet overeen met de totale factuurprijs");
-            }
-            if (model.IncommingInvoice.InvoicePrice == 0)
-            {
-                ModelState.AddModelError("CustomError", "De prijs van de factuur is niet ingegeven");
-            }
+            ValideerFactuurV2(model, details);
             ValidateBorgInhoudingV2(model);
 
             // Als het model ongeldig is, toon de view opnieuw met foutmeldingen
@@ -308,6 +295,38 @@ namespace CPMCore.Controllers
                 return View(model);
             }
         }
+        /// <summary>Regels voor het opslaan van een inkomende factuur (nieuw en bewerken): leverancier of contract, een bedrag,
+        /// minstens één factuurregel en een som van de regels die gelijk is aan het factuurbedrag. Het paginascript
+        /// (gl-v2-projecten-incommininvoice-add.js, validateFactuur) controleert hetzelfde met dezelfde teksten.</summary>
+        private void ValideerFactuurV2(ProjectIncommingInvoiceAddUpdateModel model, List<IncommingInvoiceDetailBO> details)
+        {
+            var inv = model.IncommingInvoice;
+            // Bij een nieuwe weergave: het formulier opent op de gekozen keuze (met of zonder contract) en houdt de naam van de leverancier.
+            if (inv.ContractID > 0 || inv.CompanyId > 0)
+            {
+                model.Type = inv.ContractID > 0 ? 0 : 1;
+                ModelState.Remove(nameof(model.Type));
+                if (model.Type == 1 && string.IsNullOrWhiteSpace(model.CompanyName))
+                    model.CompanyName = _companyService.GetCompanyNameById(inv.CompanyId!.Value);
+            }
+            if (!(inv.ContractID > 0) && !(inv.CompanyId > 0))
+                ModelState.AddModelError("CustomError", "Kies een contract of een leverancier.");
+            if (inv.InvoicePrice == 0)
+                ModelState.AddModelError("IncommingInvoice.InvoicePrice", "Vul het factuurbedrag in.");
+
+            if (details == null || details.Count == 0)
+            {
+                ModelState.AddModelError("Details", "Voeg minstens één factuurregel toe.");
+                return;
+            }
+            var som = details.Sum(m => m.Price);
+            if (inv.InvoicePrice != 0 && som != inv.InvoicePrice)
+            {
+                var nl = System.Globalization.CultureInfo.GetCultureInfo("nl-BE");
+                ModelState.AddModelError("Details", $"De som van de factuurregels (€ {som.ToString("N2", nl)}) is niet gelijk aan het factuurbedrag (€ {inv.InvoicePrice.ToString("N2", nl)}).");
+            }
+        }
+
         /// <summary>
         /// Inhoudingsplicht (30bis/30ter) bij elke ingegeven factuur: een nog geldige controle van de leverancier wordt hergebruikt, anders wordt de RSZ bevraagd.
         /// De factuur zelf blijft altijd bewaard; bij inhoudingsplicht of een mislukte controle volgt een waarschuwing.
@@ -497,21 +516,7 @@ namespace CPMCore.Controllers
 
             DecimalNormalizationHelper.NormalizeDecimals(model, Request.Form);
 
-            // Controleer of de totalen overeenkomen
-            if (model.IncommingInvoice.ContractID is null && model.IncommingInvoice.CompanyId is null)
-            {
-                ModelState.AddModelError("CustomError", "Er is geen bedrijf geselecteerd");
-            }
-
-            // Controleer of de totalen overeenkomen
-            if (model.IncommingInvoice.InvoicePrice != details.Sum(m => m.Price))
-            {
-                ModelState.AddModelError("CustomError", "De prijs van de factuuronderdelen komt niet overeen met de totale factuurprijs");
-            }
-            if (model.IncommingInvoice.InvoicePrice == 0)
-            {
-                ModelState.AddModelError("CustomError", "De prijs van de factuur is niet ingegeven");
-            }
+            ValideerFactuurV2(model, details);
             ValidateBorgInhoudingV2(model);
 
             // Als het model ongeldig is, toon de view opnieuw met foutmeldingen

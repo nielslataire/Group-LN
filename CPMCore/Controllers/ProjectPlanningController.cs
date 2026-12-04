@@ -263,6 +263,91 @@ public class ProjectPlanningController : BaseController
         return Json(new { bladen, totaal, meldingen }, JsonOpties);
     }
 
+    // ── De planning van een aannemer versturen (ontwerp 59e punt 6) ──
+
+    private async Task<(byte[] Pdf, string Bestandsnaam, string Bedrijf, string Project, int Taken)?> AannemerDocument(int projectId, int bedrijfId, bool voorgaand, bool vanafVandaag)
+    {
+        var alles = await _planning.Laad(projectId, ServiceCore.Planning.PlanningService.GlobaalId);
+        if (!alles.HeeftPlanning) return null;
+        var bedrijf = await _db.CompanyInfo.AsNoTracking().Where(c => c.CompanyId == bedrijfId).Select(c => c.BedrijfsNaam).FirstOrDefaultAsync();
+        if (bedrijf == null) return null;
+        var (staat, taken) = ServiceCore.Planning.PlanningAannemer.Filter(alles, bedrijfId, voorgaand, vanafVandaag, DateOnly.FromDateTime(DateTime.Today));
+        if (taken == 0) return null;
+        var projectNaam = await _db.Project.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.ProjectName).FirstOrDefaultAsync() ?? "Project";
+        var opties = new ServiceCore.Planning.PlanningAfdrukOpties { Papier = "A4", Kolommen = "wbs,duur,start,einde", Gegevens = false, Kritiek = false, Basis = false, Deadline = false, Labels = false };
+        var model = ServiceCore.Planning.PlanningAfdruk.Maak(staat, opties, DateOnly.FromDateTime(DateTime.Today));
+        var services = HttpContext.RequestServices;
+        var company = await services.GetRequiredService<CPMCore.Services.Signing.ChangeOrderPdfBuilder>().BuildGlV2CompanyForProjectAsync(projectId);
+        var fonts = CPMCore.Documents.GlV2.GlV2PdfFonts.EnsureRegistered(
+            services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(), services.GetRequiredService<ILogger<ProjectPlanningController>>());
+        var document = new CPMCore.Documents.GlV2.PlanningDocumentV2(projectNaam, "Planning voor " + bedrijf, staat.Kop, opties, model, company, fonts, User.FindFirst(CpmClaims.DisplayName)?.Value);
+        var bestand = new string($"Planning {projectNaam} {bedrijf} {DateTime.Today:yyyyMMdd}".Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c).ToArray()).Trim() + ".pdf";
+        return (QuestPDF.Fluent.GenerateExtensions.GeneratePdf(document), bestand, bedrijf, projectNaam, taken);
+    }
+
+    /// <summary>Adressen en een voorstel voor onderwerp en bericht, om het verzendvenster te vullen.</summary>
+    [HttpGet("AannemerMail")]
+    [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
+    public async Task<IActionResult> AannemerMailVoorstel(int projectId, int bedrijfId)
+    {
+        var projectNaam = await _db.Project.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.ProjectName).FirstOrDefaultAsync() ?? "Project";
+        var ontvangers = await ServiceCore.Planning.PlanningAannemer.Ontvangers(_db, projectId, bedrijfId);
+        var werfleider = await HttpContext.RequestServices.GetRequiredService<IWerfMail>().WerfleiderEmailAsync(projectId);
+        var afzender = User.FindFirst(CpmClaims.DisplayName)?.Value;
+        return Json(new
+        {
+            ontvangers,
+            werfleider,
+            onderwerp = $"Planning {projectNaam}",
+            bericht = $"Beste,\n\nIn bijlage vind je jouw planning voor {projectNaam}, met de stand van {DateTime.Today:dd/MM/yyyy}. Laat weten als een periode niet past.\n\nMet vriendelijke groeten" + (string.IsNullOrWhiteSpace(afzender) ? "" : "\n" + afzender),
+        }, JsonOpties);
+    }
+
+    /// <summary>De pdf zoals ze verstuurd zou worden, om eerst na te kijken.</summary>
+    [HttpGet("AannemerPdf")]
+    [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
+    public async Task<IActionResult> AannemerPdf(int projectId, int bedrijfId, bool voorgaand = true, bool vanafVandaag = false)
+    {
+        var uit = await AannemerDocument(projectId, bedrijfId, voorgaand, vanafVandaag);
+        if (uit == null) return NotFound("Deze aannemer heeft geen taken om te tonen.");
+        Response.Headers.ContentDisposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("inline") { FileNameStar = uit.Value.Bestandsnaam }.ToString();
+        return File(uit.Value.Pdf, "application/pdf");
+    }
+
+    [HttpPost("AannemerMail")]
+    [ValidateAntiForgeryToken]
+    [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
+    public async Task<IActionResult> AannemerMail(int projectId, [FromBody] AannemerMailVerzoek verzoek)
+    {
+        if (verzoek == null) return BadRequest();
+        var (adressen, fout) = ServiceCore.Planning.PlanningAannemer.LeesAdressen(verzoek.Aan);
+        if (fout != null) return Json(new { ok = false, fout }, JsonOpties);
+        var onderwerp = (verzoek.Onderwerp ?? "").Trim();
+        var bericht = (verzoek.Bericht ?? "").Trim();
+        if (onderwerp.Length == 0 || onderwerp.Length > 200) return Json(new { ok = false, fout = "Vul een onderwerp in van hoogstens 200 tekens." }, JsonOpties);
+        if (bericht.Length == 0 || bericht.Length > 4000) return Json(new { ok = false, fout = "Vul een bericht in van hoogstens 4000 tekens." }, JsonOpties);
+        var uit = await AannemerDocument(projectId, verzoek.BedrijfId, verzoek.Voorgaand, verzoek.VanafVandaag);
+        if (uit == null) return Json(new { ok = false, fout = "Deze aannemer heeft geen taken om te versturen." }, JsonOpties);
+
+        var mail = HttpContext.RequestServices.GetRequiredService<IWerfMail>();
+        var verstuurd = new List<string>();
+        foreach (var adres in adressen)
+        {
+            try
+            {
+                await mail.VerstuurAsync(projectId, adres, onderwerp, ServiceCore.Planning.PlanningAannemer.MailHtml(bericht),
+                    new[] { new EmailAttachment(uit.Value.Bestandsnaam, uit.Value.Pdf, "application/pdf") });
+                verstuurd.Add(adres);
+            }
+            catch (Exception ex)
+            {
+                HttpContext.RequestServices.GetRequiredService<ILogger<ProjectPlanningController>>().LogError(ex, "Planning van een aannemer niet verstuurd voor project {ProjectId}.", projectId);
+                return Json(new { ok = false, fout = $"Versturen naar {adres} is mislukt." + (verstuurd.Count > 0 ? " Wel verstuurd naar " + string.Join(", ", verstuurd) + "." : "") }, JsonOpties);
+            }
+        }
+        return Json(new { ok = true, verstuurd }, JsonOpties);
+    }
+
     [HttpGet("ProjectSjablonen")]
     [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
     public async Task<IActionResult> ProjectSjablonen(int projectId)
@@ -388,4 +473,14 @@ public class ProjectPlanningController : BaseController
 
     [HttpGet("Staat")]
     public async Task<IActionResult> Staat(int projectId, int? planningId = null) => Json(await _planning.Laad(projectId, planningId), JsonOpties);
+}
+
+public sealed class AannemerMailVerzoek
+{
+    public int BedrijfId { get; set; }
+    public string? Aan { get; set; }
+    public string? Onderwerp { get; set; }
+    public string? Bericht { get; set; }
+    public bool Voorgaand { get; set; } = true;
+    public bool VanafVandaag { get; set; }
 }

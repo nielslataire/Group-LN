@@ -61,6 +61,15 @@ Een brede lijst toont alle kolommen: nummer, taak, duur, start, einde, voorgange
 
 Klik op het pijltje voor een fase om haar taken te verbergen. **Fases inklappen** klapt alles in. De knop heet dan **Alles uitklappen**. Een ingeklapte fase toont nog altijd haar balk met het begin en einde.
 
+## Op een tablet
+
+Op een tablet begint de lijst smal, met enkel het nummer en de taaknaam. Zo blijft er plaats voor de grafiek.
+
+1. Tik op **Lijst uitklappen** om de duur en de data te zien.
+2. Tik op **Lijst inklappen** om terug te gaan.
+
+Je kunt ook de rand tussen lijst en grafiek met je vinger verslepen. De vakjes om rijen aan te vinken staan altijd zichtbaar. Balken verschuif je niet met de vinger, vegen scrolt. Een taak wijzig je door ze aan te tikken. Voorgangers trek je via **⋯** en **Voorganger trekken**.
+
 ## Volledig scherm
 
 Klik op **Volledig scherm** om de planning over het hele scherm te tonen. Klik op **Sluiten** of druk op **Esc** om terug te keren. Het zijpaneel voor een taak werkt ook in volledig scherm.
@@ -79,6 +88,14 @@ Onderaan staat de legenda.
 - Een grijze lijn onder een balk is de basisplanning.
 - Lichtgrijze vakken zijn weekends, gouden gearceerde vakken feestdagen en bouwverlof, blauwe gearceerde vakken weerverlet.
 - De verticale gouden lijn is vandaag en de rode streeplijn de deadline van het project.
+
+## Snel de gegevens van een balk zien
+
+Blijf met de muis even op een balk staan. Een kaartje toont de periode, de duur, de voortgang en de speling. Je ziet ook op welke taken ze wacht en welke de start bepaalt. Staan er een deadline, een beperking, een basisplanning of een uitvoerder, dan staan die erbij. Bij een fase zie je hoeveel taken klaar zijn.
+
+## Als je enkel mag lezen
+
+Heb je geen schrijfrecht, dan staat naast de titel **ALLEEN LEZEN**. Bekijken, filteren, afdrukken en exporteren kan. Wil je iets wijzigen, vraag dan schrijfrecht op Planning aan wie de gebruikers beheert.
 
 ## Let op
 
