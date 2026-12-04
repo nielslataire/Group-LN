@@ -6,10 +6,10 @@ treeOrder: 8
 role: Projectleider
 device: Desktop · tablet
 minutes: 4
-updated: 2026-11-15
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
-related: planning-handleiding, planning-lezen-en-opvolgen, planning-opbouwen, planning-op-je-gsm
+related: planning-handleiding, planning-grafiek-slepen, planning-lezen-en-opvolgen, planning-opbouwen, planning-op-je-gsm
 synonyms: scrollen, zoomen, overzicht, schaal, dag week maand, alles, volledig scherm, lijst breder maken, kolommen, inklappen, vandaag, begin, verschuiven, slepen, tablet, gsm
 description: scrollen, zoomen, de lijst verbreden, fases inklappen en volledig scherm gebruiken
 intro: |
@@ -27,7 +27,7 @@ faq:
   - q: Kan ik de planning op gsm bekijken?
     a: Ja. Op een gsm zie je geen grafiek maar de Week, de Lijst en de Tijdlijn, met een vinkje om een taak klaar te zetten. Lees het artikel over de planning op je gsm.
   - q: Kan ik de balken slepen om data te wijzigen?
-    a: Nog niet. Je wijzigt een taak via haar paneel of in de lijst. Het slepen van balken volgt later.
+    a: Ja, met de muis. Lees het artikel over de planning aanpassen door te slepen.
 ---
 ## De schaal kiezen
 
@@ -40,11 +40,11 @@ Kies links in de werkbalk een schaal.
 - **Maand** toont een lange planning in een klein stuk.
 - **Alles** past de hele planning in het beeld, zonder scrollbalk.
 
-Bij het wisselen van schaal blijf je op dezelfde datum staan.
+Bij het wisselen van schaal blijf je op dezelfde datum staan. De pijlen tussen de taken zie je op **Dag**, **Week** en **Maand**. Bij **Alles** vallen ze weg als een lange planning te dicht op elkaar staat.
 
 ## Scrollen en verschuiven
 
-Scrol met het muiswiel of de scrollbalken onderaan en rechts van de kaart. Met de muis kun je ook de grafiek vastpakken en slepen. Op een tablet veeg je.
+Scrol met het muiswiel of de scrollbalken onderaan en rechts van de kaart. Met de muis kun je ook de grafiek naast de balken vastpakken en slepen. Op een tablet veeg je.
 Klik je in het scrollvlak, dan werken ook de pijltjestoetsen.
 
 - **Begin** brengt je naar de eerste taak.

@@ -6,11 +6,11 @@ treeOrder: 3
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-12-03
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
-related: planning-handleiding, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-navigeren
-synonyms: planning, bouwplanning, gantt, fase, deelfase, taak, mijlpaal, duur, werkdagen, verplaatsen, inspringen, uitspringen, verwijderen, nummering, wbs, ms project
+related: planning-handleiding, planning-grafiek-slepen, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-navigeren
+synonyms: voorganger trekken, taken koppelen, afhankelijkheid, planning, bouwplanning, gantt, fase, deelfase, taak, mijlpaal, duur, werkdagen, verplaatsen, inspringen, uitspringen, verwijderen, nummering, wbs, ms project
 description: fases en taken aanmaken, met een duur in werkdagen
 intro: |
   Op de pagina **Planning** bouw je de planning van de bouw op. Je geeft elke taak een duur in werkdagen en een voorganger. CPM rekent alle data zelf uit en schuift alles mee als je iets wijzigt.
@@ -18,7 +18,7 @@ before: |
   Je hebt schrijfrecht op de planning. Vul bij het project de **Aanvangsdatum** in, anders rekent de planning vanaf vandaag.
 faq:
   - q: Kan ik een planning laten vertrekken van een schema?
-    a: Nog niet. Je bouwt de planning nu zelf op met fases en taken. Een sjabloon en het importeren van een MS Project-bestand volgen later.
+    a: Ja. Pas een sjabloon toe of importeer een bestand uit MS Project. Je kunt de planning daarna zelf verder aanpassen.
   - q: Wat is het verschil tussen een fase en een taak?
     a: Een fase is een groep taken, zoals Ruwbouw. Ze neemt het begin en het einde over van de taken erin. Een taak heeft zelf een duur.
   - q: Hoe maak ik een mijlpaal?
@@ -51,21 +51,19 @@ Een deelfase springt in onder haar fase. Met **Inspringen** en **Uitspringen** i
 
 ## Rechtstreeks in de grafiek werken
 
-Je kunt de planning ook aanpassen door aan de balken te slepen. Dit werkt met de muis in een planning waarin je mag schrijven.
+In de grafiek kun je met de muis ook meteen werken.
 
-- **Verschuiven**: sleep een balk naar links of rechts. Een label toont de nieuwe startdatum. CPM zet bij de taak **Niet eerder beginnen dan** op die datum (of **Moet beginnen op** als de taak al vastgepind is). Een taak kan niet vroeger starten dan haar voorganger toelaat: de balk blijft daar staan en het label zegt op welke taak ze wacht. Een taak die al werkelijk gestart is, schuift niet.
-- **Duur**: sleep de rechterrand van een balk. Het label toont het aantal werkdagen.
-- **Voortgang**: sleep het streepje op de donkere voortgang van de balk. Het label toont het percentage, in stappen van 5 %.
-- **Een hele fase verschuiven**: sleep de balk van de fase. De balken erin bewegen mee en het label toont de nieuwe start en het aantal werkdagen. CPM zet bij de taken waarmee de fase begint **Niet eerder beginnen dan**; de andere taken volgen hun voorgangers. Afgeronde taken blijven staan. Vroeger schuiven kan niet voorbij een voorganger buiten de fase: de balk blijft dan al tijdens het slepen staan, en het label zegt waarop ze wacht.
-- **Rijen verplaatsen**: sleep een rij aan het handvat ⋮⋮ links van de naam. Laat je ze op het midden van een fase vallen, dan komt ze in die fase. Een lijn toont waar ze terechtkomt.
-- **Toetsenbord**: selecteer een balk met Tab. Met **0** tot **4** zet je de voortgang op 0, 25, 50, 75 of 100 %. Met de pijltjes **←** en **→** schuif je een taak of een fase een werkdag. **Delete** verwijdert (met bevestiging), en de menutoets of **Shift+F10** opent het menu.
-- Een afgeronde taak verschuift niet. Druk op **Esc** om een sleepbeweging te annuleren.
+| Wat je wilt | Hoe | Meer uitleg |
+|---|---|---|
+| Een taak of fase verschuiven | Sleep de balk. | "De planning aanpassen door te slepen" |
+| De duur of de voortgang wijzigen | Sleep de rechterrand of het voortgangsstreepje. | "De planning aanpassen door te slepen" |
+| Een rij verplaatsen | Sleep aan het handvat ⋮⋮. | "De planning aanpassen door te slepen" |
+| Twee taken koppelen | Sleep een bolletje van de ene balk naar de andere taak. | "Voorgangers en wachttijd invullen" |
+| Een koppeling wijzigen of weghalen | Klik op de pijl. | "Voorgangers en wachttijd invullen" |
 
-Wat je sleept, staat meteen op zijn nieuwe plaats. Onderaan zie je **Opslaan en doorrekenen …**; zodra dat verdwijnt, zijn ook de taken die erop wachten verschoven. Lukt het bewaren niet, dan springt de balk terug en krijg je een melding.
+Het menu van een rij open je met **⋯**, of met een **rechtsklik** op de rij in de lijst of op de balk in de grafiek. Bij een taak kies je daar ook meteen de voortgang van 0 tot 100 %, **Vandaag gestart**, **Op schema zetten** en **Vastpinnen op de startdatum**. **Op schema zetten** laat de voortgang volgen hoeveel van de geplande periode voorbij is.
 
 Elke wijziging is met **Ongedaan maken** terug te draaien.
-
-Het menu van een rij open je met **⋯**, of met een **rechtsklik** op de rij in de lijst of op de balk in de grafiek. Bij een taak kies je daar ook meteen de voortgang (0, 25, 50, 75 of 100 %), **Vandaag gestart**, **Op schema zetten** (de voortgang volgt hoeveel van de geplande periode voorbij is) en **Vastpinnen op de startdatum**.
 
 ## Een taak toevoegen
 
@@ -88,6 +86,7 @@ Klik op de drie puntjes bij een rij.
 | Keuze | Wat ze doet |
 |---|---|
 | **Bewerken** | Opent het paneel van de taak of de fase. |
+| **Voorganger trekken** | Enkel bij een taak. Zet de bolletjes aan de balk vast, handig op een tablet. |
 | **Taak eronder toevoegen** of **Taak toevoegen in de fase** | Voegt een taak toe op die plaats. |
 | **Fase eronder toevoegen** | Enkel bij een fase. Voegt een fase toe na deze. |
 | **Markeren als voltooid** | Enkel bij een taak. Zet de voortgang op 100 %. |

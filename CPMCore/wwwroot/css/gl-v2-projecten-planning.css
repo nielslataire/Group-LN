@@ -669,6 +669,24 @@ body.gl-v2-pl-is-dragging, body.gl-v2-pl-is-dragging * { cursor: grabbing !impor
 .gl-v2-pl-card .gl-v2-gantt-bar[data-drag="duur"]:active, .gl-v2-pl-card .gl-v2-gantt-bar[data-drag="voortgang"]:active { cursor: ew-resize; }
 body.gl-v2-pl-is-dragging[data-pl-drag="duur"], body.gl-v2-pl-is-dragging[data-pl-drag="duur"] *,
 body.gl-v2-pl-is-dragging[data-pl-drag="voortgang"], body.gl-v2-pl-is-dragging[data-pl-drag="voortgang"] * { cursor: ew-resize !important; }
+/* Voorgangers trekken: bolletjes aan de balk waarover je gaat, en de lijn naar de andere taak */
+.gl-v2-pl-card .gl-v2-pl-knoop { position: absolute; z-index: 6; width: 11px; height: 11px; border-radius: 50%; background: var(--gl-v2-surface, #fff); box-shadow: inset 0 0 0 2px var(--gl-v2-primary, #00532D); cursor: crosshair; }
+.gl-v2-pl-card .gl-v2-pl-knoop::after { content: ""; position: absolute; inset: -4px -2px; }
+.gl-v2-pl-card .gl-v2-pl-knoop:hover { background: var(--gl-v2-primary, #00532D); }
+.gl-v2-pl-card .gl-v2-pl-knoop { touch-action: none; }
+@media (pointer: coarse) {
+    .gl-v2-pl-card .gl-v2-pl-knoop { width: 17px; height: 17px; margin: -3px 0 0 -3px; }
+    .gl-v2-pl-card .gl-v2-pl-knoop::after { inset: -10px -6px; }
+}
+.gl-v2-pl-vg-zin { margin: 0 0 12px; font: 600 13px/1.5 var(--gl-v2-font-sans); }
+.gl-v2-pl-vg-velden { display: flex; flex-direction: column; gap: 12px; }
+.gl-v2-pl-vg-weg { margin-right: auto; color: var(--gl-v2-danger, #8B2A2A); }
+.gl-v2-pl-card .gl-v2-pl-koppellijn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 7; overflow: visible; pointer-events: none; }
+.gl-v2-pl-card .gl-v2-pl-koppellijn line { stroke: var(--gl-v2-muted-light, #9aa898); stroke-width: 2; stroke-dasharray: 5 4; }
+.gl-v2-pl-card .gl-v2-pl-koppellijn.is-ok line { stroke: var(--gl-v2-primary, #00532D); }
+.gl-v2-pl-card .gl-v2-gantt-bar.is-koppeldoel { outline: 2.5px solid var(--gl-v2-primary, #00532D); outline-offset: 2px; }
+.gl-v2-pl-card .gl-v2-gantt-bar.is-koppelfout { outline: 2.5px solid var(--gl-v2-danger, #8B2A2A); outline-offset: 2px; }
+body.gl-v2-pl-is-dragging[data-pl-drag="koppel"], body.gl-v2-pl-is-dragging[data-pl-drag="koppel"] * { cursor: crosshair !important; }
 .gl-v2-pl-draglabel { position: fixed; z-index: 1200; padding: 3px 9px; border-radius: 6px; background: var(--gl-v2-ink, #1c1b19); color: #fff; font: 600 12px var(--gl-v2-font-sans); pointer-events: none; white-space: nowrap; }
 .gl-v2-pl-grip { display: inline-flex; align-items: center; margin-right: 2px; color: var(--gl-v2-text-muted, #999); cursor: grab; opacity: 0; transition: opacity .12s; touch-action: none; }
 .gl-v2-pl-r:hover .gl-v2-pl-grip, .gl-v2-pl-grip:focus-visible { opacity: 1; }

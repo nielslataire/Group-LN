@@ -5,7 +5,7 @@ namespace FacadeCore;
 /// <summary>Eén wijziging aan de bouwplanning, vanuit de pagina. <see cref="Type"/> bepaalt welke velden gelezen worden.</summary>
 public sealed class PlanningCommando
 {
-    /// <summary>sjabloonToepassen · taakToevoegen · faseToevoegen · wijzig · verwijder · verplaats · verschuifFase · basisVastleggen · verletMeetellen · herstel · planningToevoegen · planningWijzig · planningVerwijder · importeren</summary>
+    /// <summary>sjabloonToepassen · taakToevoegen · faseToevoegen · wijzig · verwijder · verplaats · verschuifFase · voorgangerToevoegen · voorgangerVerwijderen · basisVastleggen · verletMeetellen · herstel · planningToevoegen · planningWijzig · planningVerwijder · importeren</summary>
     public string Type { get; set; } = "";
 
     /// <summary>De planning (hoofdplanning of bouwdeel) waarop het commando slaat; leeg of 0 = de hoofdplanning. Bij planningWijzig/planningVerwijder: de planning zelf.</summary>

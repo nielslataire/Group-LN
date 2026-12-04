@@ -571,14 +571,15 @@
             (r.voorgangerLinks || []).forEach(function (l) {
                 var van = rowByKey("t" + l.taakId);
                 if (!van) return; // voorganger uit de hoofdplanning: staat niet in deze grafiek
-                links.push({ from: "t" + l.taakId, to: r.sleutel, type: l.type, critical: !!(r.kritiek && van && van.kritiek) });
+                links.push({ from: "t" + l.taakId, to: r.sleutel, type: l.type, critical: !!(r.kritiek && van && van.kritiek), title: koppelZin(van, r, l.type, l.wacht) });
             });
         });
         gantt = window.GlV2Gantt.render($("gl-v2-pl-gantt"), {
             rows: rows, links: links, nonWorking: state.nietWerkdagen || [], today: todayIso(), deadline: (state.kop || {}).deadline || null,
             scale: ui.scale, fitWidth: Math.max(320, scroller.clientWidth - curListW - 24), showCritical: ui.kritiek, showBase: ui.basis, rowHeight: 34
         }, {
-            onOpen: function (key) { selected = key; markSelected(); if (canWrite) openEdit(key); }
+            onOpen: function (key) { selected = key; markSelected(); if (canWrite) openEdit(key); },
+            onLink: canWrite ? openKoppeling : null
         });
         var todayBtn = $("gl-v2-pl-today");
         todayBtn.disabled = !gantt.hasToday;
@@ -1017,7 +1018,10 @@
         if (bar.getAttribute("data-drag") !== m) bar.setAttribute("data-drag", m);
     });
     $("gl-v2-pl-gantt").addEventListener("pointerdown", function (e) {
-        if (!canWrite || !gantt || e.button !== 0 || e.pointerType === "touch") return;
+        if (!canWrite || !gantt || e.button !== 0) return;
+        var knoop = e.target.closest(".gl-v2-pl-knoop");
+        if (knoop) { e.preventDefault(); startKoppel(knoop, e); return; }   // ook met de vinger
+        if (e.pointerType === "touch") return;
         var bar = e.target.closest(".gl-v2-gantt-bar"); if (!bar) return;
         var r = rowByKey(bar.getAttribute("data-key")); if (!r || !r.start) return;
         var rect = bar.getBoundingClientRect(), mode = r.soort === "fase" ? "fase" : dragModeBij(e.clientX, rect, r);
@@ -1090,6 +1094,216 @@
             schuifTaak(r, nIso(verschuifWerkdagen(isoN(r.start), e.key === "ArrowLeft" ? -1 : 1)), true);
         }
     });
+
+    // ── Voorgangers trekken: van een bolletje aan een balk naar een andere taak ──
+    // Rechts (einde) = de andere taak begint erna (FS); links (begin) = ze begint samen met deze (SS).
+    var knopen = null, koppel = null;   // knopen = { key, els }
+    function wisKnopen() { if (!knopen) return; knopen.els.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); }); knopen = null; }
+    function toonKnopen(bar) {
+        var key = bar.getAttribute("data-key"), r = rowByKey(key);
+        if (knopen && knopen.key === key && knopen.els[0].isConnected) return;
+        wisKnopen();
+        if (!canWrite || !r || r.soort !== "taak" || !r.start) return;
+        var ruit = r.isMijlpaal, mid = bar.offsetTop + bar.offsetHeight / 2;
+        var els = [["begin", bar.offsetLeft - (ruit ? 14 : 13)], ["einde", bar.offsetLeft + bar.offsetWidth + (muntje(r) ? 15 : ruit ? 3 : 2)]].map(function (k) {
+            var el = document.createElement("span");
+            el.className = "gl-v2-pl-knoop is-" + k[0];
+            el.setAttribute("data-key", key); el.setAttribute("data-kant", k[0]); el.setAttribute("aria-hidden", "true");
+            el.title = k[0] === "einde" ? "Sleep naar een taak die hierna begint" : "Sleep naar een taak die samen met deze begint";
+            el.style.left = k[1] + "px"; el.style.top = (mid - 5.5) + "px";
+            bar.parentNode.appendChild(el);
+            return el;
+        });
+        knopen = { key: key, els: els };
+    }
+    $("gl-v2-pl-gantt").addEventListener("pointermove", function (e) {
+        if (drag || koppel || pan || e.pointerType === "touch") return;
+        var bar = e.target.closest ? e.target.closest(".gl-v2-gantt-bar") : null;
+        if (bar) toonKnopen(bar);
+        else if (knopen && !e.target.closest(".gl-v2-pl-knoop") && gantt && gantt.keyAt(e.clientY) !== knopen.key) wisKnopen();
+    });
+    $("gl-v2-pl-gantt").addEventListener("pointerleave", function () { if (!koppel && !(knopen && knopen.vast)) wisKnopen(); });
+    // Aanraakscherm: er is geen "erover gaan", dus zet het rijmenu de bolletjes vast tot je ergens anders tikt
+    function koppelenVanaf(key) {
+        gantt.scrollToKey(key, scrollEl);
+        var bar = document.querySelector("#gl-v2-pl-gantt .gl-v2-gantt-bar[data-key=\"" + key + "\"]"); if (!bar) return;
+        wisKnopen(); toonKnopen(bar); if (knopen) knopen.vast = true;
+        toast("info", "Sleep een bolletje naar een andere taak", "Rechts: die taak begint erna. Links: ze begint samen met deze.");
+    }
+    document.addEventListener("pointerdown", function (e) { if (knopen && knopen.vast && !(e.target.closest && e.target.closest(".gl-v2-pl-knoop"))) wisKnopen(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !koppel) wisKnopen(); });
+
+    // Wacht taak a (rechtstreeks of via andere) al op taak b?
+    function wachtOp(a, b) {
+        var gezien = {}, rij = [a];
+        while (rij.length) {
+            var x = rij.pop();
+            var l = x.voorgangerLinks || [];
+            for (var i = 0; i < l.length; i++) {
+                if (l[i].taakId === b.id) return true;
+                if (gezien[l[i].taakId]) continue;
+                gezien[l[i].taakId] = true;
+                var v = rowByKey("t" + l[i].taakId); if (v) rij.push(v);
+            }
+        }
+        return false;
+    }
+    // Wat gebeurt er als je hier loslaat? { ok, tekst }
+    function koppelOordeel(van, naar, type) {
+        if (!naar) return { ok: false, tekst: "Laat los op een taak" };
+        if (naar.soort !== "taak") return { ok: false, tekst: "Kies een taak, geen fase (klap de fase open)" };
+        if (naar.id === van.id) return { ok: false, tekst: "Laat los op een andere taak" };
+        var al = (naar.voorgangerLinks || []).filter(function (l) { return l.taakId === van.id; })[0];
+        if (al && al.type === type) return { ok: false, tekst: naar.wbs + " wacht al op " + van.wbs };
+        if (wachtOp(van, naar)) return { ok: false, tekst: "Kan niet: " + van.wbs + " wacht al op " + naar.wbs };
+        return { ok: true, tekst: naar.wbs + " " + naar.naam + (type === "SS" ? " begint samen met " : " begint na ") + van.wbs };
+    }
+    function zonderVoorganger(r, v) {
+        r.voorgangerLinks = (r.voorgangerLinks || []).filter(function (l) { return l.taakId !== v.id; });
+        r.voorgangers = (r.voorgangers || "").split("; ").filter(function (t) { return t && !new RegExp("^" + v.wbs.replace(/\./g, "\\.") + "(FS|SS|FF|SF)?([+-]\\d+d)?$").test(t); }).join("; ");
+    }
+    function voorlopigeOntkoppeling(naarKey, vanKey) { return function () { var r = rowByKey(naarKey), v = rowByKey(vanKey); if (r && v) zonderVoorganger(r, v); }; }
+    function voorlopigeKoppeling(naarKey, vanKey, type, nieuweWacht) {
+        return function () {
+            var r = rowByKey(naarKey), v = rowByKey(vanKey); if (!r || !v) return;
+            var oud = (r.voorgangerLinks || []).filter(function (l) { return l.taakId === v.id; })[0], wacht = nieuweWacht != null ? nieuweWacht : oud ? oud.wacht : 0;
+            zonderVoorganger(r, v);
+            r.voorgangerLinks = r.voorgangerLinks.concat([{ taakId: v.id, type: type, wacht: wacht }]);
+            r.voorgangers = (r.voorgangers ? r.voorgangers + "; " : "") + v.wbs + (type === "FS" ? "" : type) + (wacht ? (wacht > 0 ? "+" : "-") + Math.abs(wacht) + "d" : "");
+            if (!r.start || !v.start || type === "FF" || type === "SF") return;   // die twee rekent enkel de server
+            var basis = type === "SS" ? isoN(v.start) : verschuifWerkdagen(isoN(v.einde), 1);
+            var vroegst = nIso(wacht ? verschuifWerkdagen(basis, wacht) : basis);
+            if (!r.vroegsteStart || vroegst > r.vroegsteStart) { r.vroegsteStart = vroegst; r.vroegsteDoor = v.wbs; }
+            if (vroegst > r.start && r.beperking !== 1 && !r.werkelijkStart && !r.afgerond) { r.start = vroegst; r.einde = eindeVan(vroegst, r.duur); fasesBijwerken(); }
+        };
+    }
+    function koppelTaken(van, naar, type) {
+        var naarKey = naar.sleutel;
+        send({ type: "voorgangerToevoegen", id: naar.id, velden: { voorganger: van.id, type: type } }, {
+            voorlopig: voorlopigeKoppeling(naarKey, van.sleutel, type),
+            after: function (res) {
+                var nu = (res._rijen || []).filter(function (x) { return x.sleutel === naarKey; })[0];
+                if (!nu) return;
+                if (nu.beperking === 1) toast("info", nu.wbs + " is vastgepind", "Ze blijft op " + fmtFull(nu.start) + " staan en wacht niet op de nieuwe voorganger.");
+                else if (!nu.afgerond && nu.beperking === 2 && nu.beperkingDatum === nu.start && nu.vroegsteStart && nu.start > nu.vroegsteStart)
+                    toast("info", nu.wbs + " start pas op " + fmtFull(nu.start), "Door Niet eerder beginnen dan. Zet de beperking op Zo vroeg mogelijk om aan te sluiten.");
+            }
+        });
+    }
+    function startKoppel(knoop, e) {
+        var van = rowByKey(knoop.getAttribute("data-key")); if (!van) return;
+        var body = knoop.parentNode, br = body.getBoundingClientRect(), kr = knoop.getBoundingClientRect();
+        var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), lijn = document.createElementNS(NS, "line");
+        svg.setAttribute("class", "gl-v2-pl-koppellijn"); svg.setAttribute("aria-hidden", "true"); svg.appendChild(lijn); body.appendChild(svg);
+        var x = kr.left + kr.width / 2 - br.left, y = kr.top + kr.height / 2 - br.top;
+        lijn.setAttribute("x1", x); lijn.setAttribute("y1", y); lijn.setAttribute("x2", x); lijn.setAttribute("y2", y);
+        koppel = { van: van, type: knoop.getAttribute("data-kant") === "begin" ? "SS" : "FS", body: body, svg: svg, lijn: lijn, mx: e.clientX, my: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, doel: null, ok: false, markering: null, lus: null };
+        document.body.classList.add("gl-v2-pl-is-dragging"); document.body.setAttribute("data-pl-drag", "koppel");
+        koppel.lus = window.setInterval(koppelScroll, 30);
+    }
+    function markeer(sleutel, cls) {
+        if (koppel.markering) koppel.markering.classList.remove("is-koppeldoel", "is-koppelfout");
+        koppel.markering = sleutel ? koppel.body.querySelector(".gl-v2-gantt-bar[data-key=\"" + sleutel + "\"]") : null;
+        if (koppel.markering) koppel.markering.classList.add(cls);
+    }
+    // Het doel is de rij onder de aanwijzer, in de grafiek of in de lijst
+    function koppelBij(mx, my) {
+        var br = koppel.body.getBoundingClientRect();
+        koppel.lijn.setAttribute("x2", mx - br.left); koppel.lijn.setAttribute("y2", my - br.top);
+        var el = document.elementFromPoint(mx, my), rij = el && el.closest ? el.closest("#gl-v2-pl-list .gl-v2-pl-r") : null;
+        var key = rij ? rij.getAttribute("data-key") : el && el.closest && el.closest(".gl-v2-pl-chart") ? gantt.keyAt(my) : null;
+        var naar = key ? rowByKey(key) : null;
+        if (naar && naar.sleutel === koppel.van.sleutel) naar = null;
+        var o = koppelOordeel(koppel.van, naar, koppel.type);
+        koppel.doel = naar; koppel.ok = o.ok;
+        markeer(naar ? naar.sleutel : null, o.ok ? "is-koppeldoel" : "is-koppelfout");
+        koppel.svg.classList.toggle("is-ok", o.ok);
+        zetDragLabel(mx, my, o.tekst);
+    }
+    // Aan de rand van het scrollvlak schuift de planning mee, zodat ook een verre taak bereikbaar is
+    function koppelScroll() {
+        if (!koppel || !koppel.moved) return;
+        var r = scrollEl.getBoundingClientRect(), dx = 0, dy = 0, rand = 36;
+        if (koppel.my > r.bottom - rand) dy = 12; else if (koppel.my < r.top + window.GlV2Gantt.HEAD_HEIGHT + rand) dy = -12;
+        if (koppel.mx > r.right - rand) dx = 14; else if (koppel.mx < r.left + curListW + rand && koppel.mx > r.left + curListW) dx = -14;
+        if (!dx && !dy) return;
+        var l = scrollEl.scrollLeft, t = scrollEl.scrollTop;
+        scrollEl.scrollLeft += dx; scrollEl.scrollTop += dy;
+        if (scrollEl.scrollLeft !== l || scrollEl.scrollTop !== t) koppelBij(koppel.mx, koppel.my);
+    }
+    function eindeKoppel(commit) {
+        if (!koppel) return;
+        markeer(null);
+        var k = koppel; koppel = null;
+        window.clearInterval(k.lus);
+        if (k.svg.parentNode) k.svg.parentNode.removeChild(k.svg);
+        document.body.classList.remove("gl-v2-pl-is-dragging"); document.body.removeAttribute("data-pl-drag"); wisDragLabel(); wisKnopen();
+        if (!k.moved) return;
+        suppressClick = true; window.setTimeout(function () { suppressClick = false; }, 0);
+        var naar = k.doel && rowByKey(k.doel.sleutel), van = rowByKey(k.van.sleutel);
+        if (commit && k.ok && naar && van) koppelTaken(van, naar, k.type);
+    }
+    document.addEventListener("pointermove", function (e) {
+        if (!koppel) return;
+        if (e.buttons === 0) { eindeKoppel(false); return; }
+        if (!koppel.body.isConnected) { eindeKoppel(false); return; }   // de planning is intussen herterekend door een antwoord van de server
+        koppel.mx = e.clientX; koppel.my = e.clientY;
+        if (!koppel.moved && Math.abs(e.clientX - koppel.x0) + Math.abs(e.clientY - koppel.y0) < 4) return;
+        koppel.moved = true; koppelBij(e.clientX, e.clientY);
+    });
+    document.addEventListener("pointerup", function () { eindeKoppel(true); });
+    document.addEventListener("pointercancel", function () { eindeKoppel(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && koppel) eindeKoppel(false); });
+
+    // ── Een bestaande pijl aanklikken: soort en wachttijd wijzigen, of het verband weghalen ──
+    var SOORTEN = [
+        { value: "FS", text: "Begint na het einde (FS)", zin: " begint na " },
+        { value: "SS", text: "Begint samen met de start (SS)", zin: " begint samen met " },
+        { value: "FF", text: "Eindigt samen met het einde (FF)", zin: " eindigt samen met " },
+        { value: "SF", text: "Eindigt bij de start (SF)", zin: " eindigt bij de start van " }
+    ];
+    function soortVan(type) { return SOORTEN.filter(function (s) { return s.value === type; })[0] || SOORTEN[0]; }
+    function koppelZin(van, naar, type, wacht) {
+        return naar.wbs + " " + naar.naam + soortVan(type).zin + van.wbs + " " + van.naam + (wacht ? " (" + (wacht > 0 ? "+" : "−") + dagen(Math.abs(wacht)) + ")" : "");
+    }
+    var open_ = null;   // { vanKey, naarKey }
+    function openKoppeling(vanKey, naarKey) {
+        var van = rowByKey(vanKey), naar = rowByKey(naarKey), m = modal("gl-v2-pl-vg"); if (!van || !naar || !m) return;
+        var l = (naar.voorgangerLinks || []).filter(function (x) { return x.taakId === van.id; })[0]; if (!l) return;
+        open_ = { vanKey: vanKey, naarKey: naarKey };
+        $("gl-v2-pl-vg-zin").textContent = koppelZin(van, naar, l.type, l.wacht);
+        setSelect("gl-v2-pl-vg-soort", SOORTEN.map(function (s) { return { value: s.value, text: s.text }; }), l.type);
+        $("gl-v2-pl-vg-wacht").value = l.wacht || 0;
+        $("gl-v2-pl-vg-fout").hidden = true;
+        m.show();
+    }
+    function koppelingRijen() { var v = open_ && rowByKey(open_.vanKey), n = open_ && rowByKey(open_.naarKey); return v && n ? { van: v, naar: n } : null; }
+    var vgModal = $("gl-v2-pl-vg");
+    if (vgModal) {
+        vgModal.querySelector("form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var k = koppelingRijen(); if (!k) { modal("gl-v2-pl-vg").hide(); return; }
+            var tekst = $("gl-v2-pl-vg-wacht").value.trim(), wacht = tekst === "" ? 0 : Number(tekst);
+            if (!Number.isInteger(wacht) || Math.abs(wacht) > 2000) { var f = $("gl-v2-pl-vg-fout"); f.textContent = "Vul een geheel aantal werkdagen in (negatief = overlap)."; f.hidden = false; return; }
+            var type = getSelect("gl-v2-pl-vg-soort") || "FS";
+            modal("gl-v2-pl-vg").hide();
+            send({ type: "voorgangerToevoegen", id: k.naar.id, velden: { voorganger: k.van.id, type: type, wacht: wacht } }, { voorlopig: voorlopigeKoppeling(k.naar.sleutel, k.van.sleutel, type, wacht) });
+        });
+        $("gl-v2-pl-vg-weg").addEventListener("click", function () {
+            var k = koppelingRijen(), keuze = open_; if (!k) return;
+            var desc = k.naar.wbs + " " + k.naar.naam + " wacht dan niet meer op " + k.van.wbs + " " + k.van.naam + ". Beide taken blijven bestaan. Je kan dit ongedaan maken.";
+            // eerst dit venster dicht, dan de bevestiging; wie annuleert komt hier terug
+            vgModal.addEventListener("hidden.bs.modal", function () {
+                var vraag = window.GlV2Bevestig ? window.GlV2Bevestig({ title: "Voorganger verwijderen?", desc: desc, ok: "Verwijderen", tone: "danger", icon: "ph-trash" }) : Promise.resolve(window.confirm(desc));
+                vraag.then(function (ok) {
+                    if (!ok) { openKoppeling(keuze.vanKey, keuze.naarKey); return; }
+                    var nu = rowByKey(keuze.naarKey), v = rowByKey(keuze.vanKey); if (!nu || !v) return;
+                    send({ type: "voorgangerVerwijderen", id: nu.id, velden: { voorganger: v.id } }, { voorlopig: voorlopigeOntkoppeling(keuze.naarKey, keuze.vanKey) });
+                });
+            }, { once: true });
+            modal("gl-v2-pl-vg").hide();
+        });
+    }
 
     // Rijen slepen aan het ⋮⋮-handvat: naar een andere plaats of fase
     var rijDrag = null, dropLijn = null, dropInto = null;
@@ -1169,6 +1383,7 @@
             if (!r.afgerond) h += menuItem("volgens-schema", "ph-calendar-check", "Op schema zetten");
         }
         h += menuItem("edit", "ph-pencil-simple", "Bewerken…");
+        if (!fase && r.start) h += menuItem("koppelen", "ph-flow-arrow", "Voorganger trekken");
         h += menuItem(fase ? "add-in" : "add-after", "ph-plus", fase ? "Taak toevoegen in de fase" : "Taak eronder toevoegen");
         if (fase) h += menuItem("add-fase", "ph-stack-plus", "Fase eronder toevoegen");
         if (!fase) h += menuItem("tick", r.afgerond ? "ph-circle" : "ph-check-circle", r.afgerond ? "Niet meer voltooid" : "Markeren als voltooid");
@@ -1190,6 +1405,7 @@
         if (window.GlV2Menu) window.GlV2Menu.closeAll();
         var act = b.getAttribute("data-menu");
         if (act === "edit") openEdit(r.sleutel);
+        else if (act === "koppelen") koppelenVanaf(r.sleutel);
         else if (act === "add-in") openNieuwTaak({ sectieId: r.id });
         else if (act === "add-after") openNieuwTaak({ sectieId: r.ouderFaseId, naId: r.id, naSoort: "taak" });
         else if (act === "add-fase") openNieuwFase({ faseplaats: "na:" + r.id });
@@ -1362,7 +1578,7 @@
             return;
         }
         // De grafiek vastpakken en verschuiven (enkel met de muis; aanraking scrolt zelf). Een balk aanklikken blijft een klik.
-        if (e.button !== 0 || e.pointerType !== "mouse" || !e.target.closest(".gl-v2-pl-chart") || e.target.closest(".gl-v2-gantt-bar")) return;
+        if (e.button !== 0 || e.pointerType !== "mouse" || !e.target.closest(".gl-v2-pl-chart") || e.target.closest(".gl-v2-gantt-bar, .gl-v2-pl-knoop")) return;
         pan = { x: e.clientX, y: e.clientY, l: scrollEl.scrollLeft, t: scrollEl.scrollTop, moved: false };
     });
     function endPan() {

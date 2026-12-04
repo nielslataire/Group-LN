@@ -5,10 +5,10 @@ treeOrder: 1
 role: Projectleider
 device: Desktop · tablet
 minutes: 10
-updated: 2026-11-15
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
-related: planning-voorbereiden, planning-opbouwen, planning-per-bouwdeel, planning-importeren-ms-project, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-lezen-en-opvolgen, basisplanning-vastleggen, planning-bijhouden-tijdens-de-bouw, planning-voortgang-budget, planning-navigeren, planning-problemen-oplossen
+related: planning-voorbereiden, planning-opbouwen, planning-grafiek-slepen, planning-per-bouwdeel, planning-importeren-ms-project, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke, planning-lezen-en-opvolgen, basisplanning-vastleggen, planning-bijhouden-tijdens-de-bouw, planning-voortgang-budget, planning-navigeren, planning-problemen-oplossen
 synonyms: planning, bouwplanning, planning opstellen, planning maken, gantt, werkwijze, handleiding, fases, taken, mijlpaal, voorgangers, kritiek pad, deadline, oplevering
 description: de hele planning van een bouwproject opbouwen, controleren en opvolgen, stap voor stap
 intro: |
@@ -23,7 +23,7 @@ faq:
   - q: Hoe gedetailleerd moet de planning zijn?
     a: Hou taken groot genoeg om op te volgen, meestal van 2 tot 15 werkdagen. Splits enkel een taak op als twee ploegen of twee leveranciers erin werken, of als er iets op moet wachten.
   - q: Kan ik de planning importeren of exporteren?
-    a: Nog niet. Importeren uit MS Project of Excel, exporteren naar Excel of PDF, planningssjablonen en het slepen van balken volgen later. Je bouwt de planning nu in de lijst op.
+    a: Ja. Je importeert uit MS Project, exporteert naar Excel en drukt af als PDF. Zie de artikels over importeren en afdrukken.
   - q: Kan ik de planning laten vertrekken van het budget?
     a: Nog niet. Je maakt fases en taken zelf aan. Wel kun je een fase koppelen aan een lot uit het budget, zodat de voortgang van de taken meetelt voor de fysieke voortgang van het project.
   - q: Hoe krijgt het Traject de data uit de planning?
@@ -75,13 +75,17 @@ Een droogtijd of wachttijd zonder werk maak je als gewone taak met een duur, zoa
 
 ## De taken aan elkaar koppelen
 
-Bij **Voorgangers** typ je het nummer van de taak die eerst klaar moet zijn, bijvoorbeeld **5.1**. CPM vult de taak erboven alvast in.
+Je koppelt taken in de grafiek of in de lijst. In de grafiek sleep je het bolletje na een balk naar de taak die erna begint. In de lijst typ je bij **Voorgangers** het nummer van de taak die eerst klaar moet zijn, bijvoorbeeld **5.1**. CPM vult de taak erboven alvast in.
 
 - Tegelwerken start pas na de droogtijd: **5.3**.
 - Rioleringswerken starten drie werkdagen na de start van de funderingen: **2.1SS+3d**.
 - Pleisterwerk wacht op twee taken: **4.1; 4.2**.
 
 Lees "Voorgangers en wachttijd invullen" voor alle soorten. Vanaf nu schuift alles vanzelf mee als een taak uitloopt. Een taak zonder voorganger start op de eerste projectdag en krijgt een aandachtspunt.
+
+## Bijsturen in de grafiek
+
+Staat de planning er, dan stuur je ze snel bij door te slepen. Verschuif een taak of een hele fase, of sleep de rechterrand om de duur te wijzigen. Klik op een pijl om een koppeling te wijzigen of weg te halen. Lees "De planning aanpassen door te slepen".
 
 ## Datums vastzetten waar nodig
 

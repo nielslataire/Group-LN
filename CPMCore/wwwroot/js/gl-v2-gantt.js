@@ -3,7 +3,7 @@
    de zaak van de pagina; elke rij is rowHeight hoog zodat lijst en grafiek naast elkaar lopen.
 
    Gebruik:
-     var g = GlV2Gantt.render(containerEl, model, { onOpen: function (key) {}, onSelect: function (key) {} });
+     var g = GlV2Gantt.render(containerEl, model, { onOpen: function (key) {}, onSelect: function (key) {}, onLink: function (vanKey, naarKey) {} });   // onLink maakt de pijlen klikbaar
      g.scrollToToday(scroller); g.scrollToKey("t12", scroller); g.hover("t12"); g.select("t12");
 
    De kop (twee rijen, 48px) is position:sticky; top:0 en de maand-/jaarlabels plakken links in beeld (sticky). Dat werkt enkel als de
@@ -181,7 +181,8 @@
 
         // ── afhankelijkheden (bij een heel kleine schaal enkel ruis: dan niet tekenen) ──
         var paths = "";
-        if (px >= 4) (model.links || []).forEach(function (l) {
+        var stomp = px < 4 ? 4 : 7; // het rechte stukje voor en na een knik: korter op de maandschaal
+        if (px >= 2.5) (model.links || []).forEach(function (l) {
             var a = rows[idx[l.from]], b = rows[idx[l.to]];
             if (!a || !b || !a.start || !b.start) return;
             var type = l.type || "FS";
@@ -194,19 +195,22 @@
             if (by === ay) mid = ay + rh / 2;
             var p;
             if (type === "FS") {
-                var xo = ax + 7, xi = bx - 7;
+                var xo = ax + stomp, xi = bx - stomp;
                 p = xi >= xo ? "M" + r1(ax) + "," + ay + " H" + r1(xo) + " V" + by + " H" + r1(bx)
                              : "M" + r1(ax) + "," + ay + " H" + r1(xo) + " V" + mid + " H" + r1(xi) + " V" + by + " H" + r1(bx);
             } else if (type === "SS") {
-                var ch = Math.min(ax, bx) - 7;
+                var ch = Math.min(ax, bx) - stomp;
                 p = "M" + r1(ax) + "," + ay + " H" + r1(ch) + " V" + by + " H" + r1(bx);
             } else if (type === "FF") {
-                var ch2 = Math.max(ax, bx) + 7;
+                var ch2 = Math.max(ax, bx) + stomp;
                 p = "M" + r1(ax) + "," + ay + " H" + r1(ch2) + " V" + by + " H" + r1(bx);
             } else { // SF
-                p = "M" + r1(ax) + "," + ay + " H" + r1(ax - 7) + " V" + mid + " H" + r1(bx + 7) + " V" + by + " H" + r1(bx);
+                p = "M" + r1(ax) + "," + ay + " H" + r1(ax - stomp) + " V" + mid + " H" + r1(bx + stomp) + " V" + by + " H" + r1(bx);
             }
-            paths += "<path d=\"" + p + "\" class=\"gl-v2-gantt-link" + (l.critical && model.showCritical ? " is-critical" : "") + "\" marker-end=\"url(#gl-v2-gantt-arrow" + (l.critical && model.showCritical ? "-c" : "") + ")\" />";
+            var pad = "<path d=\"" + p + "\" class=\"gl-v2-gantt-link" + (l.critical && model.showCritical ? " is-critical" : "") + "\" marker-end=\"url(#gl-v2-gantt-arrow" + (l.critical && model.showCritical ? "-c" : "") + ")\" />";
+            // Klikbare pijlen: een breder onzichtbaar pad eroverheen vangt de aanwijzer
+            if (opts.onLink) pad = "<g class=\"gl-v2-gantt-linkgroep\">" + pad + "<path d=\"" + p + "\" class=\"gl-v2-gantt-linkhit\" data-from=\"" + esc(l.from) + "\" data-to=\"" + esc(l.to) + "\">" + (l.title ? "<title>" + esc(l.title) + "</title>" : "") + "</path></g>";
+            paths += pad;
         });
 
         // ── vandaag en deadline: de lijn loopt door de hele grafiek, het label plakt onder de kop ──
@@ -228,8 +232,8 @@
             "<i class=\"gl-v2-gantt-band is-hover\" hidden style=\"height:" + rh + "px\"></i><i class=\"gl-v2-gantt-band is-sel\" hidden style=\"height:" + rh + "px\"></i>" +
             shade + lines + marks +
             "<svg class=\"gl-v2-gantt-svg\" width=\"" + width + "\" height=\"" + height + "\" aria-hidden=\"true\">" +
-            "<defs><marker id=\"gl-v2-gantt-arrow\" markerWidth=\"7\" markerHeight=\"7\" refX=\"6\" refY=\"3.5\" orient=\"auto\"><path d=\"M0,0 L7,3.5 L0,7 z\" class=\"gl-v2-gantt-arrow\"/></marker>" +
-            "<marker id=\"gl-v2-gantt-arrow-c\" markerWidth=\"7\" markerHeight=\"7\" refX=\"6\" refY=\"3.5\" orient=\"auto\"><path d=\"M0,0 L7,3.5 L0,7 z\" class=\"gl-v2-gantt-arrow is-critical\"/></marker></defs>" +
+            "<defs><marker id=\"gl-v2-gantt-arrow\" markerUnits=\"userSpaceOnUse\" viewBox=\"0 0 7 7\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"3.5\" orient=\"auto\"><path d=\"M0,0 L7,3.5 L0,7 z\" class=\"gl-v2-gantt-arrow\"/></marker>" +
+            "<marker id=\"gl-v2-gantt-arrow-c\" markerUnits=\"userSpaceOnUse\" viewBox=\"0 0 7 7\" markerWidth=\"8\" markerHeight=\"8\" refX=\"6\" refY=\"3.5\" orient=\"auto\"><path d=\"M0,0 L7,3.5 L0,7 z\" class=\"gl-v2-gantt-arrow is-critical\"/></marker></defs>" +
             paths + "</svg>" + bases + bars + labels +
             "</div></div>";
 
@@ -240,6 +244,8 @@
         var bandSel = el.querySelector(".gl-v2-gantt-band.is-sel");
 
         el.onclick = function (ev) {
+            var pijl = ev.target.closest(".gl-v2-gantt-linkhit");
+            if (pijl) { if (opts.onLink) opts.onLink(pijl.getAttribute("data-from"), pijl.getAttribute("data-to")); return; }
             var bar = ev.target.closest(".gl-v2-gantt-bar");
             if (!bar) return;
             if (opts.onSelect) opts.onSelect(bar.getAttribute("data-key"));

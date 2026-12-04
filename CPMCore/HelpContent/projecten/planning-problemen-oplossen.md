@@ -6,10 +6,10 @@ treeOrder: 11
 role: Projectleider
 device: Desktop · tablet
 minutes: 6
-updated: 2026-11-15
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
-related: planning-handleiding, planning-lezen-en-opvolgen, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke
+related: planning-handleiding, planning-grafiek-slepen, planning-lezen-en-opvolgen, voorgangers-en-wachttijd-invullen, taak-datums-en-verantwoordelijke
 synonyms: aandachtspunt, melding, waarschuwing, fout, cyclus, geen voorganger, te laat, deadline overschreden, conflict, herladen, opslaan mislukt, kan niet
 description: wat elke melding en foutboodschap in de planning betekent en hoe je ze oplost
 intro: |
@@ -65,6 +65,17 @@ Bij een foutboodschap is er niets bewaard.
 | "Een taak hoort altijd in een fase." | Je probeerde een taak uit haar hoogste fase te halen. Verplaats ze naar een andere fase. |
 | "Kies eerst een budgetlot om de voortgang te laten meetellen." | Kies eerst een lot bij de fase. |
 | "De voortgang moet tussen 0 en 100 liggen." | Typ een percentage van 0 tot 100. |
+
+## Meldingen bij slepen en koppelen
+
+| Melding | Wat het betekent | Wat je doet |
+|---|---|---|
+| **De taak kan niet verschuiven** | Ze wacht op een voorganger, of ze is al gestart. | Pas de voorganger of de wachttijd aan. |
+| **De fase kan niet verschuiven** | Iets buiten de fase houdt haar tegen, of haar taken zijn al gestart. | Pas die voorganger of de wachttijd aan. |
+| **De taak start op** een andere datum | Een voorganger of een beperking bepaalt de start. | Open de taak en kijk bij de beperking. |
+| Een taak **start pas op** een latere datum, na het koppelen | De taak heeft **Niet eerder beginnen dan**. | Zet de beperking op **Zo vroeg mogelijk**. |
+| Een taak **is vastgepind**, na het koppelen | Ze blijft op haar datum en wacht niet. | Hef het vastpinnen op via het menu van de rij. |
+| **Kan niet** bij de muis tijdens het koppelen | De twee taken zouden op elkaar wachten. | Haal eerst de andere koppeling weg. |
 
 ## Als iemand anders ook werkt
 
