@@ -51,6 +51,9 @@
 
 .gl-v2 .gl-v2-gantt-link { fill: none; stroke: var(--gl-v2-muted-light, #9aa898); stroke-width: 1.2; }
 .gl-v2 .gl-v2-gantt-link.is-critical { stroke: var(--gl-v2-danger, #8B2A2A); }
+.gl-v2 .gl-v2-gantt-linkhit { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: pointer; }
+.gl-v2 .gl-v2-gantt-linkgroep:hover .gl-v2-gantt-link { stroke: var(--gl-v2-primary, #00532D); stroke-width: 2.5; }
+@media (pointer: coarse) { .gl-v2 .gl-v2-gantt-linkhit { stroke-width: 18; } }
 .gl-v2 .gl-v2-gantt-arrow { fill: var(--gl-v2-muted-light, #9aa898); }
 .gl-v2 .gl-v2-gantt-arrow.is-critical { fill: var(--gl-v2-danger, #8B2A2A); }
 

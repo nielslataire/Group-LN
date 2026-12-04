@@ -577,3 +577,11 @@ Besluiten Niels: kiezen bij het aanmaken van het project én later (op de projec
 ### 03/12/2026 – D6 deel 1 in master
 - Het slepen (hele fase, meteen zichtbaar, grens van de voorganger) is gecommit, samengevoegd in `master` en gepusht. 612 tests, 2 gekende fouten; CPMCore bouwt. Nog te testen door Niels in de app (testlijst sectie 14). De notities hierboven over "niet gecommit" en "Niels pusht zelf" zijn achterhaald.
 - Volgende (voorstel): voorgangers trekken van balk naar balk.
+
+### 04/12/2026 – D6 deel 2: voorgangers trekken
+- Branch `planning-d6-voorgangers-trekken`, niet gecommit. Bolletjes aan een taakbalk: rechts = FS, links = SS; loslaten op een rij in grafiek of lijst. Commando `voorgangerToevoegen` (andere voorgangers blijven; zelfde voorganger = enkel type wijzigen).
+- 624 tests, 2 gekende fouten; CPMCore bouwt. Geprobeerd in headless Edge met nagebootste server, niet in de echte app (testlijst sectie 15).
+- Niet gebouwd: een voorganger weghalen door de pijl aan te klikken; FF en SF trekken (blijft via het veld Voorgangers); aanraakscherm.
+- Nog open uit D6: selectiebalk met meerdere rijen, samenvoegen bij een conflict, tablet en gsm.
+- Aanvulling zelfde dag: pijlen zijn klikbaar (venster met soort FS/SS/FF/SF, wachttijd en Verwijderen met bevestiging; commando `voorgangerVerwijderen`); op een aanraakscherm zet ⋯ › Voorganger trekken de bolletjes vast. Het punt "niet gebouwd" hierboven is daarmee achterhaald. 625 tests, 2 gekende fouten. Niet op een echte tablet getest.
+- Help (04/12/2026): nieuw artikel planning-grafiek-slepen; voorgangers-artikel herschreven (trekken, pijl, tablet, typen); handleiding, navigeren, opbouwen en problemen bijgewerkt; verouderde "volgt later"-zinnen weg; 4 schermafbeeldingen genoteerd in HELP_SCREENSHOTS.md.

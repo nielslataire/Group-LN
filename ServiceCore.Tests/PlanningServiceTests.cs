@@ -95,6 +95,48 @@ public class PlanningServiceTests
     }
 
     [Fact]
+    public async Task Een_getrokken_voorganger_komt_erbij_en_een_kring_wordt_geweigerd()
+    {
+        var (svc, _, s) = await MetTweeTaken();
+        var fase = Rij(s, "1").Id;
+        s = (await svc.Voer(ProjectId, Taak(s.Versie, fase, "Dak", 2), "u1")).Staat!;
+        int Id(string wbs) => Rij(s, wbs).Id;
+        PlanningCommando Trek(string van, string naar, string type, int versie) =>
+            new() { Type = "voorgangerToevoegen", Id = Id(naar), Versie = versie, Velden = V(("voorganger", Id(van)), ("type", type)) };
+
+        var uit = await svc.Voer(ProjectId, Trek("1.2", "1.3", "FS", s.Versie), "u1");
+        Assert.True(uit.Ok, uit.Fout);
+        s = uit.Staat!;
+        Assert.Equal("1.2", Rij(s, "1.3").Voorgangers);
+
+        // Een tweede voorganger komt erbij; dezelfde nog eens trekken met een ander type vervangt enkel het type.
+        s = (await svc.Voer(ProjectId, Trek("1.1", "1.3", "FS", s.Versie), "u1")).Staat!;
+        Assert.Equal("1.1; 1.2", Rij(s, "1.3").Voorgangers);
+        s = (await svc.Voer(ProjectId, Trek("1.1", "1.3", "SS", s.Versie), "u1")).Staat!;
+        Assert.Equal("1.1SS; 1.2", Rij(s, "1.3").Voorgangers);
+
+        var kring = await svc.Voer(ProjectId, Trek("1.3", "1.1", "FS", s.Versie), "u1");
+        Assert.False(kring.Ok);
+        Assert.Contains("cyclus", kring.Fout);
+    }
+
+    [Fact]
+    public async Task Een_voorganger_krijgt_een_wachttijd_en_gaat_weer_weg()
+    {
+        var (svc, db, s) = await MetTweeTaken();
+        int eerste = Rij(s, "1.1").Id, tweede = Rij(s, "1.2").Id;
+
+        var uit = await svc.Voer(ProjectId, new PlanningCommando { Type = "voorgangerToevoegen", Id = tweede, Versie = s.Versie, Velden = V(("voorganger", eerste), ("type", "FF"), ("wacht", 2)) }, "u1");
+        Assert.True(uit.Ok, uit.Fout);
+        Assert.Equal("1.1FF+2d", Rij(uit.Staat!, "1.2").Voorgangers);
+
+        var weg = await svc.Voer(ProjectId, new PlanningCommando { Type = "voorgangerVerwijderen", Id = tweede, Versie = uit.Staat!.Versie, Velden = V(("voorganger", eerste)) }, "u1");
+        Assert.True(weg.Ok, weg.Fout);
+        Assert.Equal("", Rij(weg.Staat!, "1.2").Voorgangers);
+        Assert.Empty(await db.PlanningAfhankelijkheid.ToListAsync());
+    }
+
+    [Fact]
     public async Task Een_afgeronde_taak_schuift_niet_mee_met_haar_fase()
     {
         var (svc, db, s) = await MetTweeTaken();

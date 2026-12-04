@@ -511,6 +511,32 @@
         </div>
     </div>
 
+    @* Een pijl in de grafiek aangeklikt: soort en wachttijd, of het verband weghalen (TYPE 2 formulier-modal) *@
+    <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-vg" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-vg-titel">
+        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
+                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-vg-titel">Voorganger</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="modal-body">
+                    <p class="gl-v2-pl-vg-zin" id="gl-v2-pl-vg-zin"></p>
+                    <div class="gl-v2-pl-vg-velden">
+                        <div class="gl-v2-field-full">@await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-vg-soort", "soort", "Soort"))</div>
+                        <div class="gl-v2-field">
+                            <label class="gl-v2-field-label" for="gl-v2-pl-vg-wacht">Wachttijd in werkdagen</label>
+                            <div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-vg-wacht" step="1" min="-2000" max="2000" /></div>
+                            <span class="gl-v2-field-help">Negatief = de taak mag al eerder beginnen (overlap).</span>
+                        </div>
+                        <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-vg-fout" role="alert" hidden></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-vg-weg" id="gl-v2-pl-vg-weg"><i class="ph ph-trash" aria-hidden="true"></i>Verwijderen</button>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="gl-v2-btn gl-v2-btn-primary"><i class="ph ph-check" aria-hidden="true"></i><span>Opslaan</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     @* Sjabloon toepassen op woningen of gebouwen (TYPE 2 formulier-modal) *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-sj-toepas" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-sj-toepas-titel">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-md-down">

@@ -812,6 +812,8 @@ public class PlanningService : IPlanningService
                 "verwijder" => await Verwijder(d, c),
                 "verplaats" => await Verplaats(d, c, bewerkt),
                 "verschuifFase" => VerschuifFase(d, c, bewerkt),
+                "voorgangerToevoegen" => VoorgangerToevoegen(d, c, bewerkt),
+                "voorgangerVerwijderen" => VoorgangerVerwijderen(d, c, bewerkt),
                 "basisVastleggen" => BasisVastleggen(d),
                 "verletMeetellen" => VerletMeetellen(d, c),
                 "herstel" => await Herstel(d, c),
@@ -1523,6 +1525,47 @@ public class PlanningService : IPlanningService
             _db.PlanningAfhankelijkheid.Add(l);
             d.Links.Add(l);
         }
+    }
+
+    /// <summary>
+    /// Eén voorganger erbij of aangepast, de andere blijven (velden: voorganger = taak-id, type = FS, SS, FF of SF, wacht = werkdagen, optioneel). Wacht de
+    /// taak al op die voorganger, dan verandert het type; zonder veld wacht blijft de wachttijd. Een kring wordt na het doorrekenen geweigerd.
+    /// </summary>
+    private string? VoorgangerToevoegen(Data d, PlanningCommando c, HashSet<string> bewerkt)
+    {
+        var opvolger = d.Taken.FirstOrDefault(t => t.Id == c.Id);
+        if (opvolger == null) return "De taak bestaat niet meer.";
+        if (c.Velden == null || !c.Velden.TryGetValue("voorganger", out var vv) || !TryInt(vv, out var vid) || vid is not int voorgangerId) return "Geen voorganger opgegeven.";
+        if (voorgangerId == opvolger.Id) return "Een taak kan niet op zichzelf wachten.";
+        if (d.Taken.All(t => t.Id != voorgangerId)) return "De voorganger bestaat niet meer.";
+        var tekst = c.Velden.TryGetValue("type", out var tv) && tv.ValueKind == JsonValueKind.String ? tv.GetString() : "FS";
+        if (!Enum.TryParse<PlanLinkType>(tekst, true, out var type) || !Enum.IsDefined(type)) return "Onbekend soort voorganger.";
+
+        int? wacht = null;
+        if (c.Velden.TryGetValue("wacht", out var wv) && (!TryInt(wv, out wacht) || wacht is not int w || Math.Abs(w) > 2000)) return "De wachttijd is een aantal werkdagen (negatief = overlap).";
+
+        var link = d.Links.FirstOrDefault(l => l.OpvolgerTaakId == opvolger.Id && l.VoorgangerTaakId == voorgangerId);
+        if (link == null)
+        {
+            link = new PlanningAfhankelijkheid { VoorgangerTaakId = voorgangerId, OpvolgerTaakId = opvolger.Id };
+            _db.PlanningAfhankelijkheid.Add(link);
+            d.Links.Add(link);
+        }
+        link.Type = (byte)type;
+        if (wacht is int dagen) link.WachtDagen = dagen;
+        bewerkt.Add("t" + opvolger.Id);
+        return null;
+    }
+
+    /// <summary>Haalt één voorganger weg (velden: voorganger = taak-id); de andere blijven.</summary>
+    private string? VoorgangerVerwijderen(Data d, PlanningCommando c, HashSet<string> bewerkt)
+    {
+        if (c.Velden == null || !c.Velden.TryGetValue("voorganger", out var vv) || !TryInt(vv, out var vid) || vid is not int voorgangerId) return "Geen voorganger opgegeven.";
+        var links = d.Links.Where(l => l.OpvolgerTaakId == c.Id && l.VoorgangerTaakId == voorgangerId).ToList();
+        if (links.Count == 0) return "Die voorganger is er niet meer.";
+        foreach (var l in links) { _db.PlanningAfhankelijkheid.Remove(l); d.Links.Remove(l); }
+        bewerkt.Add("t" + c.Id);
+        return null;
     }
 
     // ── Commando-uitvoering ──

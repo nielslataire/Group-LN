@@ -121,3 +121,22 @@ Script 179 is gedraaid. Draai nog `180_Planningssjabloon_Rendementen.sql` en her
 - [ ] Verkaveling, planning per woning: metselwerk volgt de oppervlakte van de woning; een woning zonder oppervlakte houdt de vaste duren.
 - [ ] Melding "Geen feestdagen en bouwverlof voor 2028"; na invullen bij Verlofdagen verdwijnt ze en schuift de planning.
 - [ ] Afdruk met schaal Week: geen bijna lege bladen; zonder verlofdagen een rode regel in de voet.
+
+## 15. Voorgangers trekken (04/12/2026, branch planning-d6-voorgangers-trekken)
+Herstart de app en ververs met Ctrl+F5. Geen script nodig.
+- [ ] Met de muis over een taak: een bolletje voor en na de balk. Niet bij een fase, niet in het globale overzicht.
+- [ ] Rechtse bolletje naar een andere taak: de pijl staat er meteen, de taak schuift na de voorganger, onderaan "Opslaan en doorrekenen".
+- [ ] Linkse bolletje: "begint samen met"; in de kolom Voorgangers staat bv. 1.1SS.
+- [ ] Loslaten op de rij in de lijst werkt ook.
+- [ ] Rood kader: op een fase, op een taak die al wacht, of als er een kring zou ontstaan.
+- [ ] Tot aan de onder- of rechterrand slepen: de planning schuift mee.
+- [ ] Esc of loslaten naast de rijen: niets verandert.
+- [ ] Een taak die je eerder versleept hebt (Niet eerder beginnen dan) en later staat: melding waarom ze niet aansluit.
+- [ ] Ongedaan maken haalt de nieuwe voorganger weer weg.
+- [ ] Verlengen aan de rechterrand en verschuiven werken nog zoals voordien.
+- [ ] Pijlen staan op Dag, Week en Maand, en zijn op alle drie aanklikbaar. Is Maand niet te druk?
+- [ ] Muis op een pijl: ze wordt dikker. Klik: venster **Voorganger** met de juiste zin, soort en wachttijd.
+- [ ] Soort en wachttijd wijzigen en opslaan: de kolom Voorgangers en de data volgen. Probeer ook FF en een negatieve wachttijd.
+- [ ] **Verwijderen**: eerst de bevestiging. Annuleren brengt je terug in het venster; bevestigen haalt de pijl weg; Ongedaan maken zet ze terug.
+- [ ] Pijlen die over elkaar lopen: klopt de zin in het venster met de pijl die je bedoelde?
+- [ ] Tablet: ⋯ › **Voorganger trekken**, bolletje met de vinger naar een andere taak slepen; op een pijl tikken opent het venster.
