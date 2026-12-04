@@ -339,8 +339,8 @@ namespace CPMCore.Controllers
                        $"<p>Met vriendelijke groeten,<br/>{E(DocUserName)}</p>";
             try
             {
-                var sender = HttpContext.RequestServices.GetRequiredService<IEmailSender>();
-                await sender.SendEmailAsync(email, (reminder ? "Herinnering — " : "Documentaanvraag — ") + req.Name + " (" + projectName + ")", body);
+                var werfMail = HttpContext.RequestServices.GetRequiredService<IWerfMail>();
+                await werfMail.VerstuurAsync(projectId, email, (reminder ? "Herinnering — " : "Documentaanvraag — ") + req.Name + " (" + projectName + ")", body);
                 return $"Mail verstuurd naar {email}.";
             }
             catch (Exception ex)

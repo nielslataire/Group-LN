@@ -42,7 +42,8 @@ namespace CPMCore.Services
             IEnumerable<EmailAttachment>? attachments = null,
             string? cc = null,
             string? bcc = null,
-            string? fromEmail = null)
+            string? fromEmail = null,
+            string? replyTo = null)
         {
             if (string.IsNullOrWhiteSpace(toEmail))
                 throw new ArgumentException("To e-mail is verplicht.", nameof(toEmail));
@@ -69,6 +70,8 @@ namespace CPMCore.Services
             }
 
             message.To.Add(new MailAddress(toEmail));
+            if (!string.IsNullOrWhiteSpace(replyTo))
+                message.ReplyToList.Add(new MailAddress(replyTo));
 
             if (!string.IsNullOrWhiteSpace(cc))
             {

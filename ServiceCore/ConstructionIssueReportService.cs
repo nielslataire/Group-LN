@@ -26,6 +26,8 @@ public partial class ConstructionIssueReportService : IConstructionIssueReportSe
     private readonly IConstructionIssueService _issueService;
     private readonly IConfiguration _configuration;
     private readonly FacadeCore.Signing.IAssetStorageClient _assetStorageClient;
+    private readonly IResendInviteUrlBuilder? _resendUrlBuilder;
+    private readonly IWerfMail? _werfMail;
     private static SixLabors.Fonts.Font? _markerFont;
 
     private static void EnsureFontLoaded()
@@ -48,8 +50,10 @@ public partial class ConstructionIssueReportService : IConstructionIssueReportSe
         _markerFont = family.CreateFont(32, SixLabors.Fonts.FontStyle.Regular);
     }
 
-    public ConstructionIssueReportService(cpmRunningContext db, IConstructionIssueService issueService, IConfiguration configuration, FacadeCore.Signing.IAssetStorageClient assetStorageClient)
+    public ConstructionIssueReportService(cpmRunningContext db, IConstructionIssueService issueService, IConfiguration configuration, FacadeCore.Signing.IAssetStorageClient assetStorageClient, IResendInviteUrlBuilder? resendUrlBuilder = null, IWerfMail? werfMail = null)
     {
+        _werfMail = werfMail;
+        _resendUrlBuilder = resendUrlBuilder;
         _db = db;
         _issueService = issueService;
         _configuration = configuration;
@@ -380,8 +384,19 @@ public partial class ConstructionIssueReportService : IConstructionIssueReportSe
         var intro = "Hieronder vindt u een overzicht van de puntenlijst. In bijlage vindt u ook de volledige PDF.";
         var portalBaseUrl = (_configuration["App:BaseUrl"] ?? "").TrimEnd('/');
         var portalLoginUrl = string.IsNullOrWhiteSpace(portalBaseUrl) ? null : $"{portalBaseUrl}/Portaal";
+        // Link om zelf een nieuwe uitnodiging aan te vragen: enkel voor wie portaaltoegang heeft bij deze aannemer, anders werkt ze niet.
+        string? resendInviteUrl = null;
+        var companyId = issues.Select(i => i.ResponsiblePartyId).FirstOrDefault();
+        var recipient = toEmail.Trim().ToLower();
+        if (companyId.HasValue && await _db.UserCompanyAccess.AnyAsync(a => a.CompanyId == companyId.Value && a.User.Email != null && a.User.Email.Trim().ToLower() == recipient))
+            resendInviteUrl = _resendUrlBuilder?.Build(toEmail, companyId.Value, portalBaseUrl);
         var body = IssueEmailHtmlBuilder.BuildIssueTableEmail(
-            recipientName, projectName, issues, unitNames, intro, sentDate, comment, portalLoginUrl);
+            recipientName, projectName, issues, unitNames, intro, sentDate, comment, portalLoginUrl, resendInviteUrl: resendInviteUrl);
+
+        var pdfNaam = $"puntenlijst_{reportId}.pdf";
+        if (_werfMail != null && await _werfMail.TryVanWerfleiderAsync(projectId, toEmail, subject, body, new[] { new EmailAttachment(pdfNaam, pdfBytes, "application/pdf") }))
+            return;
+        var werfleider = _werfMail == null ? null : await _werfMail.WerfleiderEmailAsync(projectId);
 
         var smtpUser = _configuration["EmailSettings:SmtpUser"] ?? throw new InvalidOperationException("EmailSettings:SmtpUser missing");
         var smtpPass = _configuration["EmailSettings:SmtpPass"] ?? throw new InvalidOperationException("EmailSettings:SmtpPass missing");
@@ -394,7 +409,9 @@ public partial class ConstructionIssueReportService : IConstructionIssueReportSe
             IsBodyHtml = true
         };
         message.To.Add(new MailAddress(toEmail));
-        message.Attachments.Add(new Attachment(new MemoryStream(pdfBytes), $"puntenlijst_{reportId}.pdf", "application/pdf"));
+        if (werfleider != null)
+            message.ReplyToList.Add(new MailAddress(werfleider));
+        message.Attachments.Add(new Attachment(new MemoryStream(pdfBytes), pdfNaam, "application/pdf"));
 
         using var client = new SmtpClient("smtp.office365.com", 587)
         {

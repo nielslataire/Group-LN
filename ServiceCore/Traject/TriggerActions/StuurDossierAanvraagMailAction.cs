@@ -11,12 +11,12 @@ public class StuurDossierAanvraagMailAction : ITrajectTriggerAction
     public int Actie => (int)TriggerActie.StuurDossierAanvraagMail;
 
     private readonly cpmRunningContext _db;
-    private readonly IEmailSender _emailSender;
+    private readonly IWerfMail _werfMail;
 
-    public StuurDossierAanvraagMailAction(cpmRunningContext db, IEmailSender emailSender)
+    public StuurDossierAanvraagMailAction(cpmRunningContext db, IWerfMail werfMail)
     {
         _db = db;
-        _emailSender = emailSender;
+        _werfMail = werfMail;
     }
 
     public async Task<TriggerActieResultaat> ExecuteAsync(Mijlpaal mijlpaal, MijlpaalTrigger trigger, Project project, string? triggeredBy, CancellationToken ct = default)
@@ -31,7 +31,7 @@ public class StuurDossierAanvraagMailAction : ITrajectTriggerAction
 
         var subject = $"Aanvraag — {dossier.Titel} ({project.ProjectName})";
         var body = TrajectEmailBuilder.Build(project.ProjectName, mijlpaal, $"vereist een aanvraag voor dossier '{dossier.Titel}'");
-        await _emailSender.SendEmailAsync(dossier.ExterneContactEmail, subject, body);
+        await _werfMail.VerstuurAsync(project.ProjectId, dossier.ExterneContactEmail, subject, body, ct: ct);
 
         if (dossier.Status == (int)DossierStatus.Nieuw)
             dossier.Status = (int)DossierStatus.Aangevraagd;

@@ -196,6 +196,7 @@ public class ContractorInviteController : BaseController
     // ── Resend uitnodiging (anoniem, via link in de puntenlijst-mail) ─────────
 
     [HttpGet("Hernieuw")]
+    [HttpGet("/Uitnodiging/Hernieuw")] // adres dat in de mails staat (ResendInviteUrlBuilder)
     [AllowAnonymous]
     public async Task<IActionResult> ResendInvite(string e, int c, long x, string s)
     {

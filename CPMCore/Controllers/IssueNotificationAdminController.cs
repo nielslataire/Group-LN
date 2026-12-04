@@ -268,6 +268,9 @@ public partial class IssueNotificationAdminController : BaseController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SendNow(int id)
     {
+        if (HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+            return Json(new { success = false, message = "In de ontwikkelomgeving worden geen puntmeldingen verstuurd." });
+
         try
         {
             await _scheduler.RunManualAsync(id, "admin-ui");

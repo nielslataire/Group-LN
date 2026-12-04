@@ -78,7 +78,8 @@ public class PortalInviteNotifier : IPortalInviteNotifier
                 IsFullCompanyAdmin: isFullAdmin,
                 JobFunction:        null,
                 Phone:              null,
-                ContactId:          isFullAdmin ? null : contactId);
+                ContactId:          isFullAdmin ? null : contactId,
+                OnlyFirstInvite:    true);
 
             await _inviteService.InviteResponsibleAsync(request, appBaseUrl, invitedByUserId, ct);
         }

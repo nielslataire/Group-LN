@@ -40,7 +40,8 @@ public class IssueNotificationSchedulerService : IIssueNotificationSchedulerServ
             // ── Reminder ──────────────────────────────────────────
             if (schedule.ReminderFrequencyDays > 0
                 && schedule.NextReminderRun.HasValue
-                && schedule.NextReminderRun.Value <= now)
+                && schedule.NextReminderRun.Value <= now
+                && await ClaimReminderAsync(schedule, now))
             {
                 await ExecuteJobAsync(schedule, RunTypeReminder, triggeredBy,
                     async () =>
@@ -52,16 +53,13 @@ public class IssueNotificationSchedulerService : IIssueNotificationSchedulerServ
                             filterProjectId: schedule.ProjectId);
                         return sent;
                     });
-
-                // Advance next run date – aligneer op het geconfigureerde uur
-                schedule.NextReminderRun = now.Date.AddDays(schedule.ReminderFrequencyDays).AddHours(schedule.ReminderHour);
-                schedule.ModifiedDate = now;
             }
 
             // ── Evening update ────────────────────────────────────
             if (schedule.SendEveningUpdate
                 && now.Hour >= schedule.EveningUpdateHour
-                && (schedule.LastEveningRun == null || schedule.LastEveningRun < today))
+                && (schedule.LastEveningRun == null || schedule.LastEveningRun < today)
+                && await ClaimEveningRunAsync(schedule, now, today))
             {
                 await ExecuteJobAsync(schedule, RunTypeEvening, triggeredBy,
                     async () =>
@@ -73,9 +71,6 @@ public class IssueNotificationSchedulerService : IIssueNotificationSchedulerServ
                             filterProjectId: schedule.ProjectId);
                         return sent;
                     });
-
-                schedule.LastEveningRun = today;
-                schedule.ModifiedDate = now;
             }
         }
 
@@ -99,6 +94,41 @@ public class IssueNotificationSchedulerService : IIssueNotificationSchedulerServ
     }
 
     // ──────────────────────────────────────────────────────────────
+
+    // Een run wordt vóór het mailen in één UPDATE geclaimd. Meerdere instanties van de app op dezelfde database
+    // (herstart met overlap, ontwikkel-pc) verstuurden anders elk dezelfde mails: enkel wie de rij kan bijwerken, verstuurt.
+
+    private async Task<bool> ClaimReminderAsync(IssueNotificationSchedule schedule, DateTime now)
+    {
+        // Aligneer de volgende run op het geconfigureerde uur
+        var next = now.Date.AddDays(schedule.ReminderFrequencyDays).AddHours(schedule.ReminderHour);
+        var claimed = await _db.IssueNotificationSchedule
+            .Where(x => x.Id == schedule.Id && x.NextReminderRun <= now)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.NextReminderRun, next)
+                .SetProperty(x => x.ModifiedDate, now));
+        if (claimed == 0)
+            return false;
+
+        schedule.NextReminderRun = next;
+        schedule.ModifiedDate = now;
+        return true;
+    }
+
+    private async Task<bool> ClaimEveningRunAsync(IssueNotificationSchedule schedule, DateTime now, DateOnly today)
+    {
+        var claimed = await _db.IssueNotificationSchedule
+            .Where(x => x.Id == schedule.Id && (x.LastEveningRun == null || x.LastEveningRun < today))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.LastEveningRun, today)
+                .SetProperty(x => x.ModifiedDate, now));
+        if (claimed == 0)
+            return false;
+
+        schedule.LastEveningRun = today;
+        schedule.ModifiedDate = now;
+        return true;
+    }
 
     private async Task ExecuteJobAsync(
         IssueNotificationSchedule schedule,

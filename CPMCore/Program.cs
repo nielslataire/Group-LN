@@ -700,6 +700,7 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 // SMTP server
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<CPMCore.Services.IGraphIngang, CPMCore.Services.GraphIngang>();
+builder.Services.AddScoped<FacadeCore.IWerfMail, CPMCore.Services.WerfMail>();   // werfmails vanuit de mailbox van de werfleider
 builder.Services.AddScoped<CPMCore.Services.OutlookSync.OutlookMailSyncService>();
 builder.Services.AddScoped<CPMCore.Services.OutlookSync.OutlookSyncService>();
 builder.Services.AddScoped<CPMCore.Services.OutlookSync.OutlookMailActies>();
@@ -725,6 +726,10 @@ builder.Services.AddBreadcrumbs(Assembly.GetExecutingAssembly(), options =>
 
 QuestPDF.Settings.License = LicenseType.Community;
 RegisterAvenirFonts(builder.Environment);
+
+// Op een ontwikkel-pc (zelfde database als de server) draaien geen eigen achtergrondtaken. Blijft na alle registraties staan.
+if (builder.Environment.IsDevelopment())
+    builder.Services.VerwijderAchtergrondTaken(Assembly.GetExecutingAssembly());
 
 var app = builder.Build();
 
@@ -784,6 +789,15 @@ app.Map("/api/trigger", triggerApp =>
     {
         var cfg = ctx.RequestServices.GetRequiredService<IConfiguration>();
         var path = ctx.Request.Path.Value ?? "";
+
+        // De triggers starten dezelfde taken die op een ontwikkel-pc uit staan.
+        if (ctx.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment()
+            && !path.Equals("/ping", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Response.StatusCode = 403;
+            await ctx.Response.WriteAsJsonAsync(new { error = "Achtergrondtaken staan uit in de ontwikkelomgeving." });
+            return;
+        }
 
         if (path.Equals("/issue-notifications", StringComparison.OrdinalIgnoreCase)
             && ctx.Request.Method.Equals("GET", StringComparison.OrdinalIgnoreCase))
