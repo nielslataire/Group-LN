@@ -323,7 +323,7 @@ public partial class PlanningService : IPlanningService
                               join g in _db.InvoicingPaymentGroup.AsNoTracking() on u.PaymentGroupId equals (int?)g.Id into gg
                               from g in gg.DefaultIfEmpty()
                               orderby u.Name
-                              select new { u.Id, u.Name, Groep = g.Name, TypeNaam = u.Type.Name }).ToListAsync();
+                              select new { u.Id, u.Name, Groep = g.Name, TypeNaam = u.Type.Name, u.Level }).ToListAsync();
         var eenheidNaam = eenheden.ToDictionary(e => e.Id, e => e.Name ?? "");
         var lijstPlannings = d.Planningen.Count > 0 ? d.Planningen : new List<BouwPlanning> { new() { Id = 0, Naam = "Hoofdplanning", IsHoofd = true } };
         foreach (var bp in lijstPlannings)
@@ -349,7 +349,7 @@ public partial class PlanningService : IPlanningService
         foreach (var e in eenheden)
             staat.Eenheden.Add(new PlanningEenheidOptie
             {
-                Id = e.Id, Naam = e.Name ?? "", GroepNaam = e.Groep, TypeNaam = e.TypeNaam,
+                Id = e.Id, Naam = e.Name ?? "", GroepNaam = e.Groep, TypeNaam = e.TypeNaam, Verdieping = e.Level,
                 PlanningId = d.Eenheden.FirstOrDefault(x => x.UnitId == e.Id)?.BouwPlanningId,
             });
 
@@ -556,9 +556,11 @@ public partial class PlanningService : IPlanningService
                 Ernst = "warning",
                 Titel = $"Geen feestdagen en bouwverlof voor {leeg}",
                 Tekst = $"De verlofkalender is niet ingevuld vanaf {leeg}: het einde en de deadline staan te vroeg. Vul ze in bij Instellingen › Verlofdagen.",
+                Kort = "einde en deadline staan te vroeg",
+                Actie = "verlof",
             });
         if (kop.GeenStartdatum && staat.HeeftPlanning)
-            staat.Meldingen.Add(new PlanningMelding { Ernst = "warning", Titel = "Geen aanvangsdatum", Tekst = "Vul de aanvangsdatum van het project in. Tot dan rekent de planning vanaf vandaag." });
+            staat.Meldingen.Add(new PlanningMelding { Ernst = "warning", Titel = "Geen aanvangsdatum", Tekst = "Vul de aanvangsdatum van het project in. Tot dan rekent de planning vanaf vandaag.", Kort = "de planning rekent vanaf vandaag", Actie = "project" });
         if (kop.GeenWeerstation && (d.Project.ExecutionDays ?? 0) > 0)
             staat.Meldingen.Add(new PlanningMelding { Ernst = "warning", Titel = "Geen weerstation", Tekst = "De werkdagen en de deadline rekenen zonder weerverlet. Kies een weerstation bij het project." });
         if (deadline is DateOnly dl && planEinde is DateOnly pe2 && pe2 > dl)
@@ -839,6 +841,21 @@ public partial class PlanningService : IPlanningService
                 var wbs = AllePlat(dr.Bomen).Where(k => !k.IsFase && dr.Resultaat.Cyclus.Contains(k.Taak!.Id)).Select(k => k.Wbs).ToList();
                 await tx.RollbackAsync(); _db.ChangeTracker.Clear();
                 return new PlanningUitkomst { Fout = $"Dat kan niet: de taken {string.Join(", ", wbs)} zouden op elkaar wachten (cyclus)." };
+            }
+
+            if (c.Proef)
+            {
+                var proefEinde = d.Taken.Count > 0 ? d.Taken.Max(t => t.Einddatum) : null;
+                var proef = new PlanningUitkomst
+                {
+                    Ok = true,
+                    Staat = await Bouw(d, dr, d.Doel(c.PlanningId)),
+                    Verschoven = d.Taken.Where(t => voor.TryGetValue(t.Id, out var oud) && (oud.Startdatum != t.Startdatum || oud.Einddatum != t.Einddatum) && !bewerkt.Contains("t" + t.Id)).Select(t => "t" + t.Id).ToList(),
+                    EindeDelta = voorEinde is DateOnly pv && proefEinde is DateOnly pn ? Verschil(d.Kalender, pv, pn, dr.MetVerlet) : 0,
+                };
+                // niets bewaren: ook wat het opbouwen van de stand schreef gaat mee terug
+                await tx.RollbackAsync(); _db.ChangeTracker.Clear();
+                return proef;
             }
 
             d.Kop ??= new ProjectPlanning { ProjectId = projectId, CreatedDate = DateTime.UtcNow };
@@ -1996,15 +2013,15 @@ public partial class PlanningService : IPlanningService
         var bestaandeIds = new HashSet<int>();
         foreach (var b in t.Planningen)
         {
-            if (b.PlanningId is int pid && pid != 0)
+            if (b.Hoofdplanning || (b.PlanningId is int pid0 && pid0 != 0))
             {
-                var bestaand = d.Planningen.FirstOrDefault(p => p.Id == pid);
+                var bestaand = b.Hoofdplanning ? d.Planningen.FirstOrDefault(p => p.IsHoofd) : d.Planningen.FirstOrDefault(p => p.Id == b.PlanningId);
                 if (bestaand == null) return "Een gekozen planning bestaat niet meer.";
-                // De hoofdplanning mag enkel gevuld worden als ze nog leeg is; een bestaande planning vervangen kan niet.
-                if (bestaand.IsHoofd && d.Taken.Any(x => d.Secties.Any(s => s.Id == x.PlanningSectieId && d.PlanningVan(s) == bestaand.Id)))
+                // De hoofdplanning wordt nooit vervangen: wat er al staat blijft, het sjabloon komt erachter.
+                if (bestaand.IsHoofd && b.Vervang && d.Taken.Any(x => d.Secties.Any(s => s.Id == x.PlanningSectieId && d.PlanningVan(s) == bestaand.Id)))
                     return "De hoofdplanning heeft al taken en kan niet door een sjabloon vervangen worden.";
-                if (!bestaandeIds.Add(pid)) return $"{bestaand.Naam} staat twee keer in de lijst.";
-                if (!b.Vervang && d.Taken.Any(x => d.Secties.Any(s => s.Id == x.PlanningSectieId && d.PlanningVan(s) == bestaand.Id)))
+                if (!bestaandeIds.Add(bestaand.Id)) return $"{bestaand.Naam} staat twee keer in de lijst.";
+                if (!bestaand.IsHoofd && !b.Vervang && d.Taken.Any(x => d.Secties.Any(s => s.Id == x.PlanningSectieId && d.PlanningVan(s) == bestaand.Id)))
                     return $"{bestaand.Naam} heeft al taken. Bevestig dat het sjabloon die mag vervangen.";
                 rijen.Add((b, bestaand, bestaand.Naam));
             }
@@ -2036,17 +2053,22 @@ public partial class PlanningService : IPlanningService
                 start = sd;
             }
             var bp = bestaand;
+            var achteraan = 0;   // hoofdplanning met inhoud: nieuwe fases na de laatste bestaande
             if (bp != null)
             {
-                // Bestaande planning: haal de fases en taken weg en vul ze met het sjabloon.
                 var wortels = d.Secties.Where(s => s.ParentSectieId == null && d.PlanningVan(s) == bp.Id).ToList();
-                if (wortels.Count > 0)
+                if (bp.IsHoofd && wortels.Count > 0) achteraan = wortels.Max(w => w.Volgorde);
+                else if (wortels.Count > 0)
                 {
+                    // Bestaande planning: haal de fases en taken weg en vul ze met het sjabloon.
                     var fout = await Verwijder(d, new PlanningCommando { Items = wortels.Select(w => new PlanningItemRef { Soort = "fase", Id = w.Id }).ToList() });
                     if (fout != null) return fout;
                 }
-                bp.SjabloonId = sjabloon.Id;
-                if (start != null) bp.StartDatum = start;
+                if (achteraan == 0)
+                {
+                    bp.SjabloonId = sjabloon.Id;
+                    if (start != null) bp.StartDatum = start;
+                }
                 await _db.SaveChangesAsync();
             }
             else
@@ -2070,7 +2092,7 @@ public partial class PlanningService : IPlanningService
 
             var taakIdPerSleutel = new Dictionary<string, int>();
             var uitTaken = new List<(UitgerolTaak Uit, PlanningTaak Taak)>();
-            var faseVolgorde = 10;
+            var faseVolgorde = achteraan + 10;
             foreach (var f in uit.Fases)
             {
                 var sectie = new PlanningSectie { ProjectId = d.Project.ProjectId, Naam = f.Naam, Code = f.Code, Volgorde = faseVolgorde, IsActief = true, BouwPlanningId = bp.Id };

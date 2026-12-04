@@ -116,11 +116,11 @@ Ben je tevreden met de planning, klik dan op **Basis vastleggen**. CPM bewaart d
 
 ## De planning aan het Traject koppelen
 
-Houdt het project een Traject bij met mijlpalen zoals "Ruwbouw klaar" of "Voorlopige oplevering", koppel die dan aan de taak of fase die ze bepaalt. Open de taak en kies bij **Koppeling met trajectmijlpaal** de mijlpaal. De streefdatum in het Traject volgt dan de planning, en de mijlpaal staat op bereikt zodra de taak klaar is. Lees "Een datum, deadline of verantwoordelijke bij een taak instellen".
+Houdt het project een Traject bij met mijlpalen zoals "Ruwbouw klaar" of "Voorlopige oplevering", koppel die dan aan de taak of fase die ze bepaalt. Open de taak en kies onder **Koppelingen** bij **Trajectmijlpaal** de mijlpaal. De streefdatum in het Traject volgt dan de planning, en de mijlpaal staat op bereikt zodra de taak klaar is. Lees "Een datum, deadline of verantwoordelijke bij een taak instellen".
 
 ## De planning opvolgen tijdens de bouw
 
-Vink een taak af met het rondje voor de naam zodra ze klaar is. Is ze maar voor een deel klaar, open dan de taak en vul de **Voortgang** in. CPM herrekent alle taken die erop wachten.
+Vink een taak af met het rondje voor de naam zodra ze klaar is. Is ze maar voor een deel klaar, open dan de taak en kies de **Voortgang**. CPM herrekent alle taken die erop wachten.
 Was een taak eerder klaar dan vandaag, vul dan haar **Werkelijk einde** in. Lees "De planning bijhouden tijdens de bouw".
 
 ## De voortgang laten meetellen
@@ -129,4 +129,4 @@ Open een fase en kies een **Budgetlot**. Zet daarna **Telt mee voor de fysieke v
 
 ## Let op
 
-Je wijzigingen worden meteen bewaard. Met **Ongedaan maken** in de balk bovenaan keer je de laatste wijziging terug, tot je de pagina herlaadt. Werk je met twee personen tegelijk in dezelfde planning, dan toont CPM wat de ander wijzigde. Je kunt beide wijzigingen samenvoegen.
+Je wijzigingen worden meteen bewaard. Met **Ongedaan maken** in de melding linksonder keer je de laatste wijziging terug, tot je de pagina herlaadt. Werk je met twee personen tegelijk in dezelfde planning, dan toont CPM wat de ander wijzigde. Je kunt beide wijzigingen samenvoegen.

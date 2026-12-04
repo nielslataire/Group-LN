@@ -27,7 +27,7 @@ faq:
   - q: Waarom start mijn taak later dan ik verwacht?
     a: Open de taak. Bovenaan staat "Start bepaald door taak", met het nummer van de voorganger die het laatst klaar is. Weekends, feestdagen, bouwverlof en weerverlet tellen niet mee.
   - q: Kan ik een gewiste taak terughalen?
-    a: Ja, direct na de wijziging met Ongedaan maken in de balk bovenaan. Na het herladen van de pagina niet meer.
+    a: Ja, direct na de wijziging met Ongedaan maken in de melding linksonder. Na het herladen van de pagina niet meer.
 ---
 ## De meldingen openen
 
@@ -95,4 +95,4 @@ Een melding **Opslaan mislukt** of **Je hebt hier geen recht toe** betekent dat 
 
 ## Let op
 
-Een wijziging terugdraaien kan enkel direct erna, met **Ongedaan maken** in de balk bovenaan. Daarna kies je **Opnieuw** om ze toch uit te voeren. Herlaad je de pagina, dan kan het niet meer.
+Een wijziging terugdraaien kan enkel direct erna, met **Ongedaan maken** in de melding linksonder. Daarna kies je **Opnieuw** om ze toch uit te voeren. Herlaad je de pagina, dan kan het niet meer.

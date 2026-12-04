@@ -6,7 +6,7 @@ treeOrder: 16
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-12-03
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-lezen-en-opvolgen, planning-per-aannemer, planning-per-bouwdeel
@@ -37,7 +37,7 @@ faq:
 ## De planning afdrukken
 
 1. Open **Projecten › Planning** en kies de planning die je wil afdrukken.
-2. Klik boven de Gantt op **Afdrukken**. Op een gsm kies je **Meer › Afdrukken**.
+2. Klik boven de Gantt op het printericoon **Afdrukken**. Op een gsm kies je **Meer › Afdrukken**.
 
    ![Het venster Planning afdrukken met links de instellingen en rechts het voorbeeld](/img/help/projecten/planning-afdrukken/1-venster.png)
 3. Kies bij **Pagina** het **Papier**, de **Richting**, de **Schaal** en de **Marges** (Normaal, Smal of Eigen).

@@ -22,7 +22,7 @@ faq:
   - q: Pijlen lopen over elkaar. Welke klik ik aan?
     a: De pijl onder de muis wordt dikker. Controleer in het venster de zin met beide taken voor je iets wijzigt.
   - q: Kan ik een fase koppelen door te trekken?
-    a: Nee. Trekken kan enkel tussen taken en mijlpalen. Typ het nummer van de fase in het veld Voorgangers.
+    a: Nee. Trekken kan enkel tussen taken en mijlpalen. Open de taak, klik op + Voorganger en kies de fase.
   - q: Wat doet een negatieve wachttijd?
     a: Dan mag de taak vroeger beginnen. Bij 5.1FS-2d start de taak twee werkdagen eerder dan na het einde van 5.1, dus met een overlap.
   - q: Wat als ik een cyclus maak?
@@ -34,7 +34,7 @@ faq:
   - q: Wanneer gebruik ik SS, FF of SF?
     a: SS als twee taken samen starten, zoals leidingen en vloerverwarming. FF als ze samen eindigen, zoals een afwerking die niet langer mag duren dan de ruwbouw. SF komt zelden voor. De meeste voorgangers zijn FS.
   - q: Hoe zie ik waarom een taak op een bepaalde dag start?
-    a: Open de taak. Bovenaan staat "Start bepaald door taak" met het nummer van de voorganger die het laatst klaar is.
+    a: Open de taak. Bovenaan staat "start bepaald door" met de voorganger die het laatst klaar is.
   - q: Kan ik naar een fase verwijzen?
     a: Ja. Typ het nummer van de fase. De taak wacht dan op alle taken in die fase.
 ---
@@ -58,7 +58,7 @@ Soms sluit de taak niet aan. Dan is ze vastgepind of heeft ze **Niet eerder begi
 
 1. Ga met de muis over de pijl tussen de twee taken. Ze wordt dikker.
 2. Klik op de pijl. Het venster **Voorganger** opent.
-3. Kies het **Soort** of vul de **Wachttijd in werkdagen** in.
+3. Het venster zegt in één zin wat er gebeurt en toont het met twee balkjes. Kies het **Soort** of zet de **Wachttijd in werkdagen** met **−** en **+**.
 4. Klik op **Opslaan**.
 
 Wil je het verband weghalen, klik dan op **Verwijderen** en bevestig. Beide taken blijven bestaan. De taak kan daarna vroeger komen te staan.
@@ -71,11 +71,23 @@ Wil je het verband weghalen, klik dan op **Verwijderen** en bevestig. Beide take
 
 Tik ergens anders om de bolletjes weer te verbergen. Tik op een pijl om het venster **Voorganger** te openen.
 
+## Voorgangers kiezen in het paneel
+
+![Het veld Voorgangers in het paneel met de lijst eronder](/img/help/projecten/voorgangers-en-wachttijd-invullen/3-kiezer.png)
+
+1. Open de taak en klik bij **Voorgangers** op **+ Voorganger**.
+2. Zoek op naam of nummer en vink de taken aan. Met **Enter** neem je de eerste in de lijst.
+3. Klik op **Klaar**.
+4. Klik op een blokje om het soort of de wachttijd te wijzigen, en daarna op **Toepassen**. Met het kruisje haal je de voorganger weg.
+5. Klik op **Opslaan**. Pas dan wordt je keuze bewaard.
+
+Typ je liever, gebruik dan het veld **Of typ** onder de lijst.
+
 ## Voorgangers typen in de lijst
 
 1. Klik in de lijst op de kolom **Voorgangers** van de taak.
 2. Typ de nieuwe waarde en druk op **Enter**.
-3. De balk bovenaan toont hoeveel andere taken zijn verschoven.
+3. De melding linksonder toont hoeveel andere taken zijn verschoven.
 
 Je typt het nummer van de voorganger, daarna eventueel het soort en de wachttijd. Meerdere voorgangers scheid je met een puntkomma.
 

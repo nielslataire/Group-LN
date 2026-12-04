@@ -95,8 +95,10 @@
     document.addEventListener("click", function (e) {
         var tr = e.target.closest(".js-gl-v2-menu-trigger[aria-controls=\"gl-v2-pl-sjmenu\"]"); if (!tr) return;
         var act = actief(), h = sjMenuItem("sj", "ph-copy", "Sjabloon", "Een planningssjabloon toepassen op woningen of gebouwen") + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw");
-        if (canSjabloon && act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief) h += sjMenuItem("bewaar", "ph-floppy-disk", "Als sjabloon", "Deze planning bewaren als sjabloon");
-        if (act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief && cfg.exportUrl) h += sjMenuItem("excel", "ph-microsoft-excel-logo", "Exporteren naar Excel", "Fases en taken van deze planning, A3 liggend");
+        var onder = "";
+        if (canSjabloon && act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief) onder += sjMenuItem("bewaar", "ph-floppy-disk", "Als sjabloon bewaren", "Deze planning bewaren als sjabloon");
+        if (act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief && cfg.exportUrl) onder += sjMenuItem("excel", "ph-microsoft-excel-logo", "Exporteren naar Excel", "Fases en taken van deze planning, A3 liggend");
+        if (onder) h += "<div class=\"gl-v2-menu-divider\"></div>" + onder;
         $("gl-v2-pl-sjmenu").innerHTML = h;
     }, true);
     $("gl-v2-pl-sjmenu").addEventListener("click", function (e) {
@@ -242,26 +244,26 @@
         var schalen = lane ? [["week", "Week"], ["maand", "Maand"], ["alles", "Alles"]] : [["dag", "Dag"], ["week", "Week"], ["maand", "Maand"], ["alles", "Alles"]];
         if (!schalen.some(function (s) { return s[0] === aann.schaal; })) aann.schaal = "alles";
         var kop =
-            "<div class=\"gl-v2-pa-vw\"><div class=\"gl-v2-segmented\" role=\"group\" aria-label=\"Weergave\"><button type=\"button\" data-aann-terug>Bouwplanning" + (nBouw ? "<em>" + nBouw + "</em>" : "") + "</button><button type=\"button\" class=\"is-active\" aria-pressed=\"true\">Per aannemer</button></div>" +
-            "<span class=\"gl-v2-pa-vt\">Per aannemer is dezelfde planning, gegroepeerd per uitvoerder. Wijzigen kan hier ook: het past de bouwplanning aan.</span></div>";
+            "<div class=\"gl-v2-pa-vw gl-v2-m-only\"><div class=\"gl-v2-segmented\" role=\"group\" aria-label=\"Weergave\"><button type=\"button\" data-aann-terug>Bouwplanning" + (nBouw ? "<em>" + nBouw + "</em>" : "") + "</button><button type=\"button\" class=\"is-active\" aria-pressed=\"true\">Per aannemer</button></div></div>";
         var tool =
             "<div class=\"gl-v2-pa-tool\"><div class=\"gl-v2-pa-pickw\"><button type=\"button\" class=\"gl-v2-pa-pick" + (aann.open ? " is-open" : "") + "\" data-aann-pick aria-haspopup=\"listbox\" aria-expanded=\"" + aann.open + "\"><span class=\"gl-v2-pa-pl\">Aannemers</span>" + aannPickerLabel(groepen, aannZichtbaar(groepen)) + "<i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i></button>" +
             (aann.open ? "<div class=\"gl-v2-pa-dd\" role=\"listbox\" aria-multiselectable=\"true\"><label class=\"gl-v2-pa-ds\"><i class=\"ph ph-magnifying-glass\" aria-hidden=\"true\"></i><input type=\"search\" data-aann-zoek value=\"" + esc(aann.zoek) + "\" placeholder=\"Zoek aannemer\" autocomplete=\"off\" aria-label=\"Zoek aannemer\" /></label><div id=\"gl-v2-pa-dd-lijst\">" + aannDropdownHtml(groepen) + "</div><div class=\"gl-v2-pa-df\"><button type=\"button\" class=\"gl-v2-pa-lnk\" data-aann-alles>Alles</button><button type=\"button\" class=\"gl-v2-pa-lnk\" data-aann-geen>Geen</button><span style=\"flex:1\"></span><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-primary\" data-aann-klaar>Tonen (" + aannZichtbaar(groepen).length + ")</button></div></div>" : "") + "</div>" +
             "<div class=\"gl-v2-segmented is-sm\" role=\"group\" aria-label=\"Weergave van de taken\"><button type=\"button\" data-aann-modus=\"taak\" class=\"" + (lane ? "" : "is-active") + "\">Per taak</button><button type=\"button\" data-aann-modus=\"rij\" class=\"" + (lane ? "is-active" : "") + "\">1 rij per aannemer</button></div>" +
             "<div class=\"gl-v2-segmented is-sm\" role=\"group\" aria-label=\"Tijdschaal\">" + schalen.map(function (s) { return "<button type=\"button\" data-aann-schaal=\"" + s[0] + "\" class=\"" + (aann.schaal === s[0] ? "is-active" : "") + "\">" + s[1] + "</button>"; }).join("") + "</div>" +
-            (lane ? "" : "<label class=\"gl-v2-pa-tg\"><input type=\"checkbox\" class=\"gl-v2-toggle-switch\" data-aann-tg=\"voorgaand\"" + (aann.voorgaand ? " checked" : "") + " />Voorgaande taken van anderen tonen</label><label class=\"gl-v2-pa-tg\"><input type=\"checkbox\" class=\"gl-v2-toggle-switch\" data-aann-tg=\"vanaf\"" + (aann.vanaf ? " checked" : "") + " />Enkel vanaf vandaag</label>") +
-            "<span style=\"flex:1\"></span>" + (canWriteBasis && heeftUitv && cfg.aannemerMailUrl ? "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary\" id=\"gl-v2-pl-aann-mail\"><i class=\"ph ph-paper-plane-tilt\" aria-hidden=\"true\"></i>Sturen naar aannemer</button>" : "") + "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary\" id=\"gl-v2-pl-aann-print\"><i class=\"ph ph-printer\" aria-hidden=\"true\"></i>Afdrukken</button></div>";
+            (lane ? "" : "<label class=\"gl-v2-pa-tg\"><input type=\"checkbox\" class=\"gl-v2-toggle-switch\" data-aann-tg=\"voorgaand\"" + (aann.voorgaand ? " checked" : "") + " />Taken van anderen ervoor</label><label class=\"gl-v2-pa-tg\"><input type=\"checkbox\" class=\"gl-v2-toggle-switch\" data-aann-tg=\"vanaf\"" + (aann.vanaf ? " checked" : "") + " />Vanaf vandaag</label>") +
+            "<span style=\"flex:1\"></span>" + (canWriteBasis && heeftUitv && cfg.aannemerMailUrl ? "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary\" id=\"gl-v2-pl-aann-mail\"><i class=\"ph ph-paper-plane-tilt\" aria-hidden=\"true\"></i>Sturen naar aannemer</button>" : "") + "<button type=\"button\" class=\"gl-v2-icon-btn\" id=\"gl-v2-pl-aann-print\" title=\"Afdrukken\" aria-label=\"Afdrukken\"><i class=\"ph ph-printer\" aria-hidden=\"true\"></i></button></div>";
         var melding = heeftUitv ? "" : "<div class=\"gl-v2-notice gl-v2-notice-compact is-info\"><span class=\"gl-v2-notice-icon\"><i class=\"ph ph-info\" aria-hidden=\"true\"></i></span><span class=\"gl-v2-notice-text\">Nog geen taak heeft een uitvoerder. Kies een uitvoerder bij een fase of taak (of koppel resources bij het importeren), dan verschijnt hier de planning per aannemer.</span></div>";
         host.innerHTML = kop + "<section class=\"gl-v2-card gl-v2-pa-card\">" + tool + melding + (zichtbaar.length ? aannChart(groepen, zichtbaar, lane, today, host) : "<p class=\"gl-v2-pa-leeg\">Kies minstens één aannemer.</p>") + "</section>";
     }
+    function aannNaam(naam, onder) { return "<span class=\"gl-v2-pa-tn\" title=\"" + esc(naam + (onder ? " · " + onder : "")) + "\"><b>" + esc(naam) + "</b>" + (onder ? "<small>" + esc(onder) + "</small>" : "") + "</span>"; }
     // De grafiek: elke rij heeft links een vaste kolom en rechts de balken op een gemeenschappelijke tijdas
     function aannChart(groepen, zichtbaar, lane, today, host) {
-        var DAYMS = DAG, tn = isoN(today);
+        var DAYMS = DAG, tn = isoN(today), meer = (state.planningen || []).length > 1;
         var taken = []; zichtbaar.forEach(function (g) { g.taken.forEach(function (t) { if (t.start && t.einde) taken.push(t); }); });
         if (!taken.length) return "<p class=\"gl-v2-pa-leeg\">De gekozen aannemers hebben nog geen taken met datums.</p>";
         var minN = Math.min.apply(null, taken.map(function (t) { return isoN(t.start); })), maxN = Math.max.apply(null, taken.map(function (t) { return isoN(t.einde); }));
         if (!lane && aann.voorgaand) { /* voorgaande taken van anderen vallen binnen de planning: de as blijft hetzelfde */ }
-        var labelW = lane ? 380 : 560, dagen_ = maxN - minN + 1;
+        var labelW = lane ? 380 : Math.min(620, Math.max(520, Math.round(host.clientWidth * 0.5))), dagen_ = maxN - minN + 1;
         var px = aann.schaal === "dag" ? 22 : aann.schaal === "week" ? 5 : aann.schaal === "maand" ? 1.6 : Math.max(0.8, (Math.max(520, host.clientWidth - labelW - 44)) / (dagen_ + 14));
         var W = Math.round((dagen_ + 14) * px), x = function (n) { return (n - minN) * px; };
         // as: maanden (en weken zolang ze leesbaar zijn)
@@ -272,8 +274,8 @@
             if (r > l) maanden += "<span style=\"left:" + l.toFixed(1) + "px;width:" + (r - l).toFixed(1) + "px\">" + MND[mo % 12] + (mo === 0 || i === 0 ? " " + y : "") + "</span>";
             mo++; if (mo > 11) { mo = 0; y++; }
         }
-        if (px * 7 >= 22) for (var n = minN; n <= maxN + 14; n++) if ((new Date(n * DAYMS).getUTCDay() + 6) % 7 === 0) weken += "<i style=\"left:" + x(n).toFixed(1) + "px\"><b>w" + isoWeek(n) + "</b></i>";
-        var kopRij = "<div class=\"gl-v2-pa-r is-h\"><div class=\"gl-v2-pa-l\" style=\"width:" + labelW + "px\"><span class=\"gl-v2-pa-hn\">" + (lane ? "Aannemer" : "Taak") + "</span>" + (lane ? "" : "<span class=\"gl-v2-pa-f\">Fase</span><span class=\"gl-v2-pa-d\">Start</span><span class=\"gl-v2-pa-d\">Einde</span><span class=\"gl-v2-pa-du\">Duur</span>") + "</div><div class=\"gl-v2-pa-ax\" style=\"width:" + W + "px\"><div class=\"gl-v2-pa-mh\">" + maanden + "</div><div class=\"gl-v2-pa-wk\">" + weken + "</div></div></div>";
+        if (px * 7 >= 22) for (var n = minN; n <= maxN + 14; n++) if ((new Date(n * DAYMS).getUTCDay() + 6) % 7 === 0) weken += "<i style=\"left:" + x(n).toFixed(1) + "px\"><b>" + (px * 7 >= 40 || isoWeek(n) % 2 === 0 ? "w" + isoWeek(n) : "") + "</b></i>";
+        var kopRij = "<div class=\"gl-v2-pa-r is-h\"><div class=\"gl-v2-pa-l\" style=\"width:" + labelW + "px\">" + (lane ? "<span class=\"gl-v2-pa-hn\">Aannemer</span>" : "<span class=\"gl-v2-pa-st is-leeg\"></span><code>WBS</code><span class=\"gl-v2-pa-hn\">Taak · fase</span><span class=\"gl-v2-pa-d\">Start</span><span class=\"gl-v2-pa-d\">Einde</span><span class=\"gl-v2-pa-du\">Duur</span><span class=\"gl-v2-pa-uv\">Uitvoerder</span>") + "</div><div class=\"gl-v2-pa-ax\" style=\"width:" + W + "px\"><div class=\"gl-v2-pa-mh\">" + maanden + "</div><div class=\"gl-v2-pa-wk\">" + weken + "</div></div></div>";
         var rijen = "";
         if (lane) {
             var blokken = {};
@@ -301,7 +303,7 @@
                 var sum = g.start ? "<span class=\"gl-v2-pa-sum c" + g.k + "\" style=\"left:" + x(isoN(g.start)).toFixed(1) + "px;width:" + Math.max(6, (isoN(g.einde) - isoN(g.start) + 1) * px).toFixed(1) + "px\"></span>" : "";
                 var wd = g.taken.reduce(function (s, t) { return s + (t.mijlpaal ? 0 : (t.duur || 0)); }, 0);
                 uit += "<div class=\"gl-v2-pa-r is-grp\"><div class=\"gl-v2-pa-l\" style=\"width:" + labelW + "px\"><span class=\"gl-v2-pa-sw c" + g.k + "\"></span><span class=\"gl-v2-pa-gn\"><b>" + esc(g.naam) + "</b><span class=\"gl-v2-pa-gs\">" + g.taken.length + (g.taken.length === 1 ? " taak" : " taken") + (g.start ? " · " + fmtDM(g.start) + " – " + fmtDM(g.einde) + " · " + wd + " werkdagen" : "") + "</span></span>" + contractChip(g) +
-                    (g.id === "0" && canWriteBasis ? "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary gl-v2-pa-btn\" data-aann-toewijs>Toewijzen</button>" : "") + "</div><div class=\"gl-v2-pa-g\" style=\"width:" + W + "px\">" + sum + "</div></div>";
+                    (g.id === "0" && canWriteBasis ? "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary gl-v2-pa-btn\" data-aann-toewijs><i class=\"ph ph-hard-hat\" aria-hidden=\"true\"></i>Toewijzen…</button>" : "") + "</div><div class=\"gl-v2-pa-g\" style=\"width:" + W + "px\">" + sum + "</div></div>";
                 var lijst = g.taken.filter(function (t) { return t.start && t.einde && (!aann.vanaf || t.einde >= today); });
                 var verborgen = 0;
                 if (g.id === "0" && !aann.alle0 && lijst.length > AANN_MAX0) { verborgen = lijst.length - AANN_MAX0; lijst = lijst.slice(0, AANN_MAX0); }
@@ -310,18 +312,18 @@
                     if (aann.voorgaand) t.links.forEach(function (l) {
                         var v = groepen.byKey["t" + l.taakId]; if (!v || v.g.id === g.id || getoond[v.t.sleutel] || !v.t.start) return; getoond[v.t.sleutel] = true;
                         var ve = isoN(v.t.einde);
-                        uit += "<div class=\"gl-v2-pa-r is-ctx\"><div class=\"gl-v2-pa-l\" style=\"width:" + labelW + "px\">" + "<span class=\"gl-v2-pa-st is-ctx\"><i class=\"ph ph-arrow-bend-down-right\" aria-hidden=\"true\"></i></span><code>" + esc(v.t.wbs) + "</code><span class=\"gl-v2-pa-tn\">" + esc(v.t.naam) + "</span><span class=\"gl-v2-pa-f\">vóór " + esc(t.wbs) + " · " + esc(v.g.naam) + "</span><span class=\"gl-v2-pa-d\">" + fmtDM(v.t.start) + "</span><span class=\"gl-v2-pa-d\">" + fmtDM(v.t.einde) + "</span><span class=\"gl-v2-pa-du\">" + (v.t.mijlpaal ? "◆" : (v.t.duur || 0) + " d") + "</span></div><div class=\"gl-v2-pa-g\" style=\"width:" + W + "px\"><span class=\"gl-v2-pa-bar is-ctx\" style=\"left:" + x(isoN(v.t.start)).toFixed(1) + "px;width:" + Math.max(5, (ve - isoN(v.t.start) + 1) * px).toFixed(1) + "px\"></span><span class=\"gl-v2-pa-arr\" style=\"left:" + (x(ve + 1)).toFixed(1) + "px\"></span></div></div>";
+                        uit += "<div class=\"gl-v2-pa-r is-ctx\"><div class=\"gl-v2-pa-l\" style=\"width:" + labelW + "px\">" + "<span class=\"gl-v2-pa-st is-ctx\"><i class=\"ph ph-caret-right\" aria-hidden=\"true\"></i></span><code>" + esc(v.t.wbs) + "</code>" + aannNaam(v.t.naam, "vóór " + t.wbs + " · " + (v.g.id === "0" ? "geen uitvoerder" : v.g.naam)) + "<span class=\"gl-v2-pa-d\">" + fmtDM(v.t.start) + "</span><span class=\"gl-v2-pa-d\">" + fmtDM(v.t.einde) + "</span><span class=\"gl-v2-pa-du\">" + (v.t.mijlpaal ? "◆" : (v.t.duur || 0) + " d") + "</span><span class=\"gl-v2-pa-uv\"></span></div><div class=\"gl-v2-pa-g\" style=\"width:" + W + "px\"><span class=\"gl-v2-pa-bar is-ctx\" style=\"left:" + x(isoN(v.t.start)).toFixed(1) + "px;width:" + Math.max(5, (ve - isoN(v.t.start) + 1) * px).toFixed(1) + "px\"></span><span class=\"gl-v2-pa-arr\" style=\"left:" + (x(ve + 1)).toFixed(1) + "px\"></span></div></div>";
                     });
                     var st = aannStatus(t, today), s = isoN(t.start), e = isoN(t.einde);
-                    uit += "<div class=\"gl-v2-pa-r is-" + st + (g.id === "0" ? " is-grey" : "") + "\"><div class=\"gl-v2-pa-l\" style=\"width:" + labelW + "px\">" + aannTaakIcoon(st) + "<code>" + esc(t.wbs) + "</code><span class=\"gl-v2-pa-tn\">" + esc(t.naam) + "</span><span class=\"gl-v2-pa-f\" title=\"" + esc((t.fase || "") + (t.lot ? " · " + t.lot : "")) + "\">" + esc((t.fase || t.planning || "") + (t.lot ? " · " + t.lot : "")) + "</span><span class=\"gl-v2-pa-d\">" + fmtDM(t.start) + "</span><span class=\"gl-v2-pa-d" + (st === "plan" && t.einde < today ? " is-late" : "") + "\">" + fmtDM(t.einde) + "</span><span class=\"gl-v2-pa-du\">" + (t.mijlpaal ? "◆" : (t.duur || 0) + " d") + "</span>" +
-                        (g.id === "0" && canWriteBasis ? "<button type=\"button\" class=\"gl-v2-pa-asg js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-aannmenu\" data-aann-taak=\"" + esc(t.sleutel) + "\">Kiezen<i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i></button>" : "") + "</div><div class=\"gl-v2-pa-g\" style=\"width:" + W + "px\"><span class=\"gl-v2-pa-bar is-" + st + " c" + g.k + "\" style=\"left:" + x(s).toFixed(1) + "px;width:" + Math.max(5, (e - s + 1) * px).toFixed(1) + "px;--vg:" + (t.voortgang || 0) + "%\">" + (g.id === "0" ? "" : "<em>" + esc(t.naam) + "</em>") + "</span></div></div>";
+                    uit += "<div class=\"gl-v2-pa-r is-" + st + (g.id === "0" ? " is-grey" : "") + "\"><div class=\"gl-v2-pa-l\" style=\"width:" + labelW + "px\">" + aannTaakIcoon(st) + "<code>" + esc(t.wbs) + "</code>" + aannNaam(t.naam, [t.fase || t.planning, meer ? (t.fase && t.planning ? t.planning : "") : "", t.lot].filter(Boolean).join(" · ")) + "<span class=\"gl-v2-pa-d\">" + fmtDM(t.start) + "</span><span class=\"gl-v2-pa-d" + (st === "plan" && t.einde < today ? " is-late" : "") + "\">" + fmtDM(t.einde) + "</span><span class=\"gl-v2-pa-du\">" + (t.mijlpaal ? "◆" : (t.duur || 0) + " d") + "</span><span class=\"gl-v2-pa-uv\">" +
+                        (g.id === "0" && canWriteBasis ? "<button type=\"button\" class=\"gl-v2-pa-asg js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-aannmenu\" data-aann-taak=\"" + esc(t.sleutel) + "\">Kiezen<i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i></button>" : "") + "</span></div><div class=\"gl-v2-pa-g\" style=\"width:" + W + "px\"><span class=\"gl-v2-pa-bar is-" + st + " c" + g.k + "\" style=\"left:" + x(s).toFixed(1) + "px;width:" + Math.max(5, (e - s + 1) * px).toFixed(1) + "px;--vg:" + (t.voortgang || 0) + "%\"><em>" + esc(t.naam) + "</em></span></div></div>";
                 });
                 if (verborgen) uit += "<div class=\"gl-v2-pa-more\">nog " + verborgen + " taken zonder uitvoerder · <button type=\"button\" class=\"gl-v2-pa-lnk\" data-aann-alle0>alles tonen</button></div>";
             });
             rijen = "<div class=\"gl-v2-pa-rows\">" + todayLijn(tn, labelW, x, minN, maxN) + uit + "</div>";
         }
         var legende = lane ? "<span>Elk blok = aaneensluitende taken van die aannemer. Klik een blok: de taken staan dan in Per taak.</span>"
-            : "<span><i class=\"gl-v2-pa-lg is-done\"></i>klaar</span><span><i class=\"gl-v2-pa-lg is-now\"></i>bezig</span><span><i class=\"gl-v2-pa-lg is-plan\"></i>gepland</span><span><i class=\"gl-v2-pa-lg is-ctx\"></i>voorgaande taak van een ander</span><span><i class=\"gl-v2-pa-lg is-today\"></i>vandaag</span>";
+            : "<span><i class=\"gl-v2-pa-lg is-done\"></i>klaar</span><span><i class=\"gl-v2-pa-lg is-now\"></i>bezig</span><span><i class=\"gl-v2-pa-lg is-plan\"></i>gepland</span><span><i class=\"gl-v2-pa-lg is-geen\"></i>nog geen uitvoerder</span><span><i class=\"gl-v2-pa-lg is-ctx\"></i>taak van een ander die eerst moet</span><span><i class=\"gl-v2-pa-lg is-today\"></i>vandaag</span>";
         return "<div class=\"gl-v2-pa-gantt\" id=\"gl-v2-pa-gantt\">" + kopRij + rijen + "</div><div class=\"gl-v2-pa-leg\">" + legende + "</div>";
     }
     function todayLijn(tn, labelW, x, minN, maxN) {
@@ -449,7 +451,15 @@
 
     // ── Kop (59i): titel, "Geldt voor", kerncijfers op één lijn ──
     var geldtOpen = false;
-    function mv(naam, n) { var l = String(naam || "").toLowerCase(); return n === 1 ? l : (/(en|s)$/.test(l) ? l : l + "en"); }
+    function mv(naam, n) {
+        var l = String(naam || "").toLowerCase();
+        if (n === 1 || /(en|s)$/.test(l)) return l;
+        if (/(e|er|el|em)$/.test(l)) return /appartement$/.test(l) ? l + "en" : l + "s";   // garage → garages, kelder → kelders
+        if (/[aiouy]$/.test(l)) return l + "'s";
+        if (/oor$/.test(l)) return l.slice(0, -3) + "oren";                               // kantoor → kantoren
+        if (/plaats$/.test(l)) return l + "en";
+        return l + "en";
+    }
     function geldtVoor(pl) {
         var eenh = state.eenheden || [], lijst;
         if (!pl || pl.global) lijst = eenh;
@@ -458,10 +468,15 @@
         if (!lijst.length) return "";
         var perType = {}, volgorde = [];
         lijst.forEach(function (e) { var n = e.typeNaam || "eenheid"; if (!perType[n]) { perType[n] = 0; volgorde.push(n); } perType[n]++; });
-        var h = "<span class=\"gl-v2-pl-k\">GELDT VOOR</span><b>" + lijst.length + (lijst.length === 1 ? " eenheid" : " eenheden") + "</b>";
+        var h = "<span class=\"gl-v2-pl-k\">GELDT VOOR</span><span class=\"gl-v2-pl-u is-totaal\"><b>" + lijst.length + (lijst.length === 1 ? " eenheid" : " eenheden") + "</b></span>";
         if (volgorde.length > 1 || (volgorde.length === 1 && volgorde[0] !== "eenheid")) volgorde.forEach(function (n) { h += "<span class=\"gl-v2-pl-u\"><b>" + perType[n] + "</b> " + esc(mv(n, perType[n])) + "</span>"; });
         h += "<button type=\"button\" class=\"gl-v2-pl-lnk\" data-geldt-alle aria-expanded=\"" + geldtOpen + "\">" + (geldtOpen ? "minder tonen" : "alle tonen") + "</button>";
         return h + (geldtOpen ? "<div class=\"gl-v2-pl-geldt-lijst\">" + lijst.map(function (e) { return esc(e.naam); }).join(", ") + "</div>" : "");
+    }
+    function overHoelang(d) {
+        if (d < 14) return "over " + d + (d === 1 ? " dag" : " dagen");
+        if (d < 60) return "over " + Math.round(d / 7) + " weken";
+        return "over " + Math.round(d / 30.44) + " maanden";
     }
     function renderKop() {
         var k = state.kop || {};
@@ -475,18 +490,19 @@
         // Balk tot vandaag: hoever staat vandaag tussen start en einde van de planning
         var pct = null;
         if (k.start && k.einde && k.einde > k.start) { var a1 = isoN(k.start), b1 = isoN(k.einde), c1 = isoN(today); pct = Math.max(0, Math.min(100, Math.round((c1 - a1) / (b1 - a1) * 1000) / 10)); }
-        var duur = "<b>" + dagen(k.duurWerkdagen || 0) + "</b>" + (pct != null ? "<span class=\"gl-v2-pl-pb\"><i style=\"width:" + pct + "%\"></i></span><small>vandaag ± " + Math.round(pct) + " % van de doorlooptijd</small>" : "");
+        var totStart = pct != null && k.start > today ? "start " + overHoelang(isoN(k.start) - isoN(today)) + " · " : "";
+        var duur = "<b>" + dagen(k.duurWerkdagen || 0) + "</b>" + (pct != null ? "<span class=\"gl-v2-pl-pb\"><i style=\"width:" + pct + "%\"></i></span><small>" + totStart + "vandaag " + (totStart ? "" : "± ") + Math.round(pct) + " % van de doorlooptijd</small>" : "");
         var verlet = k.verletMeetellen === false ? "uitgezet" : String(k.verletDagen || 0);
         var weer = k.geenWeerstation
-            ? "<span class=\"gl-v2-pl-wx\"><i class=\"ph ph-cloud-slash\" aria-hidden=\"true\"></i>geen weerstation — " + (canWriteBasis ? "<a class=\"gl-v2-pl-lnk\" href=\"" + esc(cfg.projectEditUrl || "#") + "\">kiezen</a>" : "kiezen") + "</span><small>werkdagen en deadline rekenen zonder weerverlet</small>" : "";
+            ? "<span class=\"gl-v2-pl-wx\" title=\"Werkdagen en deadline rekenen zonder weerverlet\">geen weerstation — " + (canWriteBasis ? "<a class=\"gl-v2-pl-lnk\" href=\"" + esc(cfg.projectEditUrl || "#") + "\">kiezen</a>" : "kiezen") + "</span>" : "";
         var basis = k.basisOp ? "<div><span class=\"gl-v2-pl-k\">BASISPLANNING</span><b>" + esc(k.basisOp) + "</b>" + (k.basisAfwijking ? "<small class=\"" + (k.basisAfwijking > 0 ? "is-late" : "") + "\">" + (k.basisAfwijking > 0 ? "+" : "−") + Math.abs(k.basisAfwijking) + " d</small>" : "") + "</div>" : "";
         var plStart = pl && pl.startDatum ? "<div><span class=\"gl-v2-pl-k\">STARTDATUM PLANNING</span><b>" + fmtFull(pl.startDatum) + "</b></div>" : "";
         var geldt = geldtVoor(pl);
         el.innerHTML =
             "<div class=\"gl-v2-pl-kop-title\"><h2>" + (pl && pl.global ? "Globaal overzicht" : (meerdere && pl ? "Bouwplanning · " + esc(pl.naam) : "Bouwplanning")) + "</h2>" +
             (!canWriteBasis ? "<span class=\"gl-v2-pl-ro\"><i class=\"ph ph-lock-simple\" aria-hidden=\"true\"></i>ALLEEN LEZEN</span>" : "") +
-            (canWrite && pl ? "<button type=\"button\" class=\"gl-v2-icon-btn js-pl-edit-planning\" title=\"Naam wijzigen of verwijderen\" aria-label=\"Naam wijzigen of verwijderen\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "") + "</div>" +
-            "<div class=\"gl-v2-pl-geldt\">" + geldt + "<span class=\"gl-v2-pl-saved" + (canWrite ? "" : " is-ro") + "\"><i class=\"ph " + (canWrite ? "ph-check-circle" : "ph-lock-simple") + "\" aria-hidden=\"true\"></i>" + (canWrite ? "wijzigingen worden meteen bewaard" : canWriteBasis ? "alleen lezen" : "bekijken, afdrukken en exporteren kan; wijzigen vraagt schrijfrecht op Planning") + "</span></div>" +
+            (canWrite && pl ? "<button type=\"button\" class=\"gl-v2-icon-btn js-pl-edit-planning\" title=\"Naam wijzigen of verwijderen\" aria-label=\"Naam wijzigen of verwijderen\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "") +
+            "<div class=\"gl-v2-pl-geldt\">" + geldt + "<span class=\"gl-v2-pl-saved" + (canWrite ? "" : " is-ro") + "\"><i class=\"ph " + (canWrite ? "ph-check-circle" : "ph-lock-simple") + "\" aria-hidden=\"true\"></i>" + (canWrite ? "wijzigingen worden meteen bewaard" : canWriteBasis ? "alleen lezen" : "bekijken, afdrukken en exporteren kan; wijzigen vraagt schrijfrecht op Planning") + "</span></div></div>" +
             "<div class=\"gl-v2-pl-kpi\">" + plStart +
             "<div><span class=\"gl-v2-pl-k\">START</span><b>" + fmtFull(k.start) + "</b></div>" +
             "<div><span class=\"gl-v2-pl-k\">EINDE</span><b class=\"" + (k.marge != null && k.marge < 0 ? "is-late" : "") + "\">" + fmtFull(k.einde) + "</b></div>" +
@@ -529,21 +545,31 @@
         state.rijen.forEach(function (r) { (r.schijven || []).forEach(function (s) { if (s.klaarOmTeMarkeren) klaar.push({ r: r, s: s }); }); });
         // "Geen weerstation" staat sinds 59i in het vak Verletdagen van de kop (met "kiezen"): geen tweede melding erboven
         (state.meldingen || []).forEach(function (m) { if (m.titel === "Geen weerstation") return; (m.rijSleutel ? perRow : top).push(m); });
+        var compact = "";
         top.forEach(function (m) {
-            html += "<div class=\"gl-v2-notice gl-v2-notice-expanded is-" + esc(m.ernst) + "\" role=\"status\"><span class=\"gl-v2-notice-expanded-icon\"><i class=\"ph " + (ICON[m.ernst] || ICON.info) + "\" aria-hidden=\"true\"></i></span>" +
-                "<div class=\"gl-v2-notice-body\"><span class=\"gl-v2-notice-title\">" + esc(m.titel) + "</span>" + (m.tekst ? "<span class=\"gl-v2-notice-text\">" + esc(m.tekst) + "</span>" : "") + "</div></div>";
+            // Wat de planning blokkeert (rood) blijft een volledige melding; de rest is één regel met een knop
+            if (m.ernst === "danger") {
+                html += "<div class=\"gl-v2-notice gl-v2-notice-expanded is-danger\" role=\"status\"><span class=\"gl-v2-notice-expanded-icon\"><i class=\"ph " + ICON.danger + "\" aria-hidden=\"true\"></i></span>" +
+                    "<div class=\"gl-v2-notice-body\"><span class=\"gl-v2-notice-title\">" + esc(m.titel) + "</span>" + (m.tekst ? "<span class=\"gl-v2-notice-text\">" + esc(m.tekst) + "</span>" : "") + "</div></div>";
+                return;
+            }
+            var url = m.actie === "verlof" ? cfg.verlofUrl : m.actie === "project" && canWriteBasis ? cfg.projectEditUrl : null;
+            compact += melding(m.ernst, "<b>" + esc(m.titel) + "</b>" + (m.kort || m.tekst ? " · " + esc(m.kort || m.tekst) : ""), url ? "<a class=\"gl-v2-pl-mel-a\" href=\"" + esc(url) + "\">Invullen</a>" : "", m.tekst);
         });
-        if (canWrite) html = vraagtActieHtml(klaar) + html;
+        var punten = "";
         if (perRow.length) {
             var ernst = perRow.some(function (m) { return m.ernst !== "info"; }) ? "warning" : "info";
             var lijst = perRow.slice(0, 6).map(function (m) {
                 return "<li><b>" + esc(m.titel) + "</b><span>" + esc(m.tekst) + "</span><button type=\"button\" data-toon=\"" + esc(m.rijSleutel) + "\">Toon taak</button></li>";
             }).join("");
             if (perRow.length > 6) lijst += "<li>en nog " + (perRow.length - 6) + " andere</li>";
-            html += "<div class=\"gl-v2-notice gl-v2-notice-expanded is-" + ernst + "\" role=\"status\"><span class=\"gl-v2-notice-expanded-icon\"><i class=\"ph " + ICON[ernst] + "\" aria-hidden=\"true\"></i></span>" +
-                "<div class=\"gl-v2-notice-body\"><div class=\"gl-v2-pl-notice-head\"><span class=\"gl-v2-notice-title\">" + (perRow.length === 1 ? "1 aandachtspunt" : perRow.length + " aandachtspunten") + " in de planning</span><button type=\"button\" class=\"gl-v2-pl-notice-toggle\" data-notices-toggle aria-expanded=\"" + (ui.noticesOpen ? "true" : "false") + "\">" + (ui.noticesOpen ? "Verbergen" : "Tonen") + "</button></div><ul class=\"gl-v2-pl-notice-list\"" + (ui.noticesOpen ? "" : " hidden") + ">" + lijst + "</ul></div></div>";
+            compact += melding(ernst, "<b>" + (perRow.length === 1 ? "1 aandachtspunt" : perRow.length + " aandachtspunten") + "</b> in de planning", "<button type=\"button\" class=\"gl-v2-pl-mel-a\" data-notices-toggle aria-expanded=\"" + (ui.noticesOpen ? "true" : "false") + "\">" + (ui.noticesOpen ? "Verbergen" : "Tonen") + "</button>");
+            if (ui.noticesOpen) punten = "<div class=\"gl-v2-notice gl-v2-notice-compact gl-v2-pl-punten is-" + ernst + "\"><ul class=\"gl-v2-pl-notice-list\">" + lijst + "</ul></div>";
         }
-        host.innerHTML = html;
+        host.innerHTML = (canWrite ? vraagtActieHtml(klaar) : "") + html + (compact ? "<div class=\"gl-v2-pl-melrij\">" + compact + "</div>" : "") + punten;
+    }
+    function melding(ernst, tekst, actie, tip) {
+        return "<div class=\"gl-v2-notice gl-v2-notice-compact gl-v2-pl-mel is-" + esc(ernst) + "\" role=\"status\"" + (tip ? " title=\"" + esc(tip) + "\"" : "") + "><i class=\"ph " + (ICON[ernst] || ICON.info) + "\" aria-hidden=\"true\"></i><span>" + tekst + "</span>" + (actie || "") + "</div>";
     }
 
     // ── Lijst ──
@@ -556,7 +582,7 @@
     function rowHtml(r) {
         var fase = r.soort === "fase";
         var vandaag = todayIso(), laat = !fase && !r.afgerond && !!r.einde && r.einde < vandaag, loopt = !fase && !r.afgerond && !!r.start && r.start <= vandaag && r.einde >= vandaag;
-        var cls = "gl-v2-pl-r" + (fase ? " is-fase" : "") + (laat ? " is-late" : "") + (loopt ? " is-now" : "") + (r.afgerond ? " is-done" : "") + (shifted[r.sleutel] ? " is-shifted" : "") + (selected === r.sleutel ? " is-selected" : "");
+        var cls = "gl-v2-pl-r" + (fase ? " is-fase" + (r.niveau > 0 ? " is-sub" : "") : "") + (laat ? " is-late" : "") + (loopt ? " is-now" : "") + (r.afgerond ? " is-done" : "") + (shifted[r.sleutel] ? " is-shifted" : "") + (selected === r.sleutel ? " is-selected" : "");
         var naam = "";
         if (fase) naam += "<button type=\"button\" class=\"gl-v2-pl-caret\" data-act=\"caret\" aria-expanded=\"" + (ui.collapsed[r.sleutel] ? "false" : "true") + "\" aria-label=\"" + (ui.collapsed[r.sleutel] ? "Uitklappen" : "Inklappen") + "\"><i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i></button>";
         else if (canWrite) naam += "<button type=\"button\" class=\"gl-v2-pl-tick" + (r.afgerond ? " is-on" : "") + (laat ? " is-late" : "") + (loopt ? " is-now" : "") + "\" data-act=\"tick\" role=\"checkbox\" aria-checked=\"" + (r.afgerond ? "true" : "false") + "\" aria-label=\"Voltooid\"><i class=\"ph " + (r.afgerond ? "ph-check-circle ph-fill" : "ph-circle") + "\" aria-hidden=\"true\"></i></button>";
@@ -643,7 +669,7 @@
         });
         gantt = window.GlV2Gantt.render($("gl-v2-pl-gantt"), {
             rows: rows, links: links, nonWorking: state.nietWerkdagen || [], today: todayIso(), deadline: (state.kop || {}).deadline || null,
-            scale: ui.scale, fitWidth: Math.max(320, scroller.clientWidth - curListW - 24), showCritical: ui.kritiek, showBase: ui.basis, rowHeight: 34
+            scale: ui.scale, fitWidth: Math.max(320, scroller.clientWidth - curListW - 24), showCritical: ui.kritiek, showBase: ui.basis, rowHeight: 32
         }, {
             onOpen: function (key) { selected = key; markSelected(); if (canWrite) openEdit(key); },
             onLink: canWrite ? openKoppeling : null
@@ -676,6 +702,7 @@
         $("gl-v2-pl-aann").hidden = !aannActief;
         if (aannActief) {
             $("gl-v2-pl-empty").hidden = true; $("gl-v2-pl-card").hidden = true; $("gl-v2-pl-kop").hidden = true;
+            renderNotices();
             renderAann();
             return;
         }
@@ -731,8 +758,24 @@
         $("gl-v2-pl-undo").textContent = undoLabel || "Ongedaan maken";
         $("gl-v2-pl-undo").hidden = !lastUndo;
         bar.hidden = false;
+        planWeg();
+    }
+    var wegTimer = null;
+    function planWeg() {
+        window.clearTimeout(wegTimer);
+        wegTimer = window.setTimeout(function () {
+            var bar = $("gl-v2-pl-changebar");
+            if (bar.matches(":hover") || bar.contains(document.activeElement)) { planWeg(); return; }
+            bar.hidden = true;
+        }, 8000);
     }
     $("gl-v2-pl-changebar-close").addEventListener("click", function () { $("gl-v2-pl-changebar").hidden = true; });
+    document.addEventListener("keydown", function (e) {
+        if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== "z" || !lastUndo || !canWrite) return;
+        if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable=true]")) return;
+        if (panel || document.querySelector(".modal.show")) return;
+        e.preventDefault(); $("gl-v2-pl-undo").click();
+    });
     $("gl-v2-pl-undo").addEventListener("click", function () {
         if (!lastUndo) return;
         var snap = lastUndo, wasRedo = undoIsRedo;
@@ -956,11 +999,14 @@
             $("gl-v2-pl-root").appendChild(selBalk);
             selBalk.addEventListener("click", function (e) { var b = e.target.closest("[data-sel]"); if (b) selActie(b.getAttribute("data-sel")); });
         }
-        selBalk.innerHTML = "<b>" + (n === 1 ? "1 rij" : n + " rijen") + "</b>" +
-            "<span class=\"gl-v2-pl-selgroep\">" + selKnop("uitspringen", "ph-arrow-line-left", "Uitspringen") + selKnop("inspringen", "ph-arrow-line-right", "Inspringen") + selKnop("omhoog", "ph-arrow-up", "Omhoog") + selKnop("omlaag", "ph-arrow-down", "Omlaag") + "</span>" +
-            "<span class=\"gl-v2-pl-selgroep\">" + selKnop("voltooid", "ph-check-circle", "Voltooid") + selKnop("schema", "ph-calendar-check", "Volgens schema") +
-                "<span class=\"gl-v2-pl-selpct\" role=\"group\" aria-label=\"Voortgang\">" + [0, 25, 50, 75, 100].map(function (p) { return "<button type=\"button\" data-sel=\"pct-" + p + "\" aria-label=\"Voortgang " + p + " procent\">" + p + "</button>"; }).join("") + "<em>%</em></span></span>" +
-            "<span class=\"gl-v2-pl-selgroep\">" + selKnop("verschuif", "ph-arrows-left-right", "Verschuiven…") + selKnop("uitvoerder", "ph-hard-hat", "Uitvoerder…") + selKnop("nieuweFase", "ph-stack-plus", "In nieuwe fase…") + (canDelete ? selKnop("verwijder", "ph-trash", "Verwijderen…", "is-danger") : "") + "</span>" +
+        function groep(label, inhoud) { return "<span class=\"gl-v2-pl-selgroep\"><small>" + label + "</small><span>" + inhoud + "</span></span>"; }
+        var nrs = rijen.map(function (r) { return r.wbs; });
+        selBalk.innerHTML = "<span class=\"gl-v2-pl-seltel\"><b>" + (n === 1 ? "1 rij" : n + " rijen") + "</b><small title=\"" + esc(nrs.join(" · ")) + "\">" + esc(nrs.slice(0, 4).join(" · ") + (nrs.length > 4 ? " …" : "")) + "</small></span>" +
+            groep("Structuur", selKnop("uitspringen", "ph-arrow-left", "Uitspringen", "is-icoon") + selKnop("inspringen", "ph-arrow-right", "Inspringen", "is-icoon") + selKnop("omhoog", "ph-arrow-up", "Omhoog", "is-icoon") + selKnop("omlaag", "ph-arrow-down", "Omlaag", "is-icoon")) +
+            groep("Status", selKnop("voltooid", "ph-check", "Voltooid") + selKnop("schema", "ph-calendar-check", "Volgens schema") +
+                "<span class=\"gl-v2-pl-selpct\" role=\"group\" aria-label=\"Voortgang in procent\">" + [0, 25, 50, 75, 100].map(function (p) { return "<button type=\"button\" data-sel=\"pct-" + p + "\" aria-label=\"Voortgang " + p + " procent\">" + p + "</button>"; }).join("") + "</span>") +
+            groep("Wijzigen", selKnop("verschuif", "ph-arrows-left-right", "Verschuiven…") + selKnop("uitvoerder", "ph-hard-hat", "Uitvoerder…") + selKnop("nieuweFase", "ph-stack", "In nieuwe fase…")) +
+            (canDelete ? "<span class=\"gl-v2-pl-selgroep is-los\"><span>" + selKnop("verwijder", "ph-trash", "Verwijderen…", "is-danger") + "</span></span>" : "") +
             "<button type=\"button\" class=\"gl-v2-pl-selx\" data-sel=\"wis\" aria-label=\"Selectie wissen\" title=\"Selectie wissen\"><i class=\"ph ph-x\" aria-hidden=\"true\"></i></button>";
         selBalk.hidden = false; $("gl-v2-pl-root").classList.add("heeft-selectie");
     }
@@ -990,30 +1036,90 @@
         var n = gekozenRijen().length;
         $("gl-v2-pl-se-titel").textContent = SELTITEL[modus][0];
         $("gl-v2-pl-se-ok-t").textContent = SELTITEL[modus][1];
-        $("gl-v2-pl-se-zin").textContent = (n === 1 ? "Geldt voor de aangevinkte rij." : "Geldt voor de " + n + " aangevinkte rijen.") + (modus === "verschuif" ? " Afgeronde taken blijven staan." : modus === "nieuweFase" ? " De fase komt op de plaats van de eerste rij." : "");
+        $("gl-v2-pl-se-zin").textContent = n === 1 ? "Voor de aangevinkte rij" : "Voor de " + n + " aangevinkte rijen";
         $("gl-v2-pl-se-dagen-veld").hidden = modus !== "verschuif";
         $("gl-v2-pl-se-uitv-veld").hidden = modus !== "uitvoerder";
         $("gl-v2-pl-se-naam-veld").hidden = modus !== "nieuweFase";
         $("gl-v2-pl-se-fout").hidden = true;
-        $("gl-v2-pl-se-dagen").value = ""; $("gl-v2-pl-se-naam").value = "";
-        if (modus === "uitvoerder") setSelect("gl-v2-pl-se-uitv", [{ value: "0", text: "Geen uitvoerder" }].concat((state.uitvoerders || []).map(function (u) { return { value: String(u.id), text: u.naam }; })), "0");
+        $("gl-v2-pl-se-dagen").value = "+5"; $("gl-v2-pl-se-naam").value = "";
+        $("gl-v2-pl-se-zoek").value = ""; seUitv = null;
+        if (modus === "uitvoerder") seUitvLijst();
+        if (modus === "nieuweFase") seFasePlaats();
+        $("gl-v2-pl-se-gevolg").hidden = true;
+        if (modus === "verschuif") seDagen(5);
         m.show();
     }
+    var seUitv = null, seNr = 0, seKlok = 0;
+    function seDagen(d) {
+        $("gl-v2-pl-se-dagen").value = (d > 0 ? "+" : "") + d;
+        Array.prototype.forEach.call(document.querySelectorAll("#gl-v2-pl-se [data-se-dagen]"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-se-dagen") === d)); });
+        seGevolg();
+    }
+    function seLees() { var t = $("gl-v2-pl-se-dagen").value.trim().replace("−", "-"); var d = Number(t); return t !== "" && Number.isInteger(d) && Math.abs(d) <= 2000 ? d : null; }
+    // Wat verschuiven doet, rekent de server uit zonder te bewaren
+    function seGevolg() {
+        window.clearTimeout(seKlok); var nr = ++seNr, vak = $("gl-v2-pl-se-gevolg"), d = seLees();
+        if (!state.proefKan || !d) { vak.hidden = true; return; }
+        seKlok = window.setTimeout(function () {
+            proef({ type: "selectie", actie: "verschuif", items: items(), velden: { dagen: d } }).then(function (res) {
+                if (nr !== seNr || selModus !== "verschuif") return;
+                if (!res) { vak.hidden = true; return; }
+                if (!res.ok) { vak.querySelector("span").textContent = res.fout || "Dit kan niet."; vak.hidden = false; return; }
+                var oud = state.kop || {}, nu = res.staat.kop || {}, n = (res.verschoven || []).length;
+                var delen = [n === 0 ? "geen andere taken schuiven mee" : n === 1 ? "1 opvolger schuift mee" : n + " opvolgers schuiven mee"];
+                delen.push(oud.einde === nu.einde ? "het einde blijft " + fmtFull(nu.einde) : "einde " + fmtFull(oud.einde) + " → <b>" + fmtFull(nu.einde) + "</b>");
+                if (nu.marge != null && oud.marge != null && nu.marge !== oud.marge) delen.push("marge op de deadline " + oud.marge + " → " + nu.marge + " werkdagen");
+                vak.querySelector("span").innerHTML = "<b>Gevolg:</b> " + delen.join(" · ") + ".";
+                vak.hidden = false;
+            });
+        }, 450);
+    }
+    function seUitvLijst() {
+        var q = $("gl-v2-pl-se-zoek").value.trim().toLowerCase();
+        var l = (state.uitvoerders || []).filter(function (u) { return u.inProject && (!q || u.naam.toLowerCase().indexOf(q) >= 0); });
+        function keuze(id, naam, onder, kleur) {
+            var aan = seUitv === id;
+            return "<button type=\"button\" role=\"option\" aria-selected=\"" + aan + "\" data-se-uitv=\"" + id + "\"><span class=\"gl-v2-pa-sw " + kleur + "\" aria-hidden=\"true\"></span><span><b>" + esc(naam) + "</b><small>" + esc(onder) + "</small></span>" + (aan ? "<i class=\"ph ph-check\" aria-hidden=\"true\"></i>" : "") + "</button>";
+        }
+        $("gl-v2-pl-se-uitvlijst").innerHTML = l.map(function (u, i) {
+            var n = state.rijen.filter(function (r) { return r.soort === "taak" && r.uitvoerderEffectiefId === u.id; }).length;
+            var c = u.contractStatus === "getekend" ? "contract getekend" : u.contractStatus === "niet getekend" ? "contract niet getekend" : "geen contract";
+            return keuze(u.id, u.naam, c + " · " + n + (n === 1 ? " taak" : " taken"), "c" + (i % 8 + 1));
+        }).join("") + keuze(0, "Geen uitvoerder", "de taken volgen de fase", "c0") + (!l.length && q ? "<p class=\"gl-v2-pa-leeg\">Geen leverancier gevonden.</p>" : "");
+    }
+    function seFasePlaats() {
+        var rijen = gekozenRijen(), eerste = rijen[0]; if (!eerste) return;
+        var ouder = state.rijen.filter(function (r) { return r.soort === "fase" && r.id === eerste.ouderFaseId; })[0];
+        $("gl-v2-pl-se-plaats").innerHTML = "<p>De fase komt op de plaats van <b>" + esc(eerste.wbs) + "</b>" + (ouder ? ", binnen <b>" + esc(ouder.wbs + " " + ouder.naam) + "</b>" : "") + ":</p><span>" +
+            rijen.slice(0, 8).map(function (r) { return "<em>" + esc(r.wbs + " " + r.naam) + "</em>"; }).join("") + (rijen.length > 8 ? "<em>en " + (rijen.length - 8) + " andere</em>" : "") + "</span>";
+    }
     var seModal = $("gl-v2-pl-se");
+    if (seModal) {
+        seModal.addEventListener("click", function (e) {
+            var t;
+            if ((t = e.target.closest("[data-se-dagen]"))) seDagen(+t.getAttribute("data-se-dagen"));
+            else if ((t = e.target.closest("[data-se-stap]"))) seDagen(Math.max(-2000, Math.min(2000, (seLees() || 0) + (+t.getAttribute("data-se-stap")))));
+            else if ((t = e.target.closest("[data-se-uitv]"))) { seUitv = +t.getAttribute("data-se-uitv"); $("gl-v2-pl-se-fout").hidden = true; seUitvLijst(); var k = $("gl-v2-pl-se-uitvlijst").querySelector("[aria-selected=true]"); if (k) k.focus(); }
+        });
+        $("gl-v2-pl-se-dagen").addEventListener("input", function () { var d = seLees(); Array.prototype.forEach.call(seModal.querySelectorAll("[data-se-dagen]"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-se-dagen") === d)); }); seGevolg(); });
+        $("gl-v2-pl-se-zoek").addEventListener("input", seUitvLijst);
+        $("gl-v2-pl-se-zoek").addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+    }
     if (seModal) seModal.querySelector("form").addEventListener("submit", function (e) {
         e.preventDefault();
         function fout(t) { var f = $("gl-v2-pl-se-fout"); f.textContent = t; f.hidden = false; }
         var velden = {};
         if (selModus === "verschuif") {
-            var d = Number($("gl-v2-pl-se-dagen").value.trim());
-            if (!Number.isInteger(d) || !d || Math.abs(d) > 2000) { fout("Vul een aantal werkdagen in. Negatief is vroeger."); return; }
+            var d = seLees();
+            if (!d) { fout("Vul een aantal werkdagen in. Negatief is vroeger."); return; }
             velden.dagen = d;
-        } else if (selModus === "uitvoerder") velden.uitvoerder = parseInt(getSelect("gl-v2-pl-se-uitv"), 10) || 0;
+        } else if (selModus === "uitvoerder") { if (seUitv === null) { fout("Kies een uitvoerder."); return; } velden.uitvoerder = seUitv; }
         else { var naam = $("gl-v2-pl-se-naam").value.trim(); if (!naam) { fout("Geef de fase een naam."); return; } velden.naam = naam; }
         modal("gl-v2-pl-se").hide();
         stuurSelectie(selModus, velden, selModus === "nieuweFase" ? { after: wisSelectie } : undefined);
     });
     document.addEventListener("keydown", function (e) {
+        if (e.target.closest && e.target.closest(".modal")) return;   // Esc in een venster sluit enkel dat venster
         if (e.key === "Escape" && selBalk && !selBalk.hidden && !panel && !drag && !koppel && !document.querySelector(".modal.show, .gl-v2-menu.is-open, .gl-v2-select-panel.is-open")) wisSelectie();
     });
 
@@ -1345,7 +1451,10 @@
         if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
             e.preventDefault(); var rc = bar.getBoundingClientRect(); openRijMenu(r.sleutel, rc.left + 20, rc.bottom + 4); return;
         }
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && r.soort === "taak") { e.preventDefault(); var pc = r.afgerond ? 0 : 100; send({ type: "wijzig", soort: "taak", id: r.id, velden: { voortgang: pc } }, { voorlopig: voorlopigeVoortgang(r.sleutel, pc) }); return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === "F2") { e.preventDefault(); selected = r.sleutel; openEdit(r.sleutel); return; }
+        if (e.key === "Insert") { e.preventDefault(); if (r.soort === "fase") openNieuwTaak({ sectieId: r.id }); else openNieuwTaak({ sectieId: r.ouderFaseId, naId: r.id, naSoort: "taak" }); return; }
         if (e.key === "Delete") { e.preventDefault(); selected = r.sleutel; vraagVerwijder(r); return; }
         if (r.soort === "fase") {
             if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !r.afgerond && r.start) { e.preventDefault(); schuifFase(r, e.key === "ArrowLeft" ? -1 : 1, true); }
@@ -1582,23 +1691,61 @@
     function openKoppeling(vanKey, naarKey) {
         var van = rowByKey(vanKey), naar = rowByKey(naarKey), m = modal("gl-v2-pl-vg"); if (!van || !naar || !m) return;
         var l = (naar.voorgangerLinks || []).filter(function (x) { return x.taakId === van.id; })[0]; if (!l) return;
-        open_ = { vanKey: vanKey, naarKey: naarKey };
-        $("gl-v2-pl-vg-zin").textContent = koppelZin(van, naar, l.type, l.wacht);
-        setSelect("gl-v2-pl-vg-soort", SOORTEN.map(function (s) { return { value: s.value, text: s.text }; }), l.type);
-        $("gl-v2-pl-vg-wacht").value = l.wacht || 0;
-        $("gl-v2-pl-vg-fout").hidden = true;
+        open_ = { vanKey: vanKey, naarKey: naarKey, van: van, naar: naar };
+        vgToon(l.type, l.wacht, false);
         m.show();
+    }
+    // Vanuit het zijpaneel: soort en wachttijd van een nog niet bewaarde keuze aanpassen
+    function openVoorLokaal(id, i) {
+        var delen = delenVan($(id).value), o = delen[i] != null ? ontleed(delen[i]) : null, k = o && keuzeVan(delen[i]), m = modal("gl-v2-pl-vg"); if (!o || !m) return;
+        var r = panel && panel.key ? rowByKey(panel.key) : null;
+        open_ = { lokaal: { id: id, i: i, ref: o.ref }, van: k ? { wbs: k.wbs, naam: keuzeNaam(k) } : { wbs: o.ref, naam: "" }, naar: { wbs: r ? r.wbs : "", naam: $("gl-v2-pl-f-naam").value.trim() || (id === "gl-v2-pl-f-startna" ? "De nieuwe fase" : "De nieuwe taak") } };
+        vgToon(o.type, o.wacht, true);
+        m.show();
+    }
+    function vgToon(type, wacht, lokaal) {
+        setSelect("gl-v2-pl-vg-soort", SOORTEN.map(function (s) { return { value: s.value, text: s.text }; }), type);
+        $("gl-v2-pl-vg-wacht").value = wacht || 0;
+        $("gl-v2-pl-vg-fout").hidden = true;
+        $("gl-v2-pl-vg-weg").hidden = lokaal;                       // in het paneel haal je een voorganger weg met het kruisje
+        $("gl-v2-pl-vg").querySelector("[type=submit] span").textContent = lokaal ? "Toepassen" : "Opslaan";
+        vgBeeld(type, wacht || 0);
+    }
+    function vgBeeld(type, wacht) {
+        if (!open_) return;
+        var van = open_.van, naar = open_.naar, vanT = (van.wbs + " " + van.naam).trim(), naarT = (naar.wbs + " " + naar.naam).trim();
+        $("gl-v2-pl-vg-zin").textContent = koppelZin(van, naar, type, wacht).trim();
+        var gat = Math.max(-14, Math.min(14, wacht || 0)), A = { l: 4, b: 40 }, B = { b: 40 };
+        if (type === "FS") { B.l = A.l + A.b + 2 + gat; }
+        else if (type === "SS") { A.l = 16; B.l = A.l + gat; }
+        else if (type === "FF") { A.l = 30; B.l = A.l + gat; }
+        else { A.l = 50; B.l = A.l - B.b + gat; }
+        B.l = Math.max(0, Math.min(100 - B.b, B.l));
+        function balk(x, tekst, cls) { return "<div class=\"gl-v2-pl-vg-rij " + cls + "\"><i style=\"left:" + x.l + "%;width:" + x.b + "%\"></i><span style=\"margin-left:" + Math.min(x.l, 45) + "%\">" + esc(tekst) + "</span></div>"; }
+        $("gl-v2-pl-vg-beeld").innerHTML = balk(A, vanT, "is-van") + balk(B, naarT, "is-naar");
     }
     function koppelingRijen() { var v = open_ && rowByKey(open_.vanKey), n = open_ && rowByKey(open_.naarKey); return v && n ? { van: v, naar: n } : null; }
     var vgModal = $("gl-v2-pl-vg");
     if (vgModal) {
+        function vgNu() { var w = Number($("gl-v2-pl-vg-wacht").value.trim() || 0); vgBeeld(getSelect("gl-v2-pl-vg-soort") || "FS", Number.isInteger(w) ? w : 0); }
+        $("gl-v2-pl-vg-wacht").addEventListener("input", vgNu);
+        vgModal.addEventListener("change", vgNu);
+        vgModal.addEventListener("click", function (e) {
+            var b = e.target.closest("[data-vg-stap]"); if (!b) return;
+            var w = parseInt($("gl-v2-pl-vg-wacht").value, 10) || 0;
+            $("gl-v2-pl-vg-wacht").value = Math.max(-2000, Math.min(2000, w + (+b.getAttribute("data-vg-stap")))); vgNu();
+        });
         vgModal.querySelector("form").addEventListener("submit", function (e) {
             e.preventDefault();
-            var k = koppelingRijen(); if (!k) { modal("gl-v2-pl-vg").hide(); return; }
+            var lok = open_ && open_.lokaal, k = lok ? null : koppelingRijen(); if (!lok && !k) { modal("gl-v2-pl-vg").hide(); return; }
             var tekst = $("gl-v2-pl-vg-wacht").value.trim(), wacht = tekst === "" ? 0 : Number(tekst);
             if (!Number.isInteger(wacht) || Math.abs(wacht) > 2000) { var f = $("gl-v2-pl-vg-fout"); f.textContent = "Vul een geheel aantal werkdagen in (negatief = overlap)."; f.hidden = false; return; }
             var type = getSelect("gl-v2-pl-vg-soort") || "FS";
             modal("gl-v2-pl-vg").hide();
+            if (lok) {
+                var delen = delenVan($(lok.id).value); delen[lok.i] = maakDeel(lok.ref, type, wacht); $(lok.id).value = delen.join("; ");
+                voorGewijzigd(lok.id); return;
+            }
             send({ type: "voorgangerToevoegen", id: k.naar.id, velden: { voorganger: k.van.id, type: type, wacht: wacht } }, { voorlopig: voorlopigeKoppeling(k.naar.sleutel, k.van.sleutel, type, wacht) });
         });
         $("gl-v2-pl-vg-weg").addEventListener("click", function () {
@@ -1680,36 +1827,39 @@
     document.addEventListener("pointercancel", function () { eindeRijDrag(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && rijDrag) eindeRijDrag(false); });
 
-    function menuItem(act, icon, label, danger) {
-        return "<button type=\"button\" class=\"gl-v2-menu-item" + (danger ? " is-danger" : "") + "\" role=\"menuitem\" data-menu=\"" + act + "\"><i class=\"ph " + icon + "\" aria-hidden=\"true\"></i><span class=\"gl-v2-menu-item-text\"><span class=\"gl-v2-menu-item-label\">" + label + "</span></span></button>";
+    function menuItem(act, icon, label, danger, toets) {
+        return "<button type=\"button\" class=\"gl-v2-menu-item" + (danger ? " is-danger" : "") + "\" role=\"menuitem\" data-menu=\"" + act + "\"><i class=\"ph " + icon + "\" aria-hidden=\"true\"></i><span class=\"gl-v2-menu-item-text\"><span class=\"gl-v2-menu-item-label\">" + label + "</span></span>" + (toets ? "<kbd>" + toets + "</kbd>" : "") + "</button>";
     }
     function buildMenu(r) {
         if (!r) return;
-        var fase = r.soort === "fase", h = "";
+        var fase = r.soort === "fase", delen = [];
+        var h = "<div class=\"gl-v2-pl-menu-kop\">" + esc(r.wbs + " " + r.naam) + "</div>";
         if (!fase && !r.isMijlpaal) {
             h += "<div class=\"gl-v2-pl-menu-pct\" role=\"group\" aria-label=\"Voortgang\"><span>Voortgang</span>" +
                 [0, 25, 50, 75, 100].map(function (p) { return "<button type=\"button\" role=\"menuitem\" class=\"gl-v2-pl-menu-pctbtn" + (r.voortgang === p ? " is-on" : "") + "\" data-menu=\"pct-" + p + "\">" + p + "</button>"; }).join("") + "</div>";
         }
-        if (!fase) {
-            if (!r.afgerond && !r.werkelijkStart) h += menuItem("vandaag-gestart", "ph-play-circle", "Vandaag gestart");
-            if (!r.afgerond) h += menuItem("volgens-schema", "ph-calendar-check", "Op schema zetten");
-        }
-        h += menuItem("edit", "ph-pencil-simple", "Bewerken…");
-        if (!fase && r.start) h += menuItem("koppelen", "ph-flow-arrow", "Voorganger trekken");
-        h += menuItem(fase ? "add-in" : "add-after", "ph-plus", fase ? "Taak toevoegen in de fase" : "Taak eronder toevoegen");
-        if (fase) h += menuItem("add-fase", "ph-stack-plus", "Fase eronder toevoegen");
-        if (!fase) h += menuItem("tick", r.afgerond ? "ph-circle" : "ph-check-circle", r.afgerond ? "Niet meer voltooid" : "Markeren als voltooid");
-        if (!fase && !r.afgerond) h += menuItem(r.beperking === 1 ? "losmaken" : "vastpinnen", "ph-push-pin", r.beperking === 1 ? "Vastpinnen opheffen" : "Vastpinnen op de startdatum");
-        h += menuItem("omhoog", "ph-arrow-up", "Omhoog");
-        h += menuItem("omlaag", "ph-arrow-down", "Omlaag");
-        h += menuItem("inspringen", "ph-arrow-line-right", "Inspringen");
-        h += menuItem("uitspringen", "ph-arrow-line-left", "Uitspringen");
-        (r.schijven || []).forEach(function (s) {
-            if (s.teMarkeren > 0) h += menuItem("schijf-markeer-" + s.stageId, "ph-seal-check", "Schijf " + esc(s.naam) + " bereikt: markeren");
-            if (s.aantalBereikt > 0) h += menuItem("schijf-terug-" + s.stageId, "ph-arrow-counter-clockwise", "Schijf " + esc(s.naam) + " terugzetten");
+        if (!fase) delen.push((!r.afgerond && !r.werkelijkStart ? menuItem("vandaag-gestart", "ph-play", "Vandaag gestart") : "") +
+            menuItem("tick", r.afgerond ? "ph-circle" : "ph-check", r.afgerond ? "Niet meer voltooid" : "Markeren als voltooid", false, "Ctrl ↵") +
+            (!r.afgerond ? menuItem("volgens-schema", "ph-calendar-check", "Op schema zetten") : ""));
+        delen.push(menuItem("edit", "ph-pencil-simple", "Bewerken…", false, "F2") +
+            (!fase && r.start ? menuItem("koppelen", "ph-link", "Voorganger trekken") : "") +
+            menuItem(fase ? "add-in" : "add-after", "ph-plus", fase ? "Taak toevoegen in de fase" : "Taak eronder toevoegen", false, "Ins") +
+            (fase ? menuItem("add-fase", "ph-stack-plus", "Fase eronder toevoegen") : "") +
+            (!fase && !r.afgerond ? menuItem(r.beperking === 1 ? "losmaken" : "vastpinnen", "ph-push-pin", r.beperking === 1 ? "Vastpinnen opheffen" : "Vastpinnen op de startdatum") : ""));
+        delen.push("<div class=\"gl-v2-pl-menu-pijlen\" role=\"group\" aria-label=\"Verplaatsen\">" + [["omhoog", "ph-arrow-up", "Omhoog"], ["omlaag", "ph-arrow-down", "Omlaag"], ["inspringen", "ph-arrow-right", "Inspringen"], ["uitspringen", "ph-arrow-left", "Uitspringen"]].map(function (k) {
+            return "<button type=\"button\" role=\"menuitem\" data-menu=\"" + k[0] + "\" title=\"" + k[2] + "\" aria-label=\"" + k[2] + "\"><i class=\"ph " + k[1] + "\" aria-hidden=\"true\"></i></button>";
+        }).join("") + "</div>");
+        // Schijven: één kop per schijf, daaronder een regel per betalingsgroep (69i)
+        var namen = [], perNaam = {};
+        (r.schijven || []).forEach(function (x) { if (!perNaam[x.naam]) { perNaam[x.naam] = []; namen.push(x.naam); } perNaam[x.naam].push(x); });
+        namen.forEach(function (naam) {
+            var markeer = perNaam[naam].filter(function (x) { return x.teMarkeren > 0; }), terug = perNaam[naam].filter(function (x) { return x.aantalBereikt > 0; });
+            function regel(x, n) { return esc(x.groepNaam) + " · " + n + (n === 1 ? " eenheid" : " eenheden"); }
+            if (markeer.length) delen.push("<div class=\"gl-v2-pl-menu-groep\">Schijf “" + esc(naam) + "” bereikt</div>" + markeer.map(function (x) { return menuItem("schijf-markeer-" + x.stageId, "ph-seal-check", regel(x, x.teMarkeren)); }).join(""));
+            if (terug.length) delen.push("<div class=\"gl-v2-pl-menu-groep\">Schijf “" + esc(naam) + "” terugzetten</div>" + terug.map(function (x) { return menuItem("schijf-terug-" + x.stageId, "ph-arrow-counter-clockwise", regel(x, x.aantalBereikt)); }).join(""));
         });
-        if (canDelete) h += menuItem("verwijder", "ph-trash", "Verwijderen…", true);
-        $("gl-v2-pl-menu").innerHTML = h;
+        if (canDelete) delen.push(menuItem("verwijder", "ph-trash", "Verwijderen…", true, "Del"));
+        $("gl-v2-pl-menu").innerHTML = h + delen.filter(Boolean).map(function (d) { return "<div class=\"gl-v2-menu-divider\"></div>" + d; }).join("");
     }
     $("gl-v2-pl-menu").addEventListener("click", function (e) {
         var b = e.target.closest("[data-menu]"); if (!b) return;
@@ -1865,7 +2015,7 @@
     var SMAL = 260;
     function isTablet() { return !!window.matchMedia && window.matchMedia("(min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse)").matches; }
     function breedListW() { return clamp(Math.round(scrollEl.clientWidth * 0.65), 480, 640); }
-    function defaultListW() { return isTablet() ? SMAL : clamp(Math.round(scrollEl.clientWidth * 0.42), 340, 640); }
+    function defaultListW() { return isTablet() ? SMAL : clamp(Math.round(scrollEl.clientWidth * 0.54), 340, 680); }
     function lijstKnop() {
         var b = $("gl-v2-pl-lijstbreed"); if (!b) return;
         var smal = curListW < 340;
@@ -1960,7 +2110,8 @@
         card.classList.toggle("is-fullscreen", on); document.documentElement.classList.toggle("gl-v2-pl-fs", on);
         fsBtn.setAttribute("aria-pressed", on ? "true" : "false");
         fsBtn.querySelector("i").className = "ph " + (on ? "ph-arrows-in" : "ph-arrows-out");
-        fsBtn.querySelector("span").textContent = on ? "Sluiten" : "Volledig scherm";
+        var naam = on ? "Volledig scherm sluiten" : "Volledig scherm";
+        fsBtn.setAttribute("aria-label", naam); fsBtn.title = on ? "Volledig scherm sluiten (Esc)" : "Planning schermvullend tonen";
     }
     fsBtn.addEventListener("click", function () { setFs(!card.classList.contains("is-fullscreen")); });
     document.addEventListener("keydown", function (e) {
@@ -2011,7 +2162,7 @@
         window.setTimeout(function () { $("gl-v2-pl-f-naam").focus(); }, 30);
     }
     function closePanel() {
-        panel = null;
+        panel = null; proefNr++;
         $("gl-v2-pl-backdrop").hidden = true; var p = $("gl-v2-pl-panel"); p.hidden = true; p.setAttribute("aria-hidden", "true");
     }
     // Blokkerende fout: gecentreerde inline melding (design-handoff 4g) in plaats van een toast rechtsonder.
@@ -2034,6 +2185,18 @@
         document.querySelector(".gl-v2-pl-only-fase").hidden = soort !== "fase";
         document.querySelector(".gl-v2-pl-only-planning").hidden = soort !== "planning";
         zetUitvoerderSelect("gl-v2-pl-f-uitv", null); zetUitvoerderSelect("gl-v2-pl-f-uitvf", null);   // nieuw paneel: geen keuze van een vorige rij overhouden
+        var nieuw = !!panel && /-nieuw$/.test(panel.mode);
+        Array.prototype.forEach.call(document.querySelectorAll("#gl-v2-pl-form .gl-v2-pl-bij-bewerken"), function (el) { el.hidden = nieuw; });
+        Array.prototype.forEach.call(document.querySelectorAll("#gl-v2-pl-form .gl-v2-pl-koppelgroep"), function (el) { el.hidden = true; });
+        $("gl-v2-pl-gevolg").hidden = true; proefNr++;
+    }
+    function paneelSub() { var a = actief(); return [$("gl-v2-pl-empty-title").getAttribute("data-project"), a ? (a.isHoofd ? "Hoofdplanning" : a.naam) : ""].filter(Boolean).join(" · "); }
+    // De kop "Koppelingen" staat er enkel als er iets te koppelen valt
+    function koppelKop() {
+        Array.prototype.forEach.call(document.querySelectorAll("#gl-v2-pl-form .gl-v2-pl-koppelgroep"), function (el) {
+            var s = el.parentNode, iets = Array.prototype.some.call(s.querySelectorAll("#gl-v2-pl-wrap-schijf, #gl-v2-pl-wrap-schijff, #gl-v2-pl-wrap-traj, #gl-v2-pl-wrap-trajf"), function (w) { return !w.hidden; });
+            el.hidden = !iets;
+        });
     }
     function taakVorm(on) { zetVorm(on ? "taak" : "fase"); }
     // Uitvoerder: doorzoekbare keuzelijst (gl-v2-combo) met enkel aannemers die een contract hebben in het project.
@@ -2134,7 +2297,8 @@
 
     // ── Projectsjabloon: planning, traject en schijven in één keer, aangepast aan het gebouw (design-handoff 59g/59h) ──
     // Links de antwoorden (de verborgen velden hieronder zijn de bron van waarheid, de knoppen tonen ze), rechts "Wat er gebeurt" per onderdeel.
-    var pj = { gevels: [], indeel: false, nrs: {}, keuzes: [], gekozen: null, aanvraag: 0, timer: null, bezig: false, terrassen: [], ai: {}, vorige: null, opp: [], oppVoor: null, aanpassingen: null, voorstel: null, gelezen: null, keuzeVoor: null, opdracht: 0, reken: 0, pollTimer: null };
+    var pjSchermAan = cfg.scherm === "projectsjabloon";
+    var pj = { res: null, berekening: null, loopt: false, gevels: [], indeel: false, nrs: {}, keuzes: [], gekozen: null, aanvraag: 0, timer: null, bezig: false, terrassen: [], ai: {}, vorige: null, opp: [], oppVoor: null, aanpassingen: null, voorstel: null, gelezen: null, keuzeVoor: null, opdracht: 0, reken: 0, pollTimer: null };
     var PJ_VELDEN = ["verd", "kelder", "dak", "lagen", "een"];
     function pjAantal() { return Math.max(1, Math.min(20, parseInt($("gl-v2-pl-pj-verd").value, 10) || 1)); }
     function pjLagen() {
@@ -2150,7 +2314,7 @@
             kelder: $("gl-v2-pl-pj-kelder").checked, dak: $("gl-v2-pl-pj-dak").value || null,
             terrassen: schoonLagen(pj.terrassen, pjAantal()),
             eenPlanningVoorAlles: $("gl-v2-pl-pj-een").checked,
-            inHoofdplanning: $("gl-v2-pl-pj-een").checked && $("gl-v2-pl-pj-hoofd").checked,
+            inHoofdplanning: $("gl-v2-pl-pj-een").checked && $("gl-v2-pl-pj-hoofd").checked && !$("gl-v2-pl-pj-hoofd").disabled,
             woningenStartNa: $("gl-v2-pl-pj-q-startna").hidden ? null : $("gl-v2-pl-pj-startna").value,
             groepGrootte: $("gl-v2-pl-pj-een").checked || pj.indeel ? 0 : Math.max(0, parseInt($("gl-v2-pl-pj-groep").value, 10) || 0),
             groepen: $("gl-v2-pl-pj-een").checked || !pj.indeel ? [] : pjGroepen(),
@@ -2167,19 +2331,23 @@
     function pjAanpasWis() {
         pj.aanpassingen = null; pj.voorstel = null; pj.opp = []; pj.oppVoor = null; pj.opdracht++;
         window.clearTimeout(pj.pollTimer);
-        $("gl-v2-pl-pj-aanpas").disabled = false; $("gl-v2-pl-pj-aanpas-res").hidden = true;
-        $("gl-v2-pl-pj-aanpas-uitleg").textContent = "Leest eerst bouwlagen, kelder, dak en gevel uit de tekst bij stap 1 en past dan de planning aan. Er wordt niets bewaard.";
+        pj.loopt = false; pj.berekening = null;
+        $("gl-v2-pl-pj-aanpas").hidden = true; $("gl-v2-pl-pj-aanpas").disabled = false; $("gl-v2-pl-pj-aanpas-res").hidden = true;
+        $("gl-v2-pl-pj-aanpas-uitleg").textContent = "Beschrijf het gebouw bij stap 1 en klik op Laat de AI een voorstel doen: dan past de AI ook de taken aan.";
+    }
+    // De taakwijzigingen horen bij één gebouw: wijzigt dat, dan vervallen ze en kan je ze opnieuw laten maken
+    function pjVerouderd() {
+        pj.aanpassingen = null; pj.voorstel = null; pj.loopt = false; pj.opdracht++; window.clearTimeout(pj.pollTimer);
+        $("gl-v2-pl-pj-aanpas-res").hidden = true; $("gl-v2-pl-pj-aanpas").hidden = false; $("gl-v2-pl-pj-aanpas").disabled = false;
+        $("gl-v2-pl-pj-aanpas-uitleg").textContent = "Je wijzigde het gebouw: de taakwijzigingen van de AI zijn vervallen.";
     }
     function pjAanpasToon() {
         var kan = pjAanpasKan();
         $("gl-v2-pl-pj-q-aanpas").hidden = !kan;
         if (!kan) return;
         var keuze = [pj.gekozen.id, pjAantal(), $("gl-v2-pl-pj-kelder").checked, $("gl-v2-pl-pj-dak").value, pj.gevels.slice().sort().join(","), schoonLagen(pj.terrassen, pjAantal()).join(",")].join("|");
-        if (pj.aanpassingen && pj.keuzeVoor !== keuze) {
-            pj.aanpassingen = null; pj.voorstel = null; $("gl-v2-pl-pj-aanpas-res").hidden = true;
-            $("gl-v2-pl-pj-aanpas-uitleg").textContent = "Je wijzigde het gebouw: vraag het voorstel opnieuw.";
-        }
-        if (!pj.aanpassingen) pj.keuzeVoor = keuze;
+        if ((pj.aanpassingen || pj.loopt) && pj.keuzeVoor !== keuze) pjVerouderd();
+        if (!pj.aanpassingen && !pj.loopt) pj.keuzeVoor = keuze;
         // Een ander aantal bouwlagen: de oppervlaktes opnieuw verdelen.
         var sleutel = pj.gekozen.id + "|" + pjAantal();
         if (pj.oppVoor === sleutel) return;
@@ -2190,6 +2358,14 @@
         $("gl-v2-pl-pj-opp").innerHTML = pj.opp.map(function (m2, i) {
             return "<label><span>" + esc(laagNaam(i + 1)) + "</span><span class=\"gl-v2-field-box\"><input type=\"number\" class=\"gl-v2-field-input\" min=\"0\" step=\"1\" inputmode=\"numeric\" data-opp=\"" + i + "\" value=\"" + Math.round(m2) + "\" /><span class=\"gl-v2-field-unit\">m²</span></span></label>";
         }).join("") || "<span class=\"gl-v2-field-help\">De eenheden hebben geen oppervlakte: de normen tellen niet.</span>";
+        pjSamenToon();
+    }
+    // De bovenste gekozen bouwlaag kan meerdere verdiepingen van de eenheden samentellen: dat zeggen we erbij zolang het voorstel er staat
+    function pjSamenToon() {
+        var el = $("gl-v2-pl-pj-samen"), delen = (pj.berekening && pj.berekening.samengevoegdeLagen) || [], laatste = pj.opp.length ? pj.opp[pj.opp.length - 1] : 0;
+        var som = delen.reduce(function (n, d) { return n + d.m2; }, 0);
+        el.hidden = !delen.length || Math.abs(som - laatste) > 2;
+        if (!el.hidden) el.textContent = "De " + laagNaam(pj.opp.length) + " = " + delen.map(function (d) { return Math.round(d.m2); }).join(" + ") + " m² van de verdiepingen " + delen.map(function (d) { return d.verdieping; }).join(" en ") + ", omdat je " + pj.opp.length + (pj.opp.length === 1 ? " bouwlaag" : " bouwlagen") + " koos.";
     }
     function pjDoorrekenen() {
         if (!pjAanpasKan()) return;
@@ -2197,20 +2373,17 @@
         antwoorden.oppervlaktes = pj.opp.slice(); antwoorden.aanpassingen = pj.aanpassingen;
         postJson(cfg.projectSjabloonDoorrekenenUrl, { sjabloonId: pj.gekozen.id, antwoorden: antwoorden }).then(function (res) {
             if (nr !== pj.reken || !res.ok) return;
-            if (!pj.opp.length) { pj.opp = (res.oppervlaktes || []).slice(); pjOppVul(); }
-            if (pj.aanpassingen) pjBerekeningToon(res);
+            pj.berekening = res;
+            if (!pj.opp.length) { pj.opp = (res.oppervlaktes || []).slice(); pjOppVul(); } else pjSamenToon();
+            pjBerekeningToon(res); pjKaarten();
         }).catch(function (e) { $("gl-v2-pl-pj-aanpas-uitleg").textContent = e.message || "Doorrekenen mislukt."; });
     }
     function pjBerekeningToon(res) {
-        var max = res.maxWerkdagen, marge = max ? max - res.werkdagen : null;
-        $("gl-v2-pl-pj-duur").innerHTML = "<b>" + res.werkdagen + " werkdagen</b> (sjabloon zonder wijzigingen: " + res.werkdagenSjabloon + ")" +
-            (marge == null ? "" : marge >= 0 ? " · past in de termijn van " + max + ", " + marge + " werkdagen marge" : " · <span class=\"is-late\">" + (-marge) + " werkdagen boven de termijn van " + max + "</span>") +
-            ((res.geweigerd || []).length ? "<br><span class=\"is-late\">Niet toegepast: " + res.geweigerd.map(esc).join(" ") + "</span>" : "");
         var anders = (res.rijen || []).filter(function (r) { return r.oud !== r.nieuw; }).length;
         $("gl-v2-pl-pj-rijen").innerHTML = "<table><thead><tr><th>Taak</th><th>Sjabloon</th><th>Voorstel</th></tr></thead><tbody>" + (res.rijen || []).map(function (r) {
             return "<tr" + (r.oud !== r.nieuw ? " class=\"is-anders\"" : "") + "><td>" + esc(r.naam) + "<small>" + esc(r.fase) + "</small></td><td>" + (r.oud == null ? "nieuw" : r.oud + " d") + "</td><td>" + (r.nieuw == null ? "weg" : r.nieuw + " d") + "</td></tr>";
         }).join("") + "</tbody></table>";
-        $("gl-v2-pl-pj-rijen").parentNode.querySelector("summary").textContent = "Alle taken met hun duur (" + anders + " anders dan in het sjabloon)";
+        $("gl-v2-pl-pj-rijen").parentNode.querySelector("summary").textContent = "Alle taken met hun duur · " + anders + " anders dan in het sjabloon";
     }
     function pjWijzigingenToon() {
         var a = pj.aanpassingen, v = pj.voorstel, html = "";
@@ -2226,9 +2399,30 @@
             return rij("nieuw", i, n.aan, esc(n.naam) + " — " + n.duur + " werkdagen" + (n.blokNaam ? " in " + esc(n.blokNaam) : ""), n.reden);
         }));
         if (!html) html = "<p class=\"gl-v2-field-help\">Volgens de AI hoeft er niets aan het sjabloon te veranderen. De normen rekenen wel met de oppervlaktes.</p>";
-        function lijst(titel, regels) { return (regels || []).length ? "<b class=\"gl-v2-pl-pj-kop\">" + titel + "</b><ul>" + regels.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; }
-        html += lijst("Aannames van de AI", v.aannames) + lijst("Vragen — vul het antwoord aan in de beschrijving en vraag opnieuw", v.vragen);
         $("gl-v2-pl-pj-wijzigingen").innerHTML = html;
+        var aannames = v.aannames || [], vragen = v.vragen || [];
+        $("gl-v2-pl-pj-aannames").innerHTML = aannames.length ? aannames.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : "<li>Geen aannames.</li>";
+        $("gl-v2-pl-pj-vraag").hidden = !vragen.length;
+        $("gl-v2-pl-pj-vraagtekst").innerHTML = vragen.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("");
+        $("gl-v2-pl-pj-antwoord").value = "";
+    }
+    // Eén vraag aan de AI om de taken aan te passen; de keuzes van het gebouw staan dan al goed
+    function pjStartAanpassen(extra) {
+        var tekst = $("gl-v2-pl-pj-beschrijving").value.trim(), uitleg = $("gl-v2-pl-pj-aanpas-uitleg"), knop = $("gl-v2-pl-pj-aanpas");
+        if (!pjAanpasKan()) return;
+        if (!tekst) { uitleg.textContent = "Beschrijf eerst het gebouw bij stap 1."; $("gl-v2-pl-pj-beschrijving").focus(); return; }
+        pjAanpasToon();
+        knop.hidden = true; pj.loopt = true; pj.aanpassingen = null; $("gl-v2-pl-pj-aanpas-res").hidden = true;
+        uitleg.textContent = "De AI werkt aan de taken… Je kan intussen verder kijken.";
+        var nr = ++pj.opdracht, antwoorden = pjAntwoorden();
+        antwoorden.oppervlaktes = pj.opp.slice(); antwoorden.aanpassingen = null;
+        function mislukt(t) { pj.loopt = false; knop.hidden = false; knop.disabled = false; uitleg.textContent = t; pjStappen(); }
+        postJson(cfg.projectSjabloonAanpassenUrl, { sjabloonId: pj.gekozen.id, antwoorden: antwoorden, beschrijving: (tekst + (extra ? "\nAntwoord op je vraag: " + extra : "")).slice(0, 2000) }).then(function (res) {
+            if (nr !== pj.opdracht) return;
+            if (!res.id) { mislukt(res.fout || "De AI kon niet starten."); return; }
+            pjVraagStand(res.id, nr, Date.now());
+        }).catch(function (e) { if (nr === pj.opdracht) mislukt(e.message || "De AI kon niet bereikt worden."); });
+        pjStappen();
     }
     function pjVraagStand(id, nr, begin) {
         if (nr !== pj.opdracht) return;
@@ -2238,37 +2432,24 @@
             .then(function (s) {
                 if (nr !== pj.opdracht) return;
                 if (!s.klaar) {
-                    uitleg.textContent = "De AI werkt aan de planning… " + Math.round((Date.now() - begin) / 1000) + " s";
+                    uitleg.textContent = "De AI werkt aan de taken… " + Math.round((Date.now() - begin) / 1000) + " s";
                     pj.pollTimer = window.setTimeout(function () { pjVraagStand(id, nr, begin); }, 3000); return;
                 }
-                $("gl-v2-pl-pj-aanpas").disabled = false;
-                if (!s.voorstel || !s.voorstel.ok) { uitleg.textContent = (s.voorstel && s.voorstel.fout) || "De AI kon geen voorstel maken."; return; }
+                pj.loopt = false;
+                if (!s.voorstel || !s.voorstel.ok) { $("gl-v2-pl-pj-aanpas").hidden = false; $("gl-v2-pl-pj-aanpas").disabled = false; uitleg.textContent = (s.voorstel && s.voorstel.fout) || "De AI kon geen voorstel maken."; pjStappen(); return; }
                 pj.voorstel = s.voorstel; pj.aanpassingen = s.voorstel.aanpassingen;
                 uitleg.textContent = "Kijk de wijzigingen na. Wat aangevinkt is, komt in de planning als je op Toepassen klikt.";
                 $("gl-v2-pl-pj-aanpas-res").hidden = false; pjWijzigingenToon(); pjDoorrekenen(); pjPlanVoorbeeld();
             })
             .catch(function () { if (nr !== pj.opdracht) return; pj.pollTimer = window.setTimeout(function () { pjVraagStand(id, nr, begin); }, 5000); });
     }
-    $("gl-v2-pl-pj-aanpas").addEventListener("click", function () {
-        var tekst = $("gl-v2-pl-pj-beschrijving").value.trim(), uitleg = $("gl-v2-pl-pj-aanpas-uitleg"), knop = $("gl-v2-pl-pj-aanpas");
-        if (!tekst) { uitleg.textContent = "Beschrijf eerst het gebouw bij stap 1."; $("gl-v2-pl-pj-beschrijving").focus(); return; }
-        knop.disabled = true;
-        // Eerst moeten bouwlagen, kelder, dak en gevel bij de tekst passen: die bepalen welke taken in de planning komen.
-        // Is de tekst al gelezen, dan blijven je eigen wijzigingen aan die keuzes staan.
-        var gelezen = pj.gelezen === tekst ? Promise.resolve(true) : pjLeesBeschrijving(uitleg);
-        gelezen.then(function (ok) {
-            if (!ok) { knop.disabled = false; return; }
-            if (!pjAanpasKan()) { knop.disabled = false; uitleg.textContent = "Aanpassen kan enkel bij een gebouw met één planning."; return; }
-            knop.disabled = true; uitleg.textContent = "De AI werkt aan de planning…";
-            var nr = ++pj.opdracht, antwoorden = pjAntwoorden();
-            antwoorden.oppervlaktes = pj.opp.slice(); antwoorden.aanpassingen = null;
-            return postJson(cfg.projectSjabloonAanpassenUrl, { sjabloonId: pj.gekozen.id, antwoorden: antwoorden, beschrijving: tekst }).then(function (res) {
-                if (nr !== pj.opdracht) return;
-                if (!res.id) { knop.disabled = false; uitleg.textContent = res.fout || "De AI kon niet starten."; return; }
-                pjVraagStand(res.id, nr, Date.now());
-            });
-        }).catch(function (e) { knop.disabled = false; uitleg.textContent = e.message || "De AI kon niet bereikt worden."; });
+    $("gl-v2-pl-pj-aanpas").addEventListener("click", function () { pjStartAanpassen(); });
+    $("gl-v2-pl-pj-opnieuw").addEventListener("click", function () {
+        var antwoord = $("gl-v2-pl-pj-antwoord").value.trim();
+        if (!antwoord) { $("gl-v2-pl-pj-antwoord").focus(); return; }
+        pjStartAanpassen(antwoord);
     });
+    $("gl-v2-pl-pj-antwoord").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("gl-v2-pl-pj-opnieuw").click(); } });
     $("gl-v2-pl-pj-wijzigingen").addEventListener("change", function (e) {
         var soort = e.target.getAttribute("data-wz"); if (!soort || !pj.aanpassingen) return;
         pj.aanpassingen[soort][parseInt(e.target.getAttribute("data-i"), 10)].aan = e.target.checked;
@@ -2279,7 +2460,7 @@
         pj.opp[parseInt(i, 10)] = Math.max(1, parseInt(e.target.value, 10) || 1);
         pjOppVul(); pjDoorrekenen(); pjPlanVoorbeeld();
     });
-    $("gl-v2-pl-pj-aanpas-weg").addEventListener("click", function () { pjAanpasWis(); pjAanpasToon(); pjPlanVoorbeeld(); });
+    $("gl-v2-pl-pj-aanpas-weg").addEventListener("click", function () { pjAanpasWis(); pjAanpasToon(); pjPlanVoorbeeld(); $("gl-v2-pl-pj-aanpas").hidden = false; $("gl-v2-pl-pj-aanpas-uitleg").textContent = "De wijzigingen van de AI zijn gewist."; });
     // Zelf indelen: per woning het nummer van de planning; hetzelfde nummer = dezelfde planning
     function pjVrij() { return (state.eenheden || []).filter(function (e) { return e.planningId == null; }); }
     function pjGroepen() {
@@ -2314,6 +2495,10 @@
         $("gl-v2-pl-pj-groep-rij").hidden = een || gebouw || pj.indeel;
         var vrij = (state.eenheden || []).filter(function (e) { return e.planningId == null; }).length;
         $("gl-v2-pl-pj-elk").textContent = "Per eenheid" + (vrij ? " (" + vrij + ")" : "");
+        // De hoofdplanning kan enkel als ze leeg is (of eerst verwijderd wordt)
+        var hoofd = (state.planningen || []).filter(function (p) { return p.isHoofd; })[0], bezet = !!(hoofd && hoofd.aantalTaken) && !$("gl-v2-pl-pj-vervang").checked;
+        $("gl-v2-pl-pj-hoofd").disabled = bezet; $("gl-v2-pl-pj-hoofd-rij").classList.toggle("is-uit", bezet);
+        $("gl-v2-pl-pj-hoofd-uitleg").textContent = bezet ? "Kan niet: de hoofdplanning heeft al fases en taken. De planning komt in een aparte planning naast de hoofdplanning." : "Uit = een aparte planning naast de hoofdplanning.";
         $("gl-v2-pl-pj-een-help").textContent = gebouw
             ? "Bij een appartementsgebouw is één planning de standaard: de werf loopt per bouwlaag, niet per appartement. “Per eenheid” maakt " + (vrij ? vrij + " planningen" : "een planning per eenheid") + "."
             : "Bij woningen krijgt elke woning een planning, of je zet er meerdere in één planning (hieronder). “Eén planning” zet alles samen in één planning.";
@@ -2335,47 +2520,119 @@
     function nl2(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
     // "Wat er gebeurt": een kaart per onderdeel (planning, traject, schijven), wat ongemoeid blijft en een samenvatting onderaan
     function pjToon(res) {
-        var host = $("gl-v2-pl-pj-voorbeeld"), fs = $("gl-v2-pl-pj-fs"), ok = $("gl-v2-pl-pj-ok");
+        var ok = $("gl-v2-pl-pj-ok");
         if (res.fout) { pjFout(res.fout); ok.disabled = true; return; }
-        pjFout("");
+        pjFout(""); pj.res = res; pjKaarten();
+    }
+    function pjKaart(icoon, titel, chip, soort, inhoud) {
+        return "<div class=\"gl-v2-pl-pj-kaart\"><div class=\"gl-v2-pl-pj-kk\"><i class=\"ph " + icoon + "\" aria-hidden=\"true\"></i><b>" + titel + "</b>" + (chip ? "<span class=\"gl-v2-pl-pj-nieuw " + (soort || "") + "\">" + chip + "</span>" : "") + "</div>" + inhoud + "</div>";
+    }
+    // Duur van de planning tegenover de termijn, uit de doorrekening (enkel bij een gebouw met één planning)
+    function pjDuurBlok() {
+        var b = pjAanpasKan() ? pj.berekening : null; if (!b) return "";
+        var max = b.maxWerkdagen, w = b.werkdagen, over = max ? w - max : 0, schaal = Math.max(w, max || 0, 1);
+        return "<p class=\"gl-v2-pl-pjs-duur\"><strong>" + w + "</strong> werkdagen <small>sjabloon zonder wijzigingen: " + b.werkdagenSjabloon + "</small></p>" +
+            (max ? "<div class=\"gl-v2-pl-pjs-balk\" aria-hidden=\"true\"><i style=\"width:" + (Math.min(w, max) / schaal * 100) + "%\"></i>" + (over > 0 ? "<i class=\"is-over\" style=\"width:" + (over / schaal * 100) + "%\"></i>" : "") + "</div><p class=\"gl-v2-pl-pjs-termijn\"><span>termijn " + max + " werkdagen</span><b class=\"" + (over > 0 ? "is-late" : "") + "\">" + (over > 0 ? over + " werkdagen te lang" : -over + " werkdagen marge") + "</b></p>" : "") +
+            ((b.geweigerd || []).length ? "<p class=\"gl-v2-pl-pjs-termijn\"><b class=\"is-late\">Niet toegepast: " + b.geweigerd.map(esc).join(" ") + "</b></p>" : "");
+    }
+    // De opsomming van tientallen eenheden voegt niets toe: het aantal volstaat
+    function kortePlanning(t) { return String(t).replace(/\s*\([^()]*\ben \d+ andere\)/, ""); }
+    function pjKaarten() {
+        var res = pj.res, host = $("gl-v2-pl-pj-voorbeeld"), fs = $("gl-v2-pl-pj-fs"), ok = $("gl-v2-pl-pj-ok");
+        if (!res || !pj.gekozen) { host.innerHTML = "<p class=\"gl-v2-pl-pj-leeg\">Kies een projectsjabloon om te zien wat er gebeurt.</p>"; fs.textContent = ""; $("gl-v2-pl-pjs-kort").textContent = "Kies een projectsjabloon"; pjStappen(); return; }
         var stappen = res.stappen || [], opm = res.opmerkingen || [], schijven = res.schijven || [];
         var planning = stappen.filter(function (s) { return /^Planning /.test(s); })[0], traject = stappen.filter(function (s) { return /^Traject /.test(s); })[0];
         var schijfStap = stappen.filter(function (s) { return /^Schijven: /.test(s); })[0];
-        var rest = stappen.filter(function (s) { return s !== planning && s !== traject && s !== schijfStap && !/hangen? nu aan/.test(s) && !/hangt nu aan/.test(s); });
         var koppel = stappen.filter(function (s) { return /nu aan een taak of fase/.test(s); })[0];
+        var rest = stappen.filter(function (s) { return s !== planning && s !== traject && s !== schijfStap && !/hangen? nu aan/.test(s) && !/hangt nu aan/.test(s); });
         var blijft = [], waarschuw = [];
         opm.forEach(function (o) { (/blijft|blijven|bestaat al|al een|al schijven|ongewijzigd|ongemoeid|geen eenheden|geen betalingsgroep/i.test(o) ? blijft : waarschuw).push(o); });
+        function neem(re) { var uit = blijft.filter(function (o) { return re.test(o); }); blijft = blijft.filter(function (o) { return !re.test(o); }); return uit; }
+        var trajectBlijft = traject ? [] : neem(/traject/i), schijfBlijft = schijfStap ? [] : neem(/schijf|schijven|betalingsgroep/i);
         var kaarten = "";
         if (planning) {
             var m = planning.match(/^Planning “(.*?)”(?: toegepast)?: (.*?)\.?$/);
-            kaarten += "<div class=\"gl-v2-pl-pj-kaart\"><div class=\"gl-v2-pl-pj-kk\"><i class=\"ph ph-calendar-check\" aria-hidden=\"true\"></i><b>Planning</b><span class=\"gl-v2-pl-pj-nieuw\">nieuw</span></div><p>" +
-                (m ? "<b>" + esc(m[1]) + "</b> · " + esc(m[2]) : esc(planning)) + "</p></div>";
+            kaarten += pjKaart("ph-calendar-check", "Planning", "nieuw", "", "<p>" + (m ? "<b>" + esc(m[1]) + "</b> · " + esc(kortePlanning(m[2])) : esc(kortePlanning(planning))) + "</p>" + pjDuurBlok());
         }
-        if (traject) {
-            var mt = traject.match(/^Traject “(.*?)”/);
-            kaarten += "<div class=\"gl-v2-pl-pj-kaart\"><div class=\"gl-v2-pl-pj-kk\"><i class=\"ph ph-git-branch\" aria-hidden=\"true\"></i><b>Traject</b><span class=\"gl-v2-pl-pj-nieuw\">nieuw</span></div><p>" + (mt ? "“" + esc(mt[1]) + "”" : esc(traject)) + "</p></div>";
-        }
-        if (schijven.length) {
-            var groepen = schijfStap ? (schijfStap.match(/ in (.*?)\.?$/) || [])[1] : "";
-            var aantalGroepen = groepen ? groepen.split(/, | en /).length : 0;
-            kaarten += "<div class=\"gl-v2-pl-pj-kaart\"><div class=\"gl-v2-pl-pj-kk\"><i class=\"ph ph-list-checks\" aria-hidden=\"true\"></i><b>Schijven</b><span class=\"gl-v2-pl-pj-nieuw\">" + schijven.length + (aantalGroepen ? " · " + aantalGroepen + (aantalGroepen === 1 ? " groep" : " groepen") : "") + "</span></div>" +
-                (groepen ? "<p>in " + esc(groepen) + "</p>" : "") +
-                "<ol class=\"gl-v2-pl-pj-sl\">" + schijven.map(function (s) {
-                    var laag = waarschuw.some(function (w) { return w.indexOf(s.naam) >= 0 && /minimum|onder/i.test(w); });
-                    return "<li" + (laag ? " class=\"is-laag\"" : "") + "><span>" + esc(s.naam) + "</span><b>" + nl2(s.percentage) + " %</b></li>";
-                }).join("") + "</ol>" +
-                (koppel ? "<p class=\"gl-v2-pl-pj-sub2\">" + esc(koppel) + "</p>" : "") + "</div>";
+        if (traject) { var mt = traject.match(/^Traject “(.*?)”/); kaarten += pjKaart("ph-git-branch", "Traject", "nieuw", "", "<p>" + (mt ? "“" + esc(mt[1]) + "”" : esc(traject)) + "</p>"); }
+        else if (trajectBlijft.length) kaarten += pjKaart("ph-git-branch", "Traject", "blijft", "is-blijft", "<p>" + trajectBlijft.map(esc).join(" ") + "</p>");
+        var lijst = schijven.length ? "<ol class=\"gl-v2-pl-pj-sl\">" + schijven.map(function (s) {
+            var laag = waarschuw.some(function (w) { return w.indexOf(s.naam) >= 0 && /minimum|onder/i.test(w); });
+            return "<li" + (laag ? " class=\"is-laag\"" : "") + "><span>" + esc(s.naam) + "</span><b>" + nl2(s.percentage) + " %</b></li>";
+        }).join("") + "</ol>" : "";
+        if (schijfStap) {
+            var groepen = (schijfStap.match(/ in (.*?)\.?$/) || [])[1] || "";
+            kaarten += pjKaart("ph-currency-circle-dollar", "Schijven", "nieuw · " + schijven.length, "", (groepen ? "<p>in " + esc(groepen) + "</p>" : "") + lijst + (koppel ? "<p class=\"gl-v2-pl-pj-sub2\">" + esc(koppel) + "</p>" : ""));
+        } else if (schijfBlijft.length || schijven.length) {
+            kaarten += pjKaart("ph-currency-circle-dollar", "Schijven", "niet toegepast", "is-niet", (schijfBlijft.length ? "<p>" + schijfBlijft.map(esc).join(" ") + "</p>" : "") + (lijst ? "<details class=\"gl-v2-pl-pjs-zou\"><summary>Wat het sjabloon zou zetten · " + schijven.length + "</summary>" + lijst + "</details>" : ""));
         }
         rest.forEach(function (s) { kaarten += "<div class=\"gl-v2-pl-pj-kaart\"><p>" + esc(s) + "</p></div>"; });
         if (waarschuw.length) kaarten += "<div class=\"gl-v2-notice gl-v2-notice-compact is-warning\"><i class=\"ph ph-warning\" aria-hidden=\"true\"></i><span>" + waarschuw.map(esc).join("<br>") + "</span></div>";
-        if (blijft.length) kaarten += "<div class=\"gl-v2-pl-pj-keep\"><i class=\"ph ph-lock-simple\" aria-hidden=\"true\"></i><span><b>Blijft ongemoeid:</b> " + blijft.map(esc).join(" ") + "</span></div>";
-        host.innerHTML = kaarten || "<p class=\"gl-v2-pl-pj-leeg\">Er valt niets toe te passen.</p>";
-        var delen = [];
+        if (blijft.length) kaarten += "<div class=\"gl-v2-pl-pj-keep\"><i class=\"ph ph-info\" aria-hidden=\"true\"></i><span>" + blijft.map(esc).join(" ") + "</span></div>";
+        kaarten += "<div class=\"gl-v2-pl-pj-keep\"><i class=\"ph ph-lock-simple\" aria-hidden=\"true\"></i><span>" + ($("gl-v2-pl-pj-vervang").checked ? "De bestaande planning wordt eerst verwijderd. Traject en schijven blijven staan." : "Wat al bestaat blijft ongemoeid, tenzij je in stap 6 de bestaande planning verwijdert.") + "</span></div>";
+        host.innerHTML = kaarten;
+        var b = pjAanpasKan() ? pj.berekening : null, delen = [];
         if (planning) delen.push("<b>1 planning</b>");
         if (traject) delen.push("<b>1 traject</b>");
-        if (schijven.length) delen.push("<b>" + schijven.length + " schijven</b>");
-        fs.innerHTML = delen.length ? "Maakt " + (delen.length > 1 ? delen.slice(0, -1).join(", ") + " en " + delen[delen.length - 1] : delen[0]) : "";
+        if (schijfStap) delen.push("<b>" + schijven.length + " schijven</b>");
+        var extra = b ? " · " + (b.rijen || []).filter(function (r) { return r.nieuw != null; }).length + " taken · " + b.werkdagen + " werkdagen" : "";
+        fs.innerHTML = delen.length ? "Maakt " + (delen.length > 1 ? delen.slice(0, -1).join(", ") + " en " + delen[delen.length - 1] : delen[0]) + extra : "";
+        var kort = delen.slice(); if (b) { kort.push(b.werkdagen + " werkdagen"); if (b.maxWerkdagen && b.werkdagen > b.maxWerkdagen) kort.push("<span class=\"is-late\">" + (b.werkdagen - b.maxWerkdagen) + " te lang</span>"); }
+        if (!schijfStap && schijven.length) kort.push("schijven niet toegepast");
+        $("gl-v2-pl-pjs-kort").innerHTML = kort.join(" · ") || "Er valt niets toe te passen";
         ok.disabled = !stappen.length || pj.bezig;
+        pjStappen();
+    }
+    // ── Stappenbalk: wat al gekozen is; klik = naar die stap. Op een smal scherm is het de navigatie (één stap tegelijk). ──
+    var PJ_STAPNAAM = ["Beschrijving", "Sjabloon", "Gebouw", "Planning", "Aanpassen", "Bestaand"];
+    function pjSecties() { return Array.prototype.filter.call(document.querySelectorAll("#gl-v2-pl-pjs-links .gl-v2-pl-pjs-sec"), function (s) { return !s.hidden && !s.closest("[hidden]:not(#gl-v2-pl-pj)"); }); }
+    function pjStappen() {
+        if (!pjSchermAan) return;
+        var host = $("gl-v2-pl-pj-stappen"), huidig = +$("gl-v2-pl-pj").getAttribute("data-stap") || 1, g = pj.gekozen, secties = pjSecties().map(function (s) { return +s.getAttribute("data-stap"); });
+        var waarde = {
+            1: pj.gelezen ? "AI-voorstel" : $("gl-v2-pl-pj-beschrijving").value.trim() ? "ingevuld" : "optioneel",
+            2: g ? g.naam : "",
+            3: g ? pjAantal() + (pjAantal() === 1 ? " bouwlaag" : " bouwlagen") + ($("gl-v2-pl-pj-kelder").checked ? " · kelder" : "") : "",
+            4: g ? ($("gl-v2-pl-pj-een").checked ? "één voor het gebouw" : "per eenheid") : "",
+            5: pj.loopt ? "AI bezig…" : g && pj.berekening && pjAanpasKan() ? pj.berekening.werkdagen + " werkdagen" : "",
+            6: g ? ($("gl-v2-pl-pj-vervang").checked ? "verwijderen" : "blijft") : ""
+        };
+        host.innerHTML = [1, 2, 3, 4, 5, 6].map(function (n) {
+            var er = secties.indexOf(n) >= 0, klaar = n !== huidig && er && (n === 1 ? !!pj.gelezen : !!g && (n < 5 || (n === 5 && !!pj.aanpassingen)));
+            return "<button type=\"button\" data-naar=\"" + n + "\"" + (er ? "" : " disabled") + " class=\"" + (klaar ? "is-klaar" : "") + "\"" + (n === huidig ? " aria-current=\"step\"" : "") + "><span>" + (klaar ? "<i class=\"ph ph-check\" aria-hidden=\"true\"></i>" : n) + "</span><b>" + PJ_STAPNAAM[n - 1] + "</b>" + (waarde[n] ? "<small>" + esc(waarde[n]) + "</small>" : "") + "</button>";
+        }).join("");
+        var i = secties.indexOf(huidig);
+        $("gl-v2-pl-pjs-vorige").disabled = i <= 0;
+        $("gl-v2-pl-pj").classList.toggle("is-laatste", i === secties.length - 1 && !!g);
+        $("gl-v2-pl-pjs-volgende").disabled = i < 0 || i >= secties.length - 1;
+    }
+    function pjSmal() { return window.matchMedia && window.matchMedia("(max-width: 991.98px)").matches; }
+    function pjNaar(n, scroll) {
+        $("gl-v2-pl-pj").setAttribute("data-stap", n); pjStappen();
+        var sec = document.querySelector("#gl-v2-pl-pjs-links [data-stap=\"" + n + "\"]"), vak = $("gl-v2-pl-pjs-links");
+        if (!scroll || !sec) return;
+        if (pjSmal()) vak.scrollTop = 0;
+        else vak.scrollTo({ top: vak.scrollTop + sec.getBoundingClientRect().top - vak.getBoundingClientRect().top - 12, behavior: "smooth" });
+    }
+    if (pjSchermAan) {
+        $("gl-v2-pl-pj-stappen").addEventListener("click", function (e) { var b = e.target.closest("[data-naar]"); if (b) pjNaar(+b.getAttribute("data-naar"), true); });
+        ["gl-v2-pl-pjs-vorige", "gl-v2-pl-pjs-volgende"].forEach(function (id, richting) {
+            $(id).addEventListener("click", function () { var l = pjSecties().map(function (s) { return +s.getAttribute("data-stap"); }), i = l.indexOf(+$("gl-v2-pl-pj").getAttribute("data-stap")), n = l[i + (richting ? 1 : -1)]; if (n) pjNaar(n, true); });
+        });
+        // de stappenbalk volgt het scrollen: actief is de laatste stap waarvan de kop boven het midden staat
+        $("gl-v2-pl-pjs-links").addEventListener("scroll", function () {
+            if (pjSmal()) return;
+            var vak = $("gl-v2-pl-pjs-links"), grens = vak.getBoundingClientRect().top + vak.clientHeight * .4, nu = 1;
+            pjSecties().forEach(function (s) { if (s.getBoundingClientRect().top <= grens) nu = +s.getAttribute("data-stap"); });
+            if (vak.scrollTop + vak.clientHeight >= vak.scrollHeight - 4) { var l = pjSecties(); if (l.length) nu = +l[l.length - 1].getAttribute("data-stap"); }
+            if (nu !== +$("gl-v2-pl-pj").getAttribute("data-stap")) { $("gl-v2-pl-pj").setAttribute("data-stap", nu); pjStappen(); }
+        }, { passive: true });
+        // wie in een stap werkt, staat in die stap
+        $("gl-v2-pl-pjs-links").addEventListener("focusin", function (e) { var s = e.target.closest(".gl-v2-pl-pjs-sec"); if (s && !pjSmal()) { $("gl-v2-pl-pj").setAttribute("data-stap", s.getAttribute("data-stap")); pjStappen(); } });
+        var rechtsOpen = function (aan) { $("gl-v2-pl-pj").classList.toggle("toon-rechts", aan); $("gl-v2-pl-pjs-details").setAttribute("aria-expanded", String(aan)); };
+        $("gl-v2-pl-pjs-details").addEventListener("click", function () { rechtsOpen(!$("gl-v2-pl-pj").classList.contains("toon-rechts")); });
+        $("gl-v2-pl-pjs-dicht").addEventListener("click", function () { rechtsOpen(false); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") rechtsOpen(false); });
     }
     function pjVoorbeeld() {
         if (!pj.gekozen) return;
@@ -2384,7 +2641,7 @@
             .then(function (res) { if (nr === pj.aanvraag) pjToon(res); })
             .catch(function (e) { if (nr === pj.aanvraag) pjFout(e.message || "Het voorbeeld kon niet geladen worden."); });
     }
-    function pjPlanVoorbeeld() { pjControleWis(); pjAanpasToon(); window.clearTimeout(pj.timer); pj.timer = window.setTimeout(pjVoorbeeld, 300); }
+    function pjPlanVoorbeeld() { pjControleWis(); pjAanpasToon(); window.clearTimeout(pj.timer); pj.timer = window.setTimeout(function () { pjVoorbeeld(); pjDoorrekenen(); }, 300); pjStappen(); }
     // Wat de AI aannam, vroeg en doorrekende: enkel tonen na een voorstel. De doorrekening vervalt zodra jij iets wijzigt.
     function pjControleWis() { var c = $("gl-v2-pl-pj-ai-controle"); if (c) c.textContent = ""; }
     function pjAiDetails(res) {
@@ -2420,23 +2677,21 @@
         setSelect("gl-v2-pl-pj-startna", startItems, startWaarde);
         $("gl-v2-pl-pj-ainote").hidden = true; pjAiMarks();
         $("gl-v2-pl-pj-rest").hidden = false;
-        $("gl-v2-pl-pj-leeg") && ($("gl-v2-pl-pj-leeg").textContent = "Even rekenen …");
-        pjVoorbeeld();
+        pj.res = null; $("gl-v2-pl-pj-voorbeeld").innerHTML = "<p class=\"gl-v2-pl-pj-leeg\">Even rekenen …</p>";
+        pjAanpasToon(); pjVoorbeeld(); pjStappen();
     }
     function openPj() {
         if (!canWriteBasis) return;
-        pj.gekozen = null; pj.ai = {}; pj.vorige = null; pjFout("");
+        if (!pjSchermAan) { window.location.href = cfg.pjSchermUrl; return; }
+        $("gl-v2-pl-pj").hidden = false;
+        pj.gekozen = null; pj.ai = {}; pj.vorige = null; pj.res = null; pjFout("");
         pj.gelezen = null; pjAanpasWis(); $("gl-v2-pl-pj-q-aanpas").hidden = true;
         $("gl-v2-pl-pj-rest").hidden = true; $("gl-v2-pl-pj-ok").disabled = true; $("gl-v2-pl-pj-beschrijving").value = "";
         $("gl-v2-pl-pj-ai-details").hidden = true; $("gl-v2-pl-pj-ainote").hidden = true;
         $("gl-v2-pl-pj-ai-uitleg").textContent = "Geen namen, adressen, telefoonnummers of bedragen: die gaan niet naar de AI.";
-        $("gl-v2-pl-pj-fs").textContent = ""; pjAiMarks();
-        $("gl-v2-pl-pj-voorbeeld").innerHTML = "<p class=\"gl-v2-pl-pj-leeg\" id=\"gl-v2-pl-pj-leeg\">Kies links een projectsjabloon om te zien wat er gebeurt.</p>";
-        var eenh = (state.eenheden || []).length;
-        $("gl-v2-pl-pj-sub").textContent = ($("gl-v2-pl-pj-sub").getAttribute("data-project") || "") + (eenh ? " · " + eenh + (eenh === 1 ? " eenheid" : " eenheden") : "") + " · je ziet eerst wat er gebeurt; wat al bestaat blijft ongemoeid";
+        pjAiMarks(); pjKaarten();
         var lijst = $("gl-v2-pl-pj-lijst"); lijst.innerHTML = "<span class=\"gl-v2-field-help\">Laden…</span>";
         $("gl-v2-pl-pj-info").textContent = "";
-        var m = modal("gl-v2-pl-pj"); if (m) m.show();
         fetch(cfg.projectSjablonenUrl, { credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
             .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
             .then(function (l) {
@@ -2536,12 +2791,20 @@
             return true;
         }).catch(function (e) { knop.disabled = false; uitleg.textContent = e.message || "De AI kon niet bereikt worden."; return false; });
     }
-    $("gl-v2-pl-pj-ai").addEventListener("click", function () { pjLeesBeschrijving($("gl-v2-pl-pj-ai-uitleg")); });
+    $("gl-v2-pl-pj-ai").addEventListener("click", function () {
+        pjLeesBeschrijving($("gl-v2-pl-pj-ai-uitleg")).then(function (ok) {
+            if (!ok) return;
+            pjStappen();
+            if (!pjAanpasKan()) return;
+            $("gl-v2-pl-pj-ai-uitleg").textContent = "De keuzes staan ingevuld. De AI past nu de taken aan: zie stap 5.";
+            pjStartAanpassen();
+        });
+    });
     $("gl-v2-pl-pj-ongedaan").addEventListener("click", function () {
         var v = pj.vorige; pj.ai = {}; $("gl-v2-pl-pj-ainote").hidden = true; $("gl-v2-pl-pj-ai-details").hidden = true; pj.vorige = null;
         if (v && v.gekozen) { pjKaartRadio(v.gekozen.id); pjKies(v.gekozen); if (v.antwoorden) { pjZetAntwoorden(v.antwoorden); pjVoorbeeld(); } }
-        else { pj.gekozen = null; pjKaartRadio(-1); $("gl-v2-pl-pj-rest").hidden = true; $("gl-v2-pl-pj-ok").disabled = true; $("gl-v2-pl-pj-fs").textContent = ""; $("gl-v2-pl-pj-voorbeeld").innerHTML = "<p class=\"gl-v2-pl-pj-leeg\">Kies links een projectsjabloon om te zien wat er gebeurt.</p>"; }
-        pjAiMarks();
+        else { pj.gekozen = null; pj.res = null; pjKaartRadio(-1); $("gl-v2-pl-pj-rest").hidden = true; $("gl-v2-pl-pj-ok").disabled = true; pjKaarten(); }
+        pj.gelezen = null; pjAiMarks(); pjStappen();
     });
     $("gl-v2-pl-pj").querySelector("form").addEventListener("submit", function (e) {
         e.preventDefault();
@@ -2553,9 +2816,8 @@
         postJson(cfg.projectSjabloonToepassenUrl, { sjabloonId: pj.gekozen.id, antwoorden: pjAntwoorden() }).then(function (res) {
             klaar();
             if (res.fout) { pjFout(res.fout); knop.disabled = false; return; }
-            var m = modal("gl-v2-pl-pj"); if (m) m.hide();
-            herlaadStaat();
-            toast("success", "Projectsjabloon toegepast", (res.stappen || []).join(" ") + ((res.opmerkingen || []).length ? " Let op: " + res.opmerkingen.join(" ") : ""));
+            try { window.sessionStorage.setItem("gl-v2-pl-pj-klaar", (res.stappen || []).join(" ") + ((res.opmerkingen || []).length ? " Let op: " + res.opmerkingen.join(" ") : "")); } catch (x) { /* zonder opslag enkel geen melding */ }
+            window.location.href = cfg.planningUrl;
         }).catch(function (err) { klaar(); knop.disabled = false; pjFout(err.message || "Toepassen mislukt. Probeer het zo opnieuw."); });
         };
         if (canDelete && $("gl-v2-pl-pj-vervang").checked && window.GlV2Bevestig)
@@ -2567,8 +2829,24 @@
         var id = parseInt($("gl-v2-pl-sj-kies").value, 10);
         return (state.sjablonen || []).filter(function (s) { return s.id === id; })[0] || null;
     }
-    var sjRijen = [];   // { id, naam, aan, verdiepingen, kelder, dak, terrassen } in de volgorde van de lijst
+    // ── Eenheden per betalingsgroep en verdieping, voor de keuzelijsten (59j, 69c, 69d, 69g) ──
+    function verdiepingNaam(n) { if (n == null) return ""; if (n === 0) return "Gelijkvloers"; if (n < 0) return "Ondergronds"; var l = laagNaam(n + 1); return l; }
+    function eenheidGroepen(lijst) {
+        var uit = [], per = {};
+        lijst.forEach(function (x) {
+            var e = x.eenheid, top = e.groepNaam || (e.typeNaam ? mv(e.typeNaam, 2) : "eenheden"), sub = verdiepingNaam(e.verdieping) || e.typeNaam || "Overige", k = top + "|" + sub;
+            if (!per[k]) { per[k] = { sleutel: k, top: top, sub: sub, niveau: e.verdieping == null ? 999 : e.verdieping, items: [] }; uit.push(per[k]); }
+            per[k].items.push(x);
+        });
+        uit.sort(function (a, b) { return a.top.localeCompare(b.top, "nl") || a.niveau - b.niveau || a.sub.localeCompare(b.sub, "nl"); });
+        uit.forEach(function (g) { g.items.sort(function (a, b) { return a.eenheid.naam.localeCompare(b.eenheid.naam, "nl", { numeric: true }); }); });
+        return uit;
+    }
+
+    // ── Sjabloon toepassen (69d) ──
+    var sjRijen = [];   // { id, naam, aan, verdiepingen, kelder, dak, terrassen, eenheid?, hoofd? }; de volgorde hier is die van de estafette
     var sjAlle = { verdiepingen: 1, kelder: false, dak: "", terrassen: [] };
+    var sjOpen = {};
     function sjOpties(s) { return (s.heeftVerdiepingen ? 1 : 0) + (s.heeftKelder ? 1 : 0) + (s.heeftDak ? 1 : 0) + (s.heeftTerras ? 1 : 0); }
     // Dak per rij: zelfde markup als GlV2/_SelectList (basisvariant); GlV2Select.init bedraadt ze na het tekenen.
     function dakKeuze(waarde, id) {
@@ -2580,101 +2858,136 @@
                 return "<button type=\"button\" class=\"gl-v2-select-option" + (i.v === (waarde || "") ? " is-selected" : "") + "\" role=\"option\" data-value=\"" + i.v + "\"><i class=\"ph ph-check\" aria-hidden=\"true\"></i><span>" + i.t + "</span></button>";
             }).join("") + "</div></div>";
     }
+    function sjRij(id) { return sjRijen.filter(function (x) { return String(x.id) === String(id); })[0]; }
     function renderSjTabel() {
-        var s = sjabloonGekozen(), wrap = $("gl-v2-pl-sj-bouwdelen-wrap");
-        if (!s) { wrap.hidden = true; return; }
+        var s = sjabloonGekozen(), wrap = $("gl-v2-pl-sj-bouwdelen-wrap"), tabel = $("gl-v2-pl-sj-tabel");
+        if (!s) { wrap.hidden = true; sjTel(); return; }
         wrap.hidden = false;
-        $("gl-v2-pl-sj-bouwdelen-help").textContent = sjRijen.length
-            ? "Zet een vinkje bij de woningen of plannings waarvoor je het sjabloon wilt gebruiken. Een woning zonder planning krijgt een nieuwe planning; wil je meerdere woningen in één planning, maak die dan eerst met Planning toevoegen. De volgorde in de lijst bepaalt de estafette" + (s.heeftEstafette ? ": taken met de estafettevlag wachten op dezelfde taak in de woning erboven." : ".")
+        var vragen = sjOpties(s) > 0, rijen = sjRijen.filter(function (r) { return !r.hoofd || !vragen; }), aan = sjRijen.filter(function (r) { return r.aan && (!r.hoofd || !vragen); });
+        $("gl-v2-pl-sj-project").hidden = vragen || !rijen.some(function (r) { return r.hoofd; });
+        $("gl-v2-pl-sj-bouwdelen-help").textContent = rijen.length
+            ? "Vink de woningen of plannings aan. Een woning zonder planning krijgt een nieuwe planning. Meerdere woningen in één planning? Maak die eerst met + Planning. De volgorde bepaalt de estafette" + (s.heeftEstafette ? ": taken met de estafettevlag wachten op dezelfde taak in de woning ervoor." : ".")
             : "Dit project heeft nog geen woningen of gebouwen. Maak ze eerst aan bij Facturatie.";
-        // Enkel de kolommen die dit sjabloon gebruikt; de naam krijgt de rest van de breedte.
-        var cols = "style=\"grid-template-columns: 26px minmax(0, 1fr)" + (s.heeftVerdiepingen ? " 86px" : "") + (s.heeftKelder ? " 56px" : "") + (s.heeftDak ? " 112px" : "") + (s.heeftTerras ? " minmax(150px, 1.2fr)" : "") + " 58px\"";
-        var kolommen = "<span></span><span>Naam</span>" + (s.heeftVerdiepingen ? "<span>Bouwlagen</span>" : "") + (s.heeftKelder ? "<span>Kelder</span>" : "") + (s.heeftDak ? "<span>Dak</span>" : "") + (s.heeftTerras ? "<span>Terrassen of luifels bij afdek van</span>" : "") + "<span></span>";
+        var kol = "style=\"grid-template-columns: 24px minmax(150px, 1fr)" + (!vragen ? " 150px" : "") + (s.heeftVerdiepingen ? " 96px" : "") + (s.heeftKelder ? " 54px" : "") + (s.heeftDak ? " 104px" : "") + (s.heeftTerras ? " minmax(112px, .9fr)" : "") + " 78px\"";
+        var html = "<div class=\"gl-v2-pl-sj-rij is-kop\" " + kol + "><span></span><span>" + (vragen ? "Eenheid" : "Eenheid of planning") + "</span>" + (!vragen ? "<span>Wordt</span>" : "") + (s.heeftVerdiepingen ? "<span>Bouwlagen</span>" : "") + (s.heeftKelder ? "<span>Kelder</span>" : "") + (s.heeftDak ? "<span>Dak</span>" : "") + (s.heeftTerras ? "<span>Terrassen bij afdek</span>" : "") + "<span class=\"is-rechts\">Volgorde</span></div>";
         function velden(r, alle) {
             var id = alle ? "alle" : r.id;
-            return (s.heeftVerdiepingen ? "<span><input type=\"number\" min=\"1\" max=\"30\" value=\"" + r.verdiepingen + "\" data-veld=\"verdiepingen\" data-id=\"" + id + "\" aria-label=\"Bouwlagen (gelijkvloers + verdiepingen)\" /></span>" : "") +
+            if (!alle && !r.aan) { var n = sjOpties(s) , leeg = ""; for (var i = 0; i < n; i++) leeg += "<span class=\"is-leeg\">—</span>"; return leeg; }
+            return (s.heeftVerdiepingen ? "<span><span class=\"gl-v2-pl-pj-stap is-veld is-klein\"><button type=\"button\" data-verd=\"-1\" data-id=\"" + id + "\" aria-label=\"Eén bouwlaag minder\">−</button><input type=\"number\" min=\"1\" max=\"30\" value=\"" + r.verdiepingen + "\" data-veld=\"verdiepingen\" data-id=\"" + id + "\" aria-label=\"Bouwlagen (gelijkvloers + verdiepingen)\" /><button type=\"button\" data-verd=\"1\" data-id=\"" + id + "\" aria-label=\"Eén bouwlaag meer\">+</button></span></span>" : "") +
                 (s.heeftKelder ? "<span><input type=\"checkbox\" " + (r.kelder ? "checked" : "") + " data-veld=\"kelder\" data-id=\"" + id + "\" aria-label=\"Kelder\" /></span>" : "") +
                 (s.heeftDak ? "<span>" + dakKeuze(r.dak, id) + "</span>" : "") +
                 (s.heeftTerras ? "<span class=\"gl-v2-pl-lagen\">" + lagenHtml(s.heeftVerdiepingen ? r.verdiepingen : 1, r.terrassen, "data-sj=\"" + id + "\"") + "</span>" : "");
         }
-        var html = "<div class=\"gl-v2-pl-sj-rij is-kop\" " + cols + ">" + kolommen + "</div>";
-        if (sjOpties(s) > 0 && sjRijen.length > 1)
-            html += "<div class=\"gl-v2-pl-sj-rij is-alle\" " + cols + "><span></span><span class=\"gl-v2-pl-sj-naam\"><b>Alle gekozen</b></span>" + velden(sjAlle, true) + "<span></span></div>";
-        sjRijen.forEach(function (r, n) {
-            html += "<div class=\"gl-v2-pl-sj-rij" + (r.aan ? "" : " is-uit") + "\" " + cols + "><span><input type=\"checkbox\" " + (r.aan ? "checked" : "") + " data-veld=\"aan\" data-id=\"" + r.id + "\" aria-label=\"" + esc(r.naam) + " plannen\" /></span>" +
-                "<span class=\"gl-v2-pl-sj-naam\" title=\"" + esc(r.naam) + "\"><span class=\"gl-v2-pl-sj-n\">" + esc(r.naam) + "</span>" + (r.taken > 0 ? "<small>Bestaande planning · vervangt " + r.taken + (r.taken === 1 ? " taak" : " taken") + "</small>" : (r.nieuw ? "<small>Nieuwe planning</small>" : "<small>Bestaande lege planning</small>")) + "</span>" + velden(r, false) +
-                "<span class=\"gl-v2-pl-sj-volgorde\"><button type=\"button\" data-op=\"-1\" data-id=\"" + r.id + "\" aria-label=\"Eerder\"" + (n === 0 ? " disabled" : "") + "><i class=\"ph ph-caret-up\" aria-hidden=\"true\"></i></button>" +
-                "<button type=\"button\" data-op=\"1\" data-id=\"" + r.id + "\" aria-label=\"Later\"" + (n === sjRijen.length - 1 ? " disabled" : "") + "><i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i></button></span></div>";
+        function rij(r) {
+            var nr = aan.indexOf(r), onder = r.hoofd ? (r.taken ? "heeft al " + r.taken + (r.taken === 1 ? " taak" : " taken") : "nog leeg") : r.taken > 0 ? "vervangt " + r.taken + (r.taken === 1 ? " taak" : " taken") : r.nieuw ? "nieuwe planning" : "bestaande lege planning";
+            var wordt = r.hoofd ? (r.taken ? "fases achteraan" : "gevuld") : r.nieuw ? "nieuwe planning" : r.taken ? "vervangen" : "gevuld";
+            return "<div class=\"gl-v2-pl-sj-rij" + (r.aan ? "" : " is-uit") + "\" " + kol + "><span><input type=\"checkbox\" " + (r.aan ? "checked" : "") + " data-veld=\"aan\" data-id=\"" + r.id + "\" aria-label=\"" + esc(r.naam) + " plannen\" /></span>" +
+                "<span class=\"gl-v2-pl-sj-naam\" title=\"" + esc(r.naam) + "\"><span class=\"gl-v2-pl-sj-n\">" + esc(r.naam) + "</span>" + (vragen ? "<small>" + onder + "</small>" : "") + "</span>" +
+                (!vragen ? "<span class=\"is-wordt\">" + wordt + "</span>" : "") + velden(r, false) +
+                "<span class=\"gl-v2-pl-sj-volgorde\">" + (r.aan ? "<b>" + (nr + 1) + "</b>" + (aan.length > 1 ? "<button type=\"button\" data-op=\"-1\" data-id=\"" + r.id + "\" aria-label=\"Eerder in de estafette\"" + (nr === 0 ? " disabled" : "") + "><i class=\"ph ph-arrow-up\" aria-hidden=\"true\"></i></button><button type=\"button\" data-op=\"1\" data-id=\"" + r.id + "\" aria-label=\"Later in de estafette\"" + (nr === aan.length - 1 ? " disabled" : "") + "><i class=\"ph ph-arrow-down\" aria-hidden=\"true\"></i></button>" : "") : "") + "</span></div>";
+        }
+        if (vragen && aan.length > 1) html += "<div class=\"gl-v2-pl-sj-rij is-alle\" " + kol + "><span></span><span class=\"gl-v2-pl-sj-naam\"><b>Alle gekozen</b></span>" + velden(sjAlle, true) + "<span></span></div>";
+        // eerst de hoofdplanning en de bestaande plannings, daarna de vrije eenheden per verdieping
+        html += rijen.filter(function (r) { return !r.eenheid; }).map(rij).join("");
+        var groepen = eenheidGroepen(rijen.filter(function (r) { return r.eenheid; }));
+        groepen.forEach(function (g, i) {
+            var n = g.items.filter(function (r) { return r.aan; }).length;
+            var open = sjOpen[g.sleutel] != null ? sjOpen[g.sleutel] : (i === 0 || n > 0 || groepen.length === 1);
+            html += "<div class=\"gl-v2-pl-sj-groep\"><input type=\"checkbox\" data-groep=\"" + esc(g.sleutel) + "\"" + (n === g.items.length ? " checked" : "") + (n > 0 && n < g.items.length ? " data-half=\"1\"" : "") + " aria-label=\"" + esc(g.top + " " + g.sub) + ": alles kiezen\" />" +
+                "<button type=\"button\" data-open=\"" + esc(g.sleutel) + "\" aria-expanded=\"" + open + "\"><span>" + esc(g.top + " · " + g.sub) + " — " + n + " van " + g.items.length + "</span><i class=\"ph " + (open ? "ph-caret-down" : "ph-caret-right") + "\" aria-hidden=\"true\"></i></button></div>";
+            if (open) html += g.items.map(rij).join("");
         });
-        $("gl-v2-pl-sj-tabel").innerHTML = html;
-        if (window.GlV2Select && window.GlV2Select.init) window.GlV2Select.init($("gl-v2-pl-sj-tabel"));
+        var top = tabel.scrollTop;
+        tabel.innerHTML = html; tabel.scrollTop = top;
+        Array.prototype.forEach.call(tabel.querySelectorAll("[data-half]"), function (c) { c.indeterminate = true; });
+        if (window.GlV2Select && window.GlV2Select.init) window.GlV2Select.init(tabel);
+        sjTel();
+    }
+    function sjGekozen() { var s = sjabloonGekozen(); return sjRijen.filter(function (r) { return r.aan && s && (!r.hoofd || !sjOpties(s)); }); }
+    function sjTel() {
+        var l = sjGekozen(), nieuw = l.filter(function (r) { return !r.hoofd; }).length, hoofd = l.length - nieuw;
+        var plannings = "<b>" + nieuw + (nieuw === 1 ? " planning" : " plannings") + "</b>";
+        $("gl-v2-pl-sj-tel").innerHTML = nieuw && hoofd ? "Maakt " + plannings + " en vult <b>de hoofdplanning</b>" : nieuw ? "Maakt " + plannings : hoofd ? "Vult <b>de hoofdplanning</b>" : "";
     }
     function sjInfo() {
         var s = sjabloonGekozen(), el = $("gl-v2-pl-sj-info");
-        if (!s) { el.textContent = ""; $("gl-v2-pl-sj-ok").disabled = true; return; }
+        $("gl-v2-pl-sj-verwijder").hidden = !s || !canSjabloonDelete;
+        if (!s) { el.innerHTML = ""; el.hidden = true; $("gl-v2-pl-sj-ok").disabled = true; return; }
         var v = []; if (s.heeftVerdiepingen) v.push("bouwlagen"); if (s.heeftKelder) v.push("kelder"); if (s.heeftDak) v.push("dak"); if (s.heeftTerras) v.push("terrassen of luifels");
-        el.textContent = (s.beschrijving ? s.beschrijving + " · " : "") + s.aantalBlokken + (s.aantalBlokken === 1 ? " blok" : " blokken") + ", " + s.aantalTaken + (s.aantalTaken === 1 ? " taak" : " taken") + (v.length ? ". Vraagt naar: " + v.join(", ") + "." : ".");
+        el.hidden = false;
+        el.innerHTML = (s.beschrijving ? "<p>" + esc(s.beschrijving) + "</p>" : "") + "<span class=\"gl-v2-pl-sjt-chips\"><em>" + s.aantalBlokken + (s.aantalBlokken === 1 ? " blok" : " blokken") + "</em><em>" + s.aantalTaken + (s.aantalTaken === 1 ? " taak" : " taken") + "</em>" +
+            (v.length ? "<small>vraagt naar</small>" + v.map(function (x) { return "<em class=\"is-vraag\">" + x + "</em>"; }).join("") : "<em class=\"is-geen\">geen vragen</em>") + "</span>";
         $("gl-v2-pl-sj-ok").disabled = false;
-        $("gl-v2-pl-sj-verwijder").hidden = !canSjabloonDelete;
     }
     function openSjToepas() {
         if (!canWrite) return;
         var lijst = state.sjablonen || [];
-        $("gl-v2-pl-sj-fout").hidden = true;
+        $("gl-v2-pl-sj-fout").hidden = true; sjOpen = {};
         setSelect("gl-v2-pl-sj-kies", lijst.map(function (s) { return { value: String(s.id), text: s.naam }; }), lijst.length ? String(lijst[0].id) : "");
         sjAlle = { verdiepingen: 1, kelder: false, dak: "", terrassen: [] };
-        // Rijen: de bestaande plannings van woningen (vullen of vervangen) en elke eenheid die nog in geen planning zit (nieuwe planning).
-        sjRijen = (state.planningen || []).filter(function (p) { return !p.isHoofd; })
-            .map(function (p) { return { id: "p" + p.id, planningId: p.id, naam: p.naam, taken: p.aantalTaken || 0, aan: false, verdiepingen: 1, kelder: false, dak: "", terrassen: [] }; })
-            .concat((state.eenheden || []).filter(function (e) { return e.planningId == null; })
-                .map(function (e) { return { id: "e" + e.id, eenheidId: e.id, naam: e.naam, nieuw: true, taken: 0, aan: false, verdiepingen: 1, kelder: false, dak: "", terrassen: [] }; }));
+        function leeg(o) { return Object.assign({ aan: false, verdiepingen: 1, kelder: false, dak: "", terrassen: [], taken: 0 }, o); }
+        var hoofd = (state.planningen || []).filter(function (p) { return p.isHoofd; })[0];
+        // Rijen: de hoofdplanning (enkel bij een sjabloon zonder vragen), de bestaande plannings (vullen of vervangen) en elke vrije eenheid (nieuwe planning)
+        sjRijen = (hoofd ? [leeg({ id: "h", hoofd: true, naam: "Hoofdplanning", taken: hoofd.aantalTaken || 0 })] : [])
+            .concat((state.planningen || []).filter(function (p) { return !p.isHoofd; }).map(function (p) { return leeg({ id: "p" + p.id, planningId: p.id, naam: p.naam, taken: p.aantalTaken || 0 }); }))
+            .concat((state.eenheden || []).filter(function (e) { return e.planningId == null; }).map(function (e) { return leeg({ id: "e" + e.id, eenheidId: e.id, eenheid: e, naam: e.naam, nieuw: true }); }));
         sjInfo(); renderSjTabel();
-        if (!lijst.length) { $("gl-v2-pl-sj-info").textContent = canSjabloon ? "Bewaar eerst een bestaande planning als sjabloon (het diskette-icoon naast de tabs)." : "Er zijn nog geen sjablonen. Iemand met het recht Planningssjablonen kan er een bewaren."; $("gl-v2-pl-sj-ok").disabled = true; $("gl-v2-pl-sj-bouwdelen-wrap").hidden = true; }
+        if (!lijst.length) { var i = $("gl-v2-pl-sj-info"); i.hidden = false; i.innerHTML = "<p>" + (canSjabloon ? "Bewaar eerst een bestaande planning als sjabloon, via Sjablonen › Als sjabloon bewaren." : "Er zijn nog geen sjablonen. Iemand met het recht Planningssjablonen kan er een bewaren.") + "</p>"; $("gl-v2-pl-sj-ok").disabled = true; $("gl-v2-pl-sj-bouwdelen-wrap").hidden = true; }
         var m = modal("gl-v2-pl-sj-toepas"); if (m) m.show();
     }
     $("gl-v2-pl-sj-kies").addEventListener("change", function () { sjInfo(); renderSjTabel(); });
-    $("gl-v2-pl-sj-tabel").addEventListener("change", function (e) {
-        var el = e.target, veld = el.getAttribute("data-veld"), id = el.getAttribute("data-id"); if (!veld) return;
-        var waarde = el.type === "checkbox" ? el.checked : (veld === "verdiepingen" ? Math.max(1, parseInt(el.value, 10) || 1) : el.value);
-        if (id === "alle") { sjAlle[veld] = waarde; sjRijen.forEach(function (r) { if (veld !== "aan") r[veld] = waarde; }); }
-        else { var r = sjRijen.filter(function (x) { return String(x.id) === id; })[0]; if (r) r[veld] = waarde; }
+    function sjZetVeld(id, veld, waarde) {
+        if (id === "alle") { sjAlle[veld] = waarde; sjRijen.forEach(function (r) { if (r.aan) r[veld] = waarde; }); }
+        else { var r = sjRij(id); if (r) r[veld] = waarde; }
         if (veld === "verdiepingen") { sjAlle.terrassen = schoonLagen(sjAlle.terrassen, sjAlle.verdiepingen); sjRijen.forEach(function (r) { r.terrassen = schoonLagen(r.terrassen, r.verdiepingen); }); }
+        // een rij die je aanvinkt neemt over wat bij "Alle gekozen" staat
+        if (veld === "aan" && waarde) { var n = sjRij(id); if (n) { n.verdiepingen = sjAlle.verdiepingen; n.kelder = sjAlle.kelder; n.dak = sjAlle.dak; n.terrassen = sjAlle.terrassen.slice(); } }
+    }
+    $("gl-v2-pl-sj-tabel").addEventListener("change", function (e) {
+        var el = e.target, groep = el.getAttribute("data-groep");
+        if (groep) { eenheidGroepen(sjRijen.filter(function (r) { return r.eenheid; })).filter(function (g) { return g.sleutel === groep; }).forEach(function (g) { g.items.forEach(function (r) { if (r.aan !== el.checked) sjZetVeld(r.id, "aan", el.checked); }); }); renderSjTabel(); return; }
+        var veld = el.getAttribute("data-veld"), id = el.getAttribute("data-id"); if (!veld) return;
+        sjZetVeld(id, veld, el.type === "checkbox" ? el.checked : (veld === "verdiepingen" ? Math.max(1, Math.min(30, parseInt(el.value, 10) || 1)) : el.value));
         renderSjTabel();
     });
     $("gl-v2-pl-sj-tabel").addEventListener("click", function (e) {
+        var o = e.target.closest("[data-open]");
+        if (o) { sjOpen[o.getAttribute("data-open")] = o.getAttribute("aria-expanded") !== "true"; renderSjTabel(); return; }
+        var vd = e.target.closest("[data-verd]");
+        if (vd) { var vid = vd.getAttribute("data-id"), huidig = vid === "alle" ? sjAlle.verdiepingen : (sjRij(vid) || {}).verdiepingen || 1; sjZetVeld(vid, "verdiepingen", Math.max(1, Math.min(30, huidig + (+vd.getAttribute("data-verd"))))); renderSjTabel(); return; }
         var lb = e.target.closest("button[data-laag]");
         if (lb) {
             var lid = lb.getAttribute("data-sj"), ln = parseInt(lb.getAttribute("data-laag"), 10);
-            if (lid === "alle") { wisselLaag(sjAlle.terrassen, ln); sjRijen.forEach(function (r) { r.terrassen = sjAlle.terrassen.slice(); }); }
-            else { var lr = sjRijen.filter(function (x) { return String(x.id) === lid; })[0]; if (lr) wisselLaag(lr.terrassen, ln); }
+            if (lid === "alle") { wisselLaag(sjAlle.terrassen, ln); sjRijen.forEach(function (r) { if (r.aan) r.terrassen = sjAlle.terrassen.slice(); }); }
+            else { var lr = sjRij(lid); if (lr) wisselLaag(lr.terrassen, ln); }
             renderSjTabel(); return;
         }
         var b = e.target.closest("button[data-op]"); if (!b) return;
-        var id = b.getAttribute("data-id"), op = parseInt(b.getAttribute("data-op"), 10);
-        var n = sjRijen.findIndex(function (x) { return String(x.id) === id; }), m = n + op;
-        if (n < 0 || m < 0 || m >= sjRijen.length) return;
-        var t = sjRijen[n]; sjRijen[n] = sjRijen[m]; sjRijen[m] = t; renderSjTabel();
+        // ruilen met de vorige of volgende AANGEVINKTE rij
+        var gekozen = sjGekozen(), r = sjRij(b.getAttribute("data-id")), i = gekozen.indexOf(r), ander = gekozen[i + parseInt(b.getAttribute("data-op"), 10)];
+        if (!r || !ander) return;
+        var x = sjRijen.indexOf(r), y = sjRijen.indexOf(ander); sjRijen[x] = ander; sjRijen[y] = r; renderSjTabel();
     });
     $("gl-v2-pl-sj-toepas").querySelector("form").addEventListener("submit", function (e) {
         e.preventDefault();
         var s = sjabloonGekozen(), fout = $("gl-v2-pl-sj-fout"); fout.hidden = true;
         if (!s) return;
-        var gekozen = sjRijen.filter(function (r) { return r.aan; });
-        if (!gekozen.length) { fout.textContent = "Kies minstens één woning of gebouw."; fout.hidden = false; return; }
+        var gekozen = sjGekozen();
+        if (!gekozen.length) { fout.textContent = "Kies minstens één woning, gebouw of planning."; fout.hidden = false; return; }
         var cmd = { type: "sjabloonToepassen", planningId: 0, toepassing: { sjabloonId: s.id, planningen: gekozen.map(function (r) {
-            return { planningId: r.planningId || null, eenheidIds: r.eenheidId ? [r.eenheidId] : [], verdiepingen: s.heeftVerdiepingen ? r.verdiepingen : 1, kelder: s.heeftKelder ? !!r.kelder : false, dak: s.heeftDak && r.dak ? r.dak : null, terrassen: s.heeftTerras ? schoonLagen(r.terrassen, s.heeftVerdiepingen ? r.verdiepingen : 1) : [], vervang: r.taken > 0 };
+            return { hoofdplanning: !!r.hoofd, planningId: r.planningId || null, eenheidIds: r.eenheidId ? [r.eenheidId] : [], verdiepingen: s.heeftVerdiepingen ? r.verdiepingen : 1, kelder: s.heeftKelder ? !!r.kelder : false, dak: s.heeftDak && r.dak ? r.dak : null, terrassen: s.heeftTerras ? schoonLagen(r.terrassen, s.heeftVerdiepingen ? r.verdiepingen : 1) : [], vervang: !r.hoofd && r.taken > 0 };
         }) } };
-        var vervangt = gekozen.filter(function (r) { return r.taken > 0; });
+        var vervangt = gekozen.filter(function (r) { return !r.hoofd && r.taken > 0; });
         var stuur = function () {
-        $("gl-v2-pl-sj-ok").disabled = true;
-        send(cmd, { silent: true, onError: function (f) { fout.textContent = f || "Het sjabloon is niet toegepast."; fout.hidden = false; $("gl-v2-pl-sj-ok").disabled = false; },
-            after: function (res) {
-                var m = modal("gl-v2-pl-sj-toepas"); if (m) m.hide();
-                $("gl-v2-pl-sj-ok").disabled = false;
-                var n = gekozen.length, w = res.waarschuwingen || [];
-                if (w.length) toast("warning", n + (n === 1 ? " planning aangemaakt" : " plannings aangemaakt"), w.slice(0, 3).join(" ") + (w.length > 3 ? " (en " + (w.length - 3) + " meer)" : ""));
-                else toast("success", n + (n === 1 ? " planning aangemaakt" : " plannings aangemaakt"), "Controleer de duur en voorgangers, de data zijn doorgerekend.");
-            } });
+            $("gl-v2-pl-sj-ok").disabled = true;
+            send(cmd, { silent: true, onError: function (f) { fout.textContent = f || "Het sjabloon is niet toegepast."; fout.hidden = false; $("gl-v2-pl-sj-ok").disabled = false; },
+                after: function (res) {
+                    var m = modal("gl-v2-pl-sj-toepas"); if (m) m.hide();
+                    $("gl-v2-pl-sj-ok").disabled = false;
+                    var w = res.waarschuwingen || [];
+                    if (w.length) toast("warning", "Sjabloon toegepast", w.slice(0, 3).join(" ") + (w.length > 3 ? " (en " + (w.length - 3) + " meer)" : ""));
+                    else toast("success", "Sjabloon toegepast", "Controleer de duur en voorgangers, de data zijn doorgerekend.");
+                } });
         };
         if (!vervangt.length) { stuur(); return; }
         var desc = "De bestaande planning van " + vervangt.map(function (r) { return r.naam; }).join(", ") + " wordt vervangen door het sjabloon " + s.naam + ". De fases en taken die er nu in staan gaan verloren.";
@@ -2956,9 +3269,10 @@
     function openSjBewaar() {
         var p = actief(); if (!canSjabloon || !p) return;
         $("gl-v2-pl-sj-bewaar-fout").hidden = true;
-        $("gl-v2-pl-sj-bewaar-uitleg").textContent = "De fases, taken, duur en voorgangers van " + p.naam + " worden bewaard. Je kunt het sjabloon daarna op andere woningen of gebouwen toepassen. Voorgangers uit een andere planning nemen we niet mee.";
-        $("gl-v2-pl-sj-naam").value = ""; $("gl-v2-pl-sj-besch").value = "";
-        var m = modal("gl-v2-pl-sj-bewaar"); if (m) { m.show(); window.setTimeout(function () { $("gl-v2-pl-sj-naam").focus(); }, 300); }
+        var fases = state.rijen.filter(function (r) { return r.soort === "fase" && r.niveau === 0; }).length, taken = state.rijen.filter(function (r) { return r.soort === "taak"; }).length;
+        $("gl-v2-pl-sj-bewaar-uitleg").innerHTML = "<b>" + esc(p.naam) + "</b><span class=\"gl-v2-pl-sjt-chips\"><em>" + fases + (fases === 1 ? " fase" : " fases") + "</em><em>" + taken + (taken === 1 ? " taak" : " taken") + "</em><em>" + dagen((state.kop || {}).duurWerkdagen || 0) + "</em></span><p>Fases, taken, duur en voorgangers worden bewaard. Voorgangers uit een andere planning gaan niet mee.</p>";
+        $("gl-v2-pl-sj-naam").value = (p.isHoofd ? "" : p.naam + " · ") + $("gl-v2-pl-empty-title").getAttribute("data-project"); $("gl-v2-pl-sj-besch").value = "";
+        var m = modal("gl-v2-pl-sj-bewaar"); if (m) { m.show(); window.setTimeout(function () { $("gl-v2-pl-sj-naam").focus(); $("gl-v2-pl-sj-naam").select(); }, 300); }
     }
     $("gl-v2-pl-sj-bewaar").querySelector("form").addEventListener("submit", function (e) {
         e.preventDefault();
@@ -3055,12 +3369,62 @@
         var huidig = items.length ? schijfHuidig(sleutel) : [];
         if (panel) panel.schijfOud = huidig;
         zoek.value = ""; zoek.disabled = !items.length;
+        $(wrapId + "-kies").hidden = true;
         if (wrap.hidden) { lijst.innerHTML = ""; return; }
-        lijst.innerHTML = items.length ? items.map(function (it) {
+        lijst.innerHTML = items.map(function (it) {
             var aan = huidig.indexOf(parseInt(it.value, 10)) >= 0;
             return "<label class=\"gl-v2-pl-een\" data-zoek=\"" + esc(it.text.toLowerCase()) + "\"><input type=\"checkbox\" value=\"" + it.value + "\"" + (aan ? " checked" : "") + " /><span>" + esc(it.text) + "</span></label>";
-        }).join("") : "<span class=\"gl-v2-field-help\" style=\"padding:8px 12px\">Geen schijven: de eenheden van deze planning hebben geen betalingsgroep.</span>";
+        }).join("");
+        var r = rowByKey(sleutel); wrap.setAttribute("data-naam", r ? r.naam : "");
+        schijfChips(wrapId);
     }
+    // "Groep · 11. Bij het plaatsen van de chape (5 %)" → stukken voor een chip
+    function schijfDelen(tekst) {
+        var m = tekst.match(/^(.*?) · (\d+)\. (.*) \(([\d.,]+) %\)(?: \(nu aan (.*)\))?$/);
+        return m ? { groep: m[1], nr: m[2], naam: m[3], pct: m[4], elders: m[5] || "" } : { groep: "", nr: "", naam: tekst, pct: "", elders: "" };
+    }
+    var SCHIJF_VULWOORDEN = /^(plaatsen|plaatsing|leggen|werken|bij|het|van|de|gieten|op|en|der|voor)$/;
+    function schijfVoorstel(naam, items) {
+        var woorden = String(naam || "").toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(Boolean);
+        var best = null, score = 0;
+        items.forEach(function (it) {
+            var d = schijfDelen(it.text); if (d.elders) return;
+            var in_ = d.naam.toLowerCase().split(/[^a-zà-ÿ0-9]+/), s = 0, echt = false;
+            woorden.forEach(function (w) { if (in_.indexOf(w) >= 0) { s++; if (!SCHIJF_VULWOORDEN.test(w) && w.length > 2) echt = true; } });
+            if (echt && s > score) { best = it; score = s; }
+        });
+        return best;
+    }
+    function schijfChips(wrapId) {
+        var host = $(wrapId + "-chips"), lijst = $(wrapId + "-lijst"), open = !$(wrapId + "-kies").hidden;
+        var items = Array.prototype.map.call(lijst.querySelectorAll("input"), function (i) { return { value: i.value, text: i.parentNode.querySelector("span").textContent, aan: i.checked }; });
+        if (!items.length) { host.className = "gl-v2-pl-schijfchips is-geen"; host.innerHTML = "<span class=\"gl-v2-field-help\">Geen schijven: de eenheden van deze planning hebben geen betalingsgroep.</span>"; return; }
+        var aan = items.filter(function (i) { return i.aan; });
+        var plus = "<button type=\"button\" class=\"gl-v2-pl-vadd\" data-skies aria-expanded=\"" + open + "\"><i class=\"ph ph-plus\" aria-hidden=\"true\"></i>Schijf</button>";
+        if (!aan.length) {
+            var v = schijfVoorstel($(wrapId).getAttribute("data-naam"), items), d = v ? schijfDelen(v.text) : null;
+            host.className = "gl-v2-pl-schijfchips is-leeg";
+            host.innerHTML = "<span class=\"gl-v2-pl-schijfleeg\"><b>Nog geen schijf</b>" + (d ? "<small>Past bij de naam: <b>" + esc(d.nr + ". " + d.naam) + "</b> (" + esc(d.groep) + ", " + esc(d.pct) + " %)</small>" : "") + "</span>" +
+                (v ? "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary\" data-svoorstel=\"" + v.value + "\"><i class=\"ph ph-link\" aria-hidden=\"true\"></i>Koppelen</button>" : "") + plus;
+            return;
+        }
+        host.className = "gl-v2-pl-schijfchips";
+        host.innerHTML = aan.map(function (it) {
+            var d = schijfDelen(it.text);
+            return "<span class=\"gl-v2-pl-vchip\" title=\"" + esc(it.text) + "\"><span><code>" + esc(d.nr) + "</code><span>" + esc((d.groep ? d.groep + " · " : "") + d.naam) + "</span>" + (d.pct ? "<em>" + esc(d.pct) + " %</em>" : "") + "</span><button type=\"button\" data-sweg=\"" + it.value + "\" aria-label=\"" + esc(d.naam + " loskoppelen") + "\"><i class=\"ph ph-x\" aria-hidden=\"true\"></i></button></span>";
+        }).join("") + plus;
+    }
+    ["gl-v2-pl-wrap-schijf", "gl-v2-pl-wrap-schijff"].forEach(function (id) {
+        function zet(v, aan) { var i = $(id + "-lijst").querySelector("input[value=\"" + v + "\"]"); if (i) i.checked = aan; schijfChips(id); }
+        $(id + "-chips").addEventListener("click", function (e) {
+            var t;
+            if ((t = e.target.closest("[data-sweg]"))) zet(t.getAttribute("data-sweg"), false);
+            else if ((t = e.target.closest("[data-svoorstel]"))) zet(t.getAttribute("data-svoorstel"), true);
+            else if (e.target.closest("[data-skies]")) { var k = $(id + "-kies"); k.hidden = !k.hidden; schijfChips(id); if (!k.hidden) $(id + "-zoek").focus(); }
+        });
+        $(id + "-lijst").addEventListener("change", function () { schijfChips(id); });
+        $(id + "-zoek").addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); $(id + "-kies").hidden = true; schijfChips(id); } });
+    });
     function schijfZoek(wrapId) {
         var q = $(wrapId + "-zoek").value.trim().toLowerCase(), n = 0, lijst = $(wrapId + "-lijst");
         Array.prototype.forEach.call(lijst.querySelectorAll(".gl-v2-pl-een"), function (l) {
@@ -3152,16 +3516,19 @@
         var plaatsWaarde = ctx.naId ? (ctx.naSoort === "fase" ? "f" : "t") + ctx.naId : "";
         $("gl-v2-pl-wrap-plaats").hidden = sectieId == null;
         if (sectieId != null) setSelect("gl-v2-pl-f-plaats", plaatsItems(sectieId), plaatsWaarde);
-        $("gl-v2-pl-f-voor").value = sectieId != null ? standaardVoorganger(sectieId, ctx.naId, ctx.naSoort) : "";
+        zetVoor("gl-v2-pl-f-voor", sectieId != null ? standaardVoorganger(sectieId, ctx.naId, ctx.naSoort) : "");
         setSelect("gl-v2-pl-f-bep", BEPERKINGEN, "0"); setDate("gl-v2-pl-f-bepdatum", ""); updateBeperkingVeld();
         setDate("gl-v2-pl-f-deadline", "");
-        $("gl-v2-pl-wrap-werkelijk").hidden = true; showField("gl-v2-pl-f-pct", false);
-        $("gl-v2-pl-wrap-traj").hidden = true; // een nieuwe taak heeft nog geen id om aan te koppelen
+        $("gl-v2-pl-wrap-werkelijk").hidden = true;
+        $("gl-v2-pl-wrap-traj").hidden = true; $("gl-v2-pl-wrap-schijf").hidden = true; // een nieuwe taak heeft nog geen id om aan te koppelen
+        $("gl-v2-pl-wrap-estafette").hidden = true;
+        proefPlan();
         setSelect("gl-v2-pl-f-wie", (state.gebruikers || []).map(function (g) { return { value: g.id, text: g.naam }; }), "", "Niemand");
         $("gl-v2-pl-panel-delete") && ($("gl-v2-pl-panel-delete").hidden = true);
         $("gl-v2-pl-panel-again").hidden = false;
         $("gl-v2-pl-panel-save").querySelector("span").textContent = "Toevoegen";
         showPanel("TAAK", "Nieuwe taak", "Een duur van 0 maakt er een mijlpaal van");
+        zetUitvoerderSelect("gl-v2-pl-f-uitv", null, "Geen: volgt de fase");
     }
 
     function openNieuwFase(ctx) {
@@ -3181,8 +3548,8 @@
         setSelect("gl-v2-pl-f-faseplaats", items, ctx.faseplaats || "einde");
         $("gl-v2-pl-wrap-faseplaats").hidden = false;
         $("gl-v2-pl-wrap-eerste").hidden = false;
-        $("gl-v2-pl-f-eerste").value = ""; $("gl-v2-pl-f-eerste-duur").value = "1"; $("gl-v2-pl-f-startna").value = "";
-        $("gl-v2-pl-wrap-trajf").hidden = true;
+        $("gl-v2-pl-f-eerste").value = ""; $("gl-v2-pl-f-eerste-duur").value = "1"; zetVoor("gl-v2-pl-f-startna", "");
+        $("gl-v2-pl-wrap-trajf").hidden = true; $("gl-v2-pl-wrap-schijff").hidden = true;
         setSelect("gl-v2-pl-f-lot", (state.lots || []).map(function (g) { return { value: g.id, text: g.naam }; }), "", "Geen lot");
         $("gl-v2-pl-f-teltmee").checked = false; $("gl-v2-pl-f-teltmee").disabled = true;
         $("gl-v2-pl-panel-delete") && ($("gl-v2-pl-panel-delete").hidden = true);
@@ -3220,57 +3587,145 @@
         if (aan) delen.push(ref);
         veld.value = delen.join("; ");
         if (panel) panel.voorDirty = true;
-        estafetteStanden();
+        estafetteStanden(); voorChips("gl-v2-pl-f-voor"); proefPlan();
     }
     $("gl-v2-pl-estafette-kies").addEventListener("change", function () { if (this.value) estafetteZet(this.value, true); });
     $("gl-v2-pl-estafette-chips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) estafetteZet(b.getAttribute("data-ref"), false); });
-    $("gl-v2-pl-f-voor").addEventListener("input", estafetteStanden);
 
-    // Keuzelijst: zoek een taak of fase in alle plannings en klik ze aan of uit. Het veld Voorgangers blijft de bron.
+    // ── Voorgangers (69g/69h): chips boven een verborgen tekstveld; de kiezer opent eronder. Het tekstveld ("5.1SS+3d; 6.2") blijft de bron. ──
+    var kiesDoel = "gl-v2-pl-f-voor";
+    function ontleed(deel) {
+        var m = deel.match(/^(.*?)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+)?\s*d?$/i) || [deel, deel];
+        return { ref: (m[1] || deel).trim(), type: (m[2] || "FS").toUpperCase(), wacht: m[3] ? parseInt(m[3].replace(/\s/g, ""), 10) : 0 };
+    }
+    function maakDeel(ref, type, wacht) { return ref + (wacht ? type + (wacht > 0 ? "+" : "") + wacht + "d" : type !== "FS" ? type : ""); }
+    function keuzeVan(ref) { var sl = sleutelVan(ref); return (state.keuzes || []).filter(function (k) { return k.verwijzing.toLowerCase() === sl; })[0] || null; }
+    function keuzeNaam(k) { return k.isEigen ? k.naam : k.planning + " · " + k.naam; }
+    function zetVoor(id, waarde) { $(id).value = waarde || ""; voorChips(id); if (id === kiesDoel) sluitKies(); }
+    function voorChips(id) {
+        var host = $(id + "-chips"); if (!host) return;
+        var delen = delenVan($(id).value), start = id === "gl-v2-pl-f-startna";
+        host.innerHTML = delen.map(function (d, i) {
+            var o = ontleed(d), k = keuzeVan(d), label = (o.type !== "FS" ? o.type : "") + (o.wacht ? (o.wacht > 0 ? "+" : "−") + Math.abs(o.wacht) + "d" : "");
+            return "<span class=\"gl-v2-pl-vchip" + (k ? "" : " is-onbekend") + "\"><button type=\"button\" data-vchip=\"" + i + "\" title=\"Soort en wachttijd wijzigen\"><code>" + esc(k ? k.wbs : o.ref) + "</code>" + (k ? "<span>" + esc(keuzeNaam(k)) + "</span>" : "") + (label ? "<em>" + label + "</em>" : "") + "</button>" +
+                "<button type=\"button\" data-vweg=\"" + i + "\" aria-label=\"" + esc((k ? k.wbs + " " + k.naam : o.ref) + " weghalen") + "\"><i class=\"ph ph-x\" aria-hidden=\"true\"></i></button></span>";
+        }).join("") + "<button type=\"button\" class=\"gl-v2-pl-vadd\" data-vadd aria-expanded=\"" + (!$("gl-v2-pl-kies").hidden && kiesDoel === id) + "\" aria-controls=\"gl-v2-pl-kies\"><i class=\"ph ph-plus\" aria-hidden=\"true\"></i>" + (start ? "Kies een taak" : "Voorganger") + "</button>";
+        if (!start) {
+            var enkel = delen.length === 1 ? ontleed(delen[0]) : null;
+            $("gl-v2-pl-f-voor-help").textContent = !delen.length ? (panel && panel.mode === "taak-nieuw" ? "Zonder voorganger start de taak op de eerste projectdag." : "Zonder voorganger. Voeg er een toe om de taak te laten wachten.")
+                : (enkel && enkel.type === "FS" && !enkel.wacht ? "Begint na het einde (FS), zonder wachttijd. " : "") + "Klik op een voorganger om soort of wachttijd te wijzigen.";
+        }
+    }
+    function voorGewijzigd(id) {
+        if (panel && id === "gl-v2-pl-f-voor") { panel.voorDirty = true; estafetteStanden(); }
+        voorChips(id); proefPlan();
+    }
     function sluitKies() {
-        var k = $("gl-v2-pl-kies"); if (!k) return;
-        k.hidden = true; $("gl-v2-pl-kies-open").setAttribute("aria-expanded", "false");
+        var k = $("gl-v2-pl-kies"); if (!k || k.hidden) return;
+        k.hidden = true;
+        var b = $(kiesDoel + "-chips").querySelector("[data-vadd]"); if (b) b.setAttribute("aria-expanded", "false");
+    }
+    function openKies(id) {
+        var k = $("gl-v2-pl-kies"), zelfde = !k.hidden && kiesDoel === id;
+        sluitKies(); if (zelfde) return;
+        kiesDoel = id;
+        var chips = $(id + "-chips"); chips.parentNode.insertBefore(k, chips.nextSibling);
+        k.hidden = false; chips.querySelector("[data-vadd]").setAttribute("aria-expanded", "true");
+        $("gl-v2-pl-kies-zoek").value = ""; $("gl-v2-pl-kies-typveld").value = $(id).value; renderKies(); $("gl-v2-pl-kies-zoek").focus();
     }
     function renderKies() {
         var lijst = $("gl-v2-pl-kies-lijst"), q = $("gl-v2-pl-kies-zoek").value.trim().toLowerCase();
-        var gekozen = {}; delenVan($("gl-v2-pl-f-voor").value).forEach(function (d) { gekozen[sleutelVan(d)] = true; });
+        var delen = delenVan($(kiesDoel).value), gekozen = {}; delen.forEach(function (d) { gekozen[sleutelVan(d)] = true; });
         var eigenId = panel && panel.mode === "taak-bewerken" ? panel.id : null;
         var scroll = lijst.scrollTop, html = "", groep = null, aantal = 0;
-        (state.keuzes || []).forEach(function (k) {
+        var alle = (state.keuzes || []).filter(function (k) { return k.isEigen; }).concat((state.keuzes || []).filter(function (k) { return !k.isEigen; }));
+        alle.forEach(function (k) {
             if (eigenId != null && k.taakId === eigenId) return;
-            if (q && (k.naam.toLowerCase().indexOf(q) < 0 && k.wbs.toLowerCase().indexOf(q) !== 0 && k.verwijzing.toLowerCase().indexOf(q) < 0)) return;
-            if (k.planningId !== groep) {
-                groep = k.planningId;
-                html += "<div class=\"gl-v2-pl-kies-groep\">" + esc(k.planning) + (k.isEigen ? " (deze planning)" : "") + "</div>";
-            }
+            if (q && (keuzeNaam(k).toLowerCase().indexOf(q) < 0 && k.wbs.toLowerCase().indexOf(q) !== 0 && k.verwijzing.toLowerCase().indexOf(q) < 0)) return;
+            var g = k.isEigen ? k.planning + " (deze planning)" : "Andere plannings";
+            if (g !== groep) { groep = g; html += "<div class=\"gl-v2-pl-kies-groep\">" + esc(g) + "</div>"; }
             var aan = !!gekozen[k.verwijzing.toLowerCase()]; aantal++;
-            html += "<button type=\"button\" class=\"gl-v2-pl-kies-item" + (aan ? " is-gekozen" : "") + "\" role=\"option\" aria-selected=\"" + aan + "\" data-ref=\"" + esc(k.verwijzing) + "\">" +
+            html += "<button type=\"button\" class=\"gl-v2-pl-kies-item" + (aan ? " is-gekozen" : "") + (k.isFase ? " is-fase" : "") + "\" role=\"option\" aria-selected=\"" + aan + "\" data-ref=\"" + esc(k.verwijzing) + "\">" +
+                "<span class=\"gl-v2-pl-kvink\" aria-hidden=\"true\">" + (aan ? "<i class=\"ph ph-check\"></i>" : "") + "</span>" +
                 "<span class=\"gl-v2-pl-kies-wbs\">" + esc(k.wbs) + "</span>" +
-                "<span class=\"gl-v2-pl-kies-naam\" style=\"padding-left:" + (k.isEigen ? Math.max(0, k.niveau - 1) * 12 : 0) + "px\">" + esc(k.naam) + "</span>" +
-                (k.isFase ? "<span class=\"gl-v2-pl-kies-fase\">Fase</span>" : "") +
-                (aan ? "<i class=\"ph ph-check\" aria-hidden=\"true\"></i>" : "") + "</button>";
+                "<span class=\"gl-v2-pl-kies-naam\">" + esc(keuzeNaam(k)) + "</span>" +
+                (k.isFase ? "<span class=\"gl-v2-pl-kies-fase\">fase</span>" : "") + "</button>";
         });
         lijst.innerHTML = aantal ? html : "<div class=\"gl-v2-pl-kies-leeg\">Niets gevonden.</div>";
         lijst.scrollTop = scroll;
+        $("gl-v2-pl-kies-aantal").textContent = delen.length + " gekozen · Enter voegt toe";
     }
-    $("gl-v2-pl-kies-open").addEventListener("click", function () {
-        var k = $("gl-v2-pl-kies"), open = k.hidden;
-        k.hidden = !open; this.setAttribute("aria-expanded", String(open));
-        if (open) { $("gl-v2-pl-kies-zoek").value = ""; renderKies(); $("gl-v2-pl-kies-zoek").focus(); }
-    });
-    $("gl-v2-pl-kies-zoek").addEventListener("input", renderKies);
-    $("gl-v2-pl-kies-zoek").addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); sluitKies(); } });
-    $("gl-v2-pl-kies-lijst").addEventListener("click", function (e) {
-        var b = e.target.closest(".gl-v2-pl-kies-item"); if (!b) return;
-        var ref = b.getAttribute("data-ref"), s = ref.toLowerCase(), veld = $("gl-v2-pl-f-voor");
-        var delen = delenVan(veld.value), had = delen.some(function (d) { return sleutelVan(d) === s; });
+    function kiesWissel(ref) {
+        var s = sleutelVan(ref), veld = $(kiesDoel), delen = delenVan(veld.value), had = delen.some(function (d) { return sleutelVan(d) === s; });
         delen = delen.filter(function (d) { return sleutelVan(d) !== s; });
         if (!had) delen.push(ref);
-        veld.value = delen.join("; ");
-        if (panel) panel.voorDirty = true;
-        veld.dispatchEvent(new Event("input", { bubbles: true }));
-        renderKies();
+        veld.value = delen.join("; "); $("gl-v2-pl-kies-typveld").value = veld.value;
+        voorGewijzigd(kiesDoel); renderKies();
+    }
+    $("gl-v2-pl-form").addEventListener("click", function (e) {
+        var host = e.target.closest("[data-voor]"); if (!host) return;
+        var id = host.getAttribute("data-voor"), t;
+        if (e.target.closest("[data-vadd]")) { openKies(id); return; }
+        if ((t = e.target.closest("[data-vweg]"))) {
+            var delen = delenVan($(id).value); delen.splice(+t.getAttribute("data-vweg"), 1); $(id).value = delen.join("; ");
+            voorGewijzigd(id); if (!$("gl-v2-pl-kies").hidden && kiesDoel === id) { $("gl-v2-pl-kies-typveld").value = $(id).value; renderKies(); }
+            var b = host.querySelector("[data-vadd]"); if (b) b.focus(); return;
+        }
+        if ((t = e.target.closest("[data-vchip]"))) openVoorLokaal(id, +t.getAttribute("data-vchip"));
     });
+    $("gl-v2-pl-kies-zoek").addEventListener("input", renderKies);
+    $("gl-v2-pl-kies-zoek").addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { e.stopPropagation(); sluitKies(); }
+        else if (e.key === "Enter") { e.preventDefault(); var eerste = $("gl-v2-pl-kies-lijst").querySelector(".gl-v2-pl-kies-item"); if (eerste) kiesWissel(eerste.getAttribute("data-ref")); }
+    });
+    $("gl-v2-pl-kies-typveld").addEventListener("input", function () { $(kiesDoel).value = this.value; voorGewijzigd(kiesDoel); renderKies(); });
+    $("gl-v2-pl-kies-typveld").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sluitKies(); } else if (e.key === "Escape") { e.stopPropagation(); sluitKies(); } });
+    $("gl-v2-pl-kies-klaar").addEventListener("click", function () { var id = kiesDoel; sluitKies(); var b = $(id + "-chips").querySelector("[data-vadd]"); if (b) b.focus(); });
+    $("gl-v2-pl-kies-lijst").addEventListener("click", function (e) { var b = e.target.closest(".gl-v2-pl-kies-item"); if (b) kiesWissel(b.getAttribute("data-ref")); });
+
+    // ── Voortgang als vijf knoppen; een andere waarde (bv. 30 %) krijgt er een eigen knop bij ──
+    function pctKnoppen() {
+        var v = parseInt($("gl-v2-pl-f-pct").value, 10) || 0, l = [0, 25, 50, 75, 100];
+        if (l.indexOf(v) < 0) { l.push(v); l.sort(function (a, b) { return a - b; }); }
+        $("gl-v2-pl-f-pct-knoppen").innerHTML = l.map(function (p) { return "<button type=\"button\" data-pct=\"" + p + "\" aria-pressed=\"" + (p === v) + "\">" + p + " %</button>"; }).join("");
+    }
+    $("gl-v2-pl-f-pct-knoppen").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-pct]"); if (!b) return;
+        $("gl-v2-pl-f-pct").value = b.getAttribute("data-pct"); pctKnoppen();
+        var nu = $("gl-v2-pl-f-pct-knoppen").querySelector("[aria-pressed=true]"); if (nu) nu.focus();
+    });
+
+    // ── Nieuwe taak: wat gebeurt er als je ze toevoegt (enkel doorgerekend op de server, niets bewaard) ──
+    var proefNr = 0, proefTimer = null;
+    function proefPlan() {
+        window.clearTimeout(proefTimer);
+        if (!panel || panel.mode !== "taak-nieuw" || !state.proefKan) return;
+        proefTimer = window.setTimeout(proefDoe, 600);
+    }
+    function proefDoe() {
+        if (!panel || panel.mode !== "taak-nieuw") return;
+        var v = verzamelTaakVelden(true), nr = ++proefNr, vak = $("gl-v2-pl-gevolg");
+        if (isNaN(v.duur) || v.duur < 0 || (v.beperking && !v.beperkingDatum)) { vak.hidden = true; return; }
+        v.naam = v.naam || "Nieuwe taak";
+        proef({ type: "taakToevoegen", sectieId: panel.sectieId, naId: panel.naId, naSoort: panel.naSoort, velden: v }).then(function (res) {
+            if (nr !== proefNr || !panel || panel.mode !== "taak-nieuw") return;
+            var bestaand = {}; state.rijen.forEach(function (r) { bestaand[r.sleutel] = true; });
+            var n = res && res.ok && res.staat.rijen.filter(function (r) { return r.soort === "taak" && !bestaand[r.sleutel]; })[0];
+            if (!n) { vak.hidden = true; return; }
+            var d = res.eindeDelta || 0, m = (res.staat.kop || {}).marge;
+            vak.querySelector("span").innerHTML = "Wordt <b>" + esc(n.wbs) + "</b> · " + fmtFull(n.start) + " → " + fmtFull(n.einde) + ". " +
+                (d ? "De planning eindigt " + dagen(Math.abs(d)) + (d > 0 ? " later" : " vroeger") : "Het einde van de planning verandert niet") +
+                (d && m != null ? "; " + (m >= 0 ? "de marge op de deadline wordt " + dagen(m) : "ze valt dan " + dagen(-m) + " na de deadline") : "") + ".";
+            vak.hidden = false;
+        });
+    }
+    // Eén opdracht enkel laten doorrekenen. Nooit zonder de vlag van de server: een oudere server zou de opdracht gewoon bewaren.
+    function proef(cmd) {
+        if (!state.proefKan) return Promise.resolve(null);
+        cmd.proef = true; cmd.versie = state.versie || 0; if (cmd.planningId === undefined) cmd.planningId = state.actiefPlanningId || 0;
+        return postJson(cfg.commandoUrl, cmd).catch(function () { return null; });
+    }
+    ["input", "change"].forEach(function (soort) { $("gl-v2-pl-form").addEventListener(soort, function (e) { if (!e.target.closest(".gl-v2-pl-kies")) proefPlan(); }); });
 
     function openEdit(key) {
         var r = rowByKey(key); if (!r || !canWrite) return;
@@ -3278,22 +3733,25 @@
         panel = { mode: "taak-bewerken", key: key, id: r.id };
         taakVorm(true);
         $("gl-v2-pl-f-naam").value = r.naam; $("gl-v2-pl-f-duur").value = r.duur; $("gl-v2-pl-f-notitie").value = r.notitie || "";
-        showField("gl-v2-pl-f-fase", false);
+        var fases = faseItems(); panel.faseOud = r.ouderFaseId;
+        setSelect("gl-v2-pl-f-fase", fases, r.ouderFaseId != null ? String(r.ouderFaseId) : "");
+        showField("gl-v2-pl-f-fase", fases.length > 0 && r.ouderFaseId != null);
         $("gl-v2-pl-wrap-plaats").hidden = true;
-        $("gl-v2-pl-f-voor").value = r.voorgangers || "";
+        zetVoor("gl-v2-pl-f-voor", r.voorgangers || "");
         updateEstafette(r.estafetteVoorstellen);
         setSelect("gl-v2-pl-f-bep", BEPERKINGEN, String(r.beperking || 0)); setDate("gl-v2-pl-f-bepdatum", r.beperkingDatum); updateBeperkingVeld();
         setDate("gl-v2-pl-f-deadline", r.deadline);
         $("gl-v2-pl-wrap-werkelijk").hidden = false; setDate("gl-v2-pl-f-wstart", r.werkelijkStart); setDate("gl-v2-pl-f-weinde", r.werkelijkEinde);
-        showField("gl-v2-pl-f-pct", true); $("gl-v2-pl-f-pct").value = r.voortgang;
+        $("gl-v2-pl-f-pct").value = r.voortgang; pctKnoppen();
         setSelect("gl-v2-pl-f-wie", (state.gebruikers || []).map(function (g) { return { value: g.id, text: g.naam }; }), r.verantwoordelijkeId || "", "Niemand");
         zetUitvoerderSelect("gl-v2-pl-f-uitv", r.uitvoerderId, r.uitvoerderGeerfd && r.uitvoerderNaam ? "Van de fase: " + r.uitvoerderNaam : "Geen");
         toonTraj("gl-v2-pl-wrap-traj", "gl-v2-pl-f-traj", key);
         toonSchijf("gl-v2-pl-wrap-schijf", key);
 
-        var info = "<span><b>" + esc(r.wbs) + "</b> · " + fmtFull(r.start) + " tot " + fmtFull(r.einde) + (r.isMijlpaal ? "" : " · " + dagen(r.duur)) + "</span>";
-        if (r.speling != null) info += "<span>" + (r.kritiek ? "<span class=\"is-crit\">Kritiek pad</span>, geen speling" : "Speling: " + dagen(r.speling)) + "</span>";
-        if (r.bepalendeVoorganger) info += "<span>Start bepaald door taak " + esc(r.bepalendeVoorganger) + "</span>";
+        var chips = "";
+        if (r.speling != null) chips += r.kritiek ? "<span class=\"gl-v2-pl-fchip is-crit\">kritiek pad · geen speling</span>" : "<span class=\"gl-v2-pl-fchip\">speling " + dagen(r.speling) + "</span>";
+        if (r.bepalendeVoorganger) { var bv = state.rijen.filter(function (x) { return x.wbs === String(r.bepalendeVoorganger); })[0]; chips += "<span>start bepaald door <b>" + esc(r.bepalendeVoorganger + (bv ? " " + bv.naam : "")) + "</b></span>"; }
+        var info = feitKop(r) + (chips ? "<span class=\"gl-v2-pl-fchips\">" + chips + "</span>" : "");
         if (r.basisEinde) info += "<span>Basisplanning: " + fmtFull(r.basisStart) + " tot " + fmtFull(r.basisEinde) + (r.afwijking ? " (" + (r.afwijking > 0 ? "+" : "−") + Math.abs(r.afwijking) + " d)" : "") + "</span>";
         (r.mijlpalen || []).forEach(function (m) { info += "<span>Bepaalt de streefdatum van mijlpaal <b>" + esc(m.naam) + "</b> in het traject</span>"; });
         (r.waarschuwingen || []).forEach(function (w) { info += "<span class=\"is-crit\">" + esc(w) + "</span>"; });
@@ -3302,9 +3760,11 @@
         var del = $("gl-v2-pl-panel-delete"); if (del) del.hidden = !canDelete;
         $("gl-v2-pl-panel-again").hidden = true;
         $("gl-v2-pl-panel-save").querySelector("span").textContent = "Opslaan";
-        showPanel(r.isMijlpaal ? "MIJLPAAL" : "TAAK", r.naam, r.wbs);
+        koppelKop();
+        showPanel((r.isMijlpaal ? "MIJLPAAL · " : "TAAK · ") + r.wbs, r.naam, paneelSub());
     }
 
+    function feitKop(r) { return "<span class=\"gl-v2-pl-feit\"><code>" + esc(r.wbs) + "</code><b>" + fmtFull(r.start) + " → " + fmtFull(r.einde) + (r.isMijlpaal ? "" : " · " + dagen(r.duur)) + "</b></span>"; }
     function openEditFase(r) {
         panel = { mode: "fase-bewerken", key: r.sleutel, id: r.id };
         taakVorm(false);
@@ -3315,13 +3775,15 @@
         zetUitvoerderSelect("gl-v2-pl-f-uitvf", r.uitvoerderId, r.uitvoerderGeerfd && r.uitvoerderNaam ? "Van de bovenliggende fase: " + r.uitvoerderNaam : "Geen");
         toonTraj("gl-v2-pl-wrap-trajf", "gl-v2-pl-f-trajf", r.sleutel);
         toonSchijf("gl-v2-pl-wrap-schijff", r.sleutel);
-        var info = "<span><b>" + esc(r.wbs) + "</b> · " + fmtFull(r.start) + " tot " + fmtFull(r.einde) + " · " + dagen(r.duur) + " · " + r.voortgang + "% klaar</span>";
+        var i0 = state.rijen.indexOf(r), nT = 0; for (var j = i0 + 1; j < state.rijen.length && state.rijen[j].niveau > r.niveau; j++) if (state.rijen[j].soort === "taak") nT++;
+        var info = feitKop(r) + "<span class=\"gl-v2-pl-fchips\">" + (r.kritiek ? "<span class=\"gl-v2-pl-fchip is-crit\">kritiek pad</span>" : "") + "<span>" + nT + (nT === 1 ? " taak" : " taken") + " · " + r.voortgang + " % klaar</span></span>";
         (r.mijlpalen || []).forEach(function (m) { info += "<span>Bepaalt de streefdatum van mijlpaal <b>" + esc(m.naam) + "</b> in het traject</span>"; });
         var infoEl = $("gl-v2-pl-info"); infoEl.innerHTML = info; infoEl.hidden = false;
         var del = $("gl-v2-pl-panel-delete"); if (del) del.hidden = !canDelete;
         $("gl-v2-pl-panel-again").hidden = true;
         $("gl-v2-pl-panel-save").querySelector("span").textContent = "Opslaan";
-        showPanel("FASE", r.naam, r.wbs);
+        koppelKop();
+        showPanel("FASE · " + r.wbs, r.naam, paneelSub());
     }
 
     // Afhankelijke velden in het paneel
@@ -3331,14 +3793,13 @@
         panel.sectieId = id; panel.naId = null; panel.naSoort = null;
         $("gl-v2-pl-wrap-plaats").hidden = false;
         setSelect("gl-v2-pl-f-plaats", plaatsItems(id), "");
-        if (!panel.voorDirty) $("gl-v2-pl-f-voor").value = standaardVoorganger(id, null, null);
+        if (!panel.voorDirty) zetVoor("gl-v2-pl-f-voor", standaardVoorganger(id, null, null));
     });
     $("gl-v2-pl-f-plaats").addEventListener("change", function () {
         if (!panel || panel.mode !== "taak-nieuw") return;
         var v = this.value; panel.naId = v ? parseInt(v.slice(1), 10) : null; panel.naSoort = v ? (v[0] === "f" ? "fase" : "taak") : null;
-        if (!panel.voorDirty) $("gl-v2-pl-f-voor").value = standaardVoorganger(panel.sectieId, panel.naId, panel.naSoort);
+        if (!panel.voorDirty) zetVoor("gl-v2-pl-f-voor", standaardVoorganger(panel.sectieId, panel.naId, panel.naSoort));
     });
-    $("gl-v2-pl-f-voor").addEventListener("input", function () { if (panel) panel.voorDirty = true; });
     $("gl-v2-pl-f-bep").addEventListener("change", updateBeperkingVeld);
     $("gl-v2-pl-f-lot").addEventListener("change", function () {
         var heeft = !!this.value; var cb = $("gl-v2-pl-f-teltmee"); cb.disabled = !heeft; if (!heeft) cb.checked = false;
@@ -3385,7 +3846,7 @@
                     if (again && nieuw) {
                         panel.naId = nieuw.id; panel.naSoort = "taak"; panel.voorDirty = false;
                         setSelect("gl-v2-pl-f-plaats", plaatsItems(panel.sectieId), "t" + nieuw.id);
-                        $("gl-v2-pl-f-naam").value = ""; $("gl-v2-pl-f-voor").value = nieuw.wbs; $("gl-v2-pl-f-duur").value = "1"; $("gl-v2-pl-f-notitie").value = "";
+                        $("gl-v2-pl-f-naam").value = ""; zetVoor("gl-v2-pl-f-voor", nieuw.wbs); $("gl-v2-pl-f-duur").value = "1"; $("gl-v2-pl-f-notitie").value = ""; proefPlan();
                         $("gl-v2-pl-f-naam").focus();
                         toast("success", "Taak toegevoegd", nieuw.wbs + " " + nieuw.naam);
                     } else closePanel();
@@ -3401,8 +3862,13 @@
             var w = verzamelTaakVelden(false);
             if (isNaN(w.duur) || w.duur < 0) { formError("De duur moet een aantal werkdagen zijn (0 of meer)."); return; }
             if (w.beperking && !w.beperkingDatum) { formError("Kies een datum bij de beperking."); return; }
-            var kzTaak = koppelKeuze(), szTaak = schijfKeuze();
-            send({ type: "wijzig", soort: "taak", id: panel.id, velden: w }, { onError: onError, after: function () { schijfNa(szTaak, function () { koppelNa(kzTaak); }); closePanel(); } });
+            var kzTaak = koppelKeuze(), szTaak = schijfKeuze(), taakId = panel.id;
+            var faseNieuw = parseInt(getSelect("gl-v2-pl-f-fase"), 10), verhuis = !isNaN(faseNieuw) && panel.faseOud != null && faseNieuw !== panel.faseOud;
+            send({ type: "wijzig", soort: "taak", id: taakId, velden: w }, { onError: onError, after: function () {
+                var rest = function () { schijfNa(szTaak, function () { koppelNa(kzTaak); }); };
+                if (verhuis) send({ type: "verplaats", soort: "taak", id: taakId, actie: "naar", sectieId: faseNieuw }, { after: rest }); else rest();
+                closePanel();
+            } });
         } else if (panel.mode === "fase-nieuw") {
             var plaats = getSelect("gl-v2-pl-f-faseplaats") || "einde", cmd = { type: "faseToevoegen", velden: { naam: naam } };
             if (plaats.indexOf("in:") === 0) cmd.sectieId = parseInt(plaats.slice(3), 10);
@@ -3426,7 +3892,7 @@
     $("gl-v2-pl-panel-cancel").addEventListener("click", closePanel);
     $("gl-v2-pl-panel-close").addEventListener("click", closePanel);
     $("gl-v2-pl-backdrop").addEventListener("click", closePanel);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel && !document.querySelector(".gl-v2-select-panel.is-open")) closePanel(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel && !(e.target.closest && e.target.closest(".modal")) && !document.querySelector(".gl-v2-select-panel.is-open, .modal.show")) closePanel(); });
     var delBtn = $("gl-v2-pl-panel-delete");
     if (delBtn) delBtn.addEventListener("click", function () {
         if (panel && panel.mode === "planning-bewerken") { var p = actief(); if (p && !p.isHoofd) vraagVerwijderPlanning(p); return; }
@@ -3856,4 +4322,11 @@
     });
 
     render();
+
+    // ── Bij het laden: het eigen scherm Projectsjabloon, of de melding na het toepassen ──
+    if (pjSchermAan) openPj();
+    else try {
+        var pjKlaar = window.sessionStorage.getItem("gl-v2-pl-pj-klaar");
+        if (pjKlaar !== null) { window.sessionStorage.removeItem("gl-v2-pl-pj-klaar"); toast("success", "Projectsjabloon toegepast", pjKlaar); }
+    } catch (e) { /* geen sessieopslag */ }
 })();

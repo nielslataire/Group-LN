@@ -6,7 +6,7 @@ treeOrder: 5
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-15
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, voorgangers-en-wachttijd-invullen, planning-bijhouden-tijdens-de-bouw, planning-problemen-oplossen, project-traject-eenheden
@@ -77,7 +77,7 @@ Vul bij **Deadline (optioneel)** een datum in. Eindigt de taak daarna, dan zie j
 ![Het paneel van een taak met de keuze voor een trajectmijlpaal](/img/help/projecten/taak-datums-en-verantwoordelijke/2-koppeling-traject.png)
 
 1. Open de taak, of de fase die je wilt koppelen.
-2. Kies bij **Koppeling met trajectmijlpaal** de mijlpaal uit het Traject van het project.
+2. Kies onder **Koppelingen** bij **Trajectmijlpaal** de mijlpaal uit het Traject van het project.
 3. Klik op **Opslaan**.
 
 De mijlpaal in het Traject volgt dan de planning.

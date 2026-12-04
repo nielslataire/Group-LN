@@ -6,7 +6,7 @@ treeOrder: 10
 role: Projectleider
 device: Desktop · tablet
 minutes: 6
-updated: 2026-11-24
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index, instellingen-planningssjablonen, instellingen-planningssjablonen-bewerken
 related: planning-per-bouwdeel, planning-opbouwen, voorgangers-en-wachttijd-invullen
@@ -19,7 +19,7 @@ before: |
   Je hebt schrijfrecht op de planning. Om een sjabloon te bewaren of te verwijderen heb je ook het recht Planningssjablonen nodig. De woningen of gebouwen bestaan al bij Facturatie en hebben nog geen planning.
 faq:
   - q: Waarom staat er geen sjabloon in de lijst?
-    a: Er is nog geen sjabloon bewaard. Iemand met het recht Planningssjablonen bewaart eerst een bestaande planning als sjabloon via **Sjablonen › Als sjabloon**.
+    a: Er is nog geen sjabloon bewaard. Iemand met het recht Planningssjablonen bewaart eerst een bestaande planning als sjabloon via **Sjablonen › Als sjabloon bewaren**.
   - q: Wat neemt een sjabloon mee van mijn planning?
     a: De fases, de taken met hun duur en notitie, en de voorgangers binnen die planning. Voorgangers uit de hoofdplanning of een andere woning gaan niet mee. Voortgang, werkelijke data en de basisplanning ook niet.
   - q: Waar pas ik een sjabloon aan?
@@ -40,7 +40,7 @@ faq:
 ## Een planning bewaren als sjabloon
 
 1. Open de planning die je wilt bewaren, bijvoorbeeld die van woning 1.
-2. Klik rechtsboven op **Sjablonen** en kies **Als sjabloon**.
+2. Klik rechtsboven op **Sjablonen** en kies **Als sjabloon bewaren**. Bovenaan het venster zie je wat bewaard wordt.
 3. Geef het sjabloon een naam, bij voorkeur duidelijk, zoals "Eengezinswoning, 2 verdiepingen".
 4. Klik op **Bewaren**.
 
@@ -50,10 +50,12 @@ CPM geeft elke fase en taak een vaste code, afgeleid van de naam, bijvoorbeeld R
 
 1. Klik rechtsboven op **Sjablonen** en kies **Sjabloon**.
 2. Kies het sjabloon.
-3. Zet een vinkje bij de woningen of plannings waarvoor je het sjabloon wilt gebruiken. Een woning zonder planning staat er als "nieuwe planning" bij en krijgt een eigen planning. Wil je meerdere woningen in één planning, maak die dan eerst met **Planning** aan en kies daar de eenheden. Heeft een planning al taken, dan staat er "vervangt de planning" bij. Kies je die, dan vraagt CPM eerst om bevestiging, en de bestaande fases en taken gaan verloren. Een lege planning vult het sjabloon gewoon.
-4. Bepaal de volgorde met de pijltjes. Die volgorde bepaalt de estafette.
-5. Vraagt het sjabloon naar bouwlagen, kelder, dak of terrassen en luifels, vul dat dan in per woning. In de rij **Alle gekozen** vul je het één keer voor alle woningen in en pas je daarna enkele af.
-6. Klik op **Toepassen**.
+3. Vink de woningen of plannings aan. Vrije eenheden staan per verdieping; met het vakje in de kop kies je de hele verdieping. Een woning zonder planning staat er als "nieuwe planning" bij en krijgt een eigen planning. Wil je meerdere woningen in één planning, maak die dan eerst met **Planning** aan en kies daar de eenheden. Heeft een planning al taken, dan staat er "vervangt" met het aantal taken bij. Kies je die, dan vraagt CPM eerst om bevestiging.
+4. Bij elke aangevinkte rij staat haar volgnummer. Wissel de volgorde met de pijltjes. Die volgorde bepaalt de estafette.
+5. Vraagt het sjabloon naar bouwlagen, kelder, dak of terrassen en luifels, vul dat dan in per aangevinkte rij. Heb je er meer dan één gekozen, dan vul je het in de rij **Alle gekozen** in één keer in.
+6. Onderaan lees je hoeveel plannings er gemaakt worden. Klik op **Toepassen**.
+
+Stelt een sjabloon geen vragen, zoals de wegenis van een verkaveling, dan staat **Hoofdplanning** bovenaan. Vink je haar aan, dan komen de fases achter wat er al staat. De hoofdplanning wordt nooit vervangen.
 
 Elke woning krijgt een planning met haar eigen naam (of houdt de planning die ze al had, nu met de taken van het sjabloon). De betalingsgroep speelt hierbij geen rol. Taken die in het sjabloon de estafettevlag hebben, wachten op dezelfde taak in de woning erboven in de lijst. CPM rekent alles samen door, dus het einde van de laatste woning is ook het einde van het project.
 

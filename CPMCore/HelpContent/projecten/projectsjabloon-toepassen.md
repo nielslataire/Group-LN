@@ -6,8 +6,8 @@ treeOrder: 12
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-12-01
-newsTag: Nieuw
+updated: 2026-12-04
+newsTag: Bijgewerkt
 screens: planning-index, instellingen-projectsjablonen, instellingen-projectsjablonen-bewerken
 related: planning-sjablonen, schijvensjablonen-beheren, planning-schijven-koppelen
 synonyms: projectsjabloon, sjabloon, appartementsgebouw, verdiepingen, kelder, hellend dak, plat dak, ai, beschrijving, planning traject schijven, in één keer
@@ -27,7 +27,7 @@ faq:
   - q: Eén planning of een planning per eenheid?
     a: Bij een projectsjabloon voor een gebouw (met blokken per bouwlaag, zoals het appartementsgebouw) staat **Eén planning voor het gebouw** standaard aan: de werf loopt per bouwlaag, niet per appartement. Bij woningen krijgt elke woning een planning, of je zet er meerdere in één planning met **Woningen per planning** of **Woningen zelf indelen**; die twee opties zie je alleen bij woningen.
   - q: Wat doet de AI precies?
-    a: Je beschrijft het gebouw in gewone woorden. De AI kiest uit je projectsjablonen het sjabloon dat het best past en vult de vragen in: aantal bouwlagen, terrassen of luifels, kelder, dak en of het één gebouw of losse woningen zijn. Daaronder zie je wat de AI heeft aangenomen omdat het er niet stond, eventuele vragen, en hoeveel werkdagen het plan volgens de planning duurt tegenover de uitvoeringstermijn van het project. Die duur rekent CPM zelf uit, niet de AI. Het is een voorstel: jij kijkt het na en past aan voor er iets gebeurt.
+    a: Je beschrijft het gebouw in gewone woorden. De AI kiest uit je projectsjablonen het sjabloon dat het best past en vult de vragen in. Bij een gebouw met één planning past ze daarna ook de taken aan je beschrijving aan. Je ziet wat ze aannam, wat ze nog vraagt en hoeveel werkdagen de planning duurt tegenover de uitvoeringstermijn. Die duur rekent CPM zelf uit, niet de AI. Het is een voorstel: jij kijkt het na voor er iets gebeurt.
   - q: Wat ziet de AI van mijn project?
     a: Enkel de beschrijving die je zelf intikt, de structuur van je projectsjablonen, het aantal eenheden en de uitvoeringstermijn. Geen namen van klanten, aannemers of eenheden, geen adressen en geen bedragen. Vermeld die ook niet in je beschrijving: staat er een e-mailadres, telefoonnummer, adres, bedrag of ondernemingsnummer in, dan stuurt CPM de beschrijving niet door en vraagt het je dat weg te halen. Namen van mensen kan CPM niet herkennen, dus laat die zelf weg.
   - q: De AI is niet beschikbaar. Wat nu?
@@ -37,8 +37,8 @@ faq:
 ---
 ## Een projectsjabloon toepassen
 
-1. Open **Projecten › Planning** en kies **Sjablonen › Projectsjabloon**. Het venster heeft twee kolommen: links de vragen in vier stappen, rechts **Wat er gebeurt**. Dat rechts verandert meteen mee met elk antwoord.
-2. Wil je hulp, beschrijf dan het gebouw bij stap 1 en klik op **Laat de AI een voorstel doen**. Wat de AI invulde, staat blauw met het label **AI**, zodat je ziet wat je moet nakijken. Met **Ongedaan maken** zet je alles terug. Wijzig je zelf een antwoord, dan verdwijnt het label bij dat antwoord.
+1. Open **Projecten › Planning** en kies **Sjablonen › Projectsjabloon**. Er opent een eigen scherm. Links staan de stappen onder elkaar, rechts **Wat er gebeurt**, dat meteen meeverandert. Bovenaan toont de stappenbalk wat je al koos; klik op een stap om erheen te gaan. Niets wordt bewaard tot je op **Toepassen** klikt.
+2. Wil je hulp, beschrijf dan het gebouw bij stap 1 en klik op **Laat de AI een voorstel doen**. De AI vult eerst het sjabloon en de keuzes in. Wat ze invulde, staat blauw met het label **AI**. Met **Ongedaan maken** zet je alles terug. Bij een gebouw met één planning past ze daarna vanzelf de taken aan; dat duurt langer en je ziet het resultaat bij stap 5.
 3. Kies bij stap 2 het projectsjabloon dat bij je project past. Elke kaart toont wat erin zit: het aantal fases van de planning en het traject, en het aantal schijven.
 4. Beantwoord bij stap 3 en 4 de vragen over het gebouw:
    - het aantal **bouwlagen** met de knoppen − en + (gelijkvloers + verdiepingen: gelijkvloers + 2 verdiepingen = 3)
@@ -51,16 +51,18 @@ faq:
    - wil je zelf bepalen welke woningen samen in een planning komen? Kies **Woningen zelf indelen**. Je ziet dan elke woning met een nummer: woningen met hetzelfde nummer delen één planning. Het nummer bepaalt ook de volgorde van de estafette. De knop "Terug naar vast aantal per planning" zet de keuze weer uit
    - heeft het project al een planning en wil je opnieuw beginnen? Dan staat er, enkel voor wie het recht Verwijderen op Planning heeft, een schakelaar **Bestaande planning eerst verwijderen**. Het voorbeeld rechts toont wat er verdwijnt. Na je bevestiging gaan alle plannings van de woningen en de fases en taken van de hoofdplanning weg, met hun voortgang, en komt de nieuwe planning ervoor in de plaats. Dit kan je niet ongedaan maken. Het traject en de schijven blijven staan
    - bij één planning: of ze **in de hoofdplanning** komt. Dat kan enkel als de hoofdplanning nog leeg is. Is ze niet leeg, of zet je dit uit, dan komt er een aparte planning naast de hoofdplanning
-5. Lees rechts bij **Wat er gebeurt** wat CPM gaat doen: een kaart voor de planning, het traject en de schijven met hun percentages. Een schijf die onder het minimum van het sjabloon zakt, staat oker met een melding. Onderaan de kaarten staat wat **ongemoeid blijft**, en onderaan het venster een samenvatting van wat **Toepassen** maakt.
+5. Lees rechts bij **Wat er gebeurt** wat CPM gaat doen. De kaart **Planning** toont bij een gebouw met één planning het aantal werkdagen tegenover de termijn; wat te lang is, staat rood. Bij **Schijven** staat **niet toegepast** met de reden als de betalingsgroepen al schijven hebben. Onderaan het scherm staat wat **Toepassen** maakt.
 6. Klik op **Toepassen**.
 
-![Het venster Projectsjabloon toepassen met de vragen en het voorbeeld](/img/help/projecten/projectsjabloon-toepassen/1-toepassen.png)
+![Het scherm Projectsjabloon toepassen met de stappen en rechts Wat er gebeurt](/img/help/projecten/projectsjabloon-toepassen/1-toepassen.png)
 
-Heeft het sjabloon ook een planning voor het project zelf, bijvoorbeeld de wegenis bij een verkaveling, dan verschijnt in het venster de vraag **Start van de woningen**. Daar kies je of de woningen meteen starten of pas na een stap van de wegenis (fundering, nutsvoorzieningen, verharding of voorlopige oplevering). Het sjabloon stelt zelf een keuze voor. Het voorstel rechts toont de startdatum die daaruit volgt, en je kan die later per planning nog aanpassen.
+Op een tablet die je rechtop houdt en op een gsm zie je één stap per keer, met **Vorige** en **Volgende**. Onderaan staat een samenvatting; tik op **Details** om alles te zien.
+
+Heeft het sjabloon ook een planning voor het project zelf, bijvoorbeeld de wegenis bij een verkaveling, dan verschijnt bij stap 4 de vraag **Start van de woningen**. Daar kies je of de woningen meteen starten of pas na een stap van de wegenis (fundering, nutsvoorzieningen, verharding of voorlopige oplevering). Het sjabloon stelt zelf een keuze voor. Het voorstel rechts toont de startdatum die daaruit volgt, en je kan die later per planning nog aanpassen.
 
 ## De keuze staat op het project
 
-Het gekozen projectsjabloon en je antwoorden (bouwlagen, kelder, dak, terrassen, gevelafwerkingen, één planning of per eenheid) bewaart CPM op het project: bij het aanmaken van het project, via de projectpagina, of zodra je het sjabloon toepast. Open je dit venster later opnieuw, dan staan het sjabloon en de antwoorden al ingevuld. Wijzig je ze, dan verandert er niets aan een bestaande planning of bestaande schijven tot je zelf opnieuw toepast.
+Het gekozen projectsjabloon en je antwoorden (bouwlagen, kelder, dak, terrassen, gevelafwerkingen, één planning of per eenheid) bewaart CPM op het project: bij het aanmaken van het project, via de projectpagina, of zodra je het sjabloon toepast. Open je dit scherm later opnieuw, dan staan het sjabloon en de antwoorden al ingevuld. Wijzig je ze, dan verandert er niets aan een bestaande planning of bestaande schijven tot je zelf opnieuw toepast.
 
 ## Wat het sjabloon aanpast
 
@@ -76,19 +78,19 @@ Het gekozen projectsjabloon en je antwoorden (bouwlagen, kelder, dak, terrassen,
 
 ## De planning aanpassen aan je gebouw
 
-![Het blok Planning aanpassen met oppervlaktes, wijzigingen en de doorgerekende duur](/img/help/projecten/projectsjabloon-toepassen/9-aanpassen.png)
+![Stap 5 met de oppervlaktes, de aannames en de vraag van de AI](/img/help/projecten/projectsjabloon-toepassen/9-aanpassen.png)
 
 Bij een appartementsgebouw met **Eén planning voor het gebouw** kan de planning zich aanpassen aan wat je beschrijft.
 
 1. Beschrijf het gebouw bij stap 1: bouwlagen, dak, fundering, ruwbouw, gevel, technieken en wat er niet bij hoort (bijvoorbeeld "geen schilderwerken in de appartementen").
 2. Kijk de **bruto vloeroppervlakte per bouwlaag** na. CPM telt per verdieping de oppervlaktes van de appartementen op (verdieping 0 is het gelijkvloers) en doet er 15 % bij voor gemene delen en muren. Bergingen en parkings tellen niet mee. Heeft een bouwlaag geen enkele eenheid met een oppervlakte, bijvoorbeeld omdat de verdiepingen niet ingevuld zijn, dan verdeelt CPM het totaal gelijk. Met deze cijfers en de normen van het planningssjabloon rekent CPM de duren.
-3. Klik op **Pas de planning aan de beschrijving aan**. CPM leest eerst bouwlagen, kelder, dak, terrassen en gevelafwerking uit je tekst en zet ze in het venster; die keuzes bepalen welke taken in de planning komen. Daarna stelt de AI de wijzigingen voor. Pas je daarna zelf een keuze aan, vraag het voorstel dan opnieuw: CPM leest je tekst niet nog eens, dus je wijziging blijft staan.
+3. Klik bij stap 1 op **Laat de AI een voorstel doen**. Na de keuzes past de AI de taken aan. Wijzig je daarna het sjabloon, de bouwlagen, de kelder, het dak, de gevel of de terrassen, dan vervallen die wijzigingen: klik bij stap 5 op **Pas de taken opnieuw aan**. Een andere oppervlakte rekent CPM gewoon opnieuw uit, zonder AI.
 4. Ga de wijzigingen na. Bij elke regel staat de reden. Taken die wegvallen of minder werk zijn, staan aangevinkt: vink uit wat niet klopt.
 5. Onder **Andere volgorde** en **Niet in het sjabloon** (werk uit je beschrijving zonder taak) staat niets aangevinkt. Vink zelf aan wat je wil, en kijk meteen wat het met de duur doet. Wordt de planning plots veel korter, controleer dan of de volgorde bouwtechnisch klopt.
-6. Kijk bovenaan naar het aantal werkdagen tegenover de uitvoeringstermijn. **Alle taken met hun duur** toont elke taak, met de gewijzigde gemarkeerd.
+6. Stelt de AI een vraag, typ dan je antwoord eronder en klik op **Opnieuw vragen**. Kijk rechts naar het aantal werkdagen tegenover de termijn. **Alle taken met hun duur** toont elke taak, met de gewijzigde gemarkeerd.
 7. Klik op **Toepassen**. Het sjabloon zelf blijft ongewijzigd.
 
-De AI beslist welke taken wegvallen, hoeveel van het werk een taak omvat en wat anders van volgorde moet. De duren en de einddatum rekent CPM zelf. Haar cijfers voor werk zonder norm zijn een schatting: kijk ze na. Kies je een ander sjabloon, een ander aantal bouwlagen of sluit je het venster, dan vraag je het voorstel opnieuw.
+De AI beslist welke taken wegvallen, hoeveel van het werk een taak omvat en wat anders van volgorde moet. De duren en de einddatum rekent CPM zelf. Haar cijfers voor werk zonder norm zijn een schatting: kijk ze na. Kies je een ander sjabloon, een ander aantal bouwlagen of verlaat je het scherm, dan vraag je het voorstel opnieuw.
 
 ## Bouwregels in de planning van een gebouw
 

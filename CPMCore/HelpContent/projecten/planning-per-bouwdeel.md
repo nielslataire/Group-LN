@@ -6,7 +6,7 @@ treeOrder: 9
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-18
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, planning-opbouwen, voorgangers-en-wachttijd-invullen, planning-navigeren
@@ -49,7 +49,7 @@ De startdatum is de eerste dag waarop de planning mag beginnen. Laat je ze leeg,
 
 ## Wachten op een taak uit de hoofdplanning
 
-Typ in het veld **Voorgangers** van een taak in een woning de letter H en een dubbelpunt voor het nummer. **H:3.1** betekent taak 3.1 uit de hoofdplanning. Je kunt het soort en de wachttijd erbij zetten, zoals bij andere voorgangers: **H:3.1FS+2d**.
+Typ bij de voorgangers van een taak in een woning de letter H en een dubbelpunt voor het nummer. **H:3.1** betekent taak 3.1 uit de hoofdplanning. Je kunt het soort en de wachttijd erbij zetten, zoals bij andere voorgangers: **H:3.1FS+2d**.
 In de hoofdplanning zelf werkt H: niet. Daar verwijs je gewoon naar het nummer.
 
 ## Wachten op dezelfde taak in de vorige woning (estafette)
@@ -60,19 +60,19 @@ Bij een verkaveling wil je soms dat een taak in woning 2 pas begint als dezelfde
 2. Kies bij **Estafette** in de lijst **Planning toevoegen…** de woning of het gebouw waarop de taak moet wachten. De lijst toont de plannings met een taak met dezelfde naam of hetzelfde nummer. De keuze verschijnt als een label, dat je met het kruisje weer wegneemt. Je bepaalt zelf waarop de taak wacht, ook op meer dan één woning.
 3. Klik op **Opslaan**.
 
-In het veld **Voorgangers** staat nu bijvoorbeeld **Woning 1:3.2**. Je kunt dat ook zelf typen: de naam van de planning, een dubbelpunt en het taaknummer. Soort en wachttijd werken zoals bij andere voorgangers: **Woning 1:3.2FS+2d**.
+Bij **Voorgangers** staat nu bijvoorbeeld **Woning 1:3.2**. Je kunt dat ook zelf typen: de naam van de planning, een dubbelpunt en het taaknummer. Soort en wachttijd werken zoals bij andere voorgangers: **Woning 1:3.2FS+2d**.
 Je kiest dit per taak. Een taak zonder deze keuze wacht niet op de vorige woning.
 
 ## Een voorganger zoeken in de lijst
 
 Weet je het nummer niet, dan hoef je het niet op te zoeken in een andere planning.
 
-1. Open de taak en klik onder **Voorgangers** op **Kies uit de lijst**.
-2. Typ een deel van de naam of het nummer in het zoekveld. De lijst toont taken en fases van alle plannings, per planning gegroepeerd.
+1. Open de taak en klik bij **Voorgangers** op **+ Voorganger**. De lijst opent onder het veld.
+2. Typ een deel van de naam of het nummer in het zoekveld. De lijst toont eerst de taken en fases van deze planning, daaronder die van de andere plannings.
 3. Klik op een regel om ze als voorganger toe te voegen. Een vinkje betekent dat ze al gekozen is. Klik nog eens om ze weg te halen.
-4. Klik op **Opslaan**.
+4. Klik op **Klaar** en daarna op **Opslaan**.
 
-CPM zet de juiste tekst voor je in het veld, bijvoorbeeld **H:3.1** of **Woning 1:3.2**. Een fase kiezen betekent wachten op al haar taken.
+Elke keuze staat als blokje bij **Voorgangers**. Onder de lijst zie je bij **Of typ** dezelfde keuze als tekst, bijvoorbeeld **H:3.1** of **Woning 1:3.2**. Een fase kiezen betekent wachten op al haar taken.
 
 ## Alle plannings samen bekijken
 

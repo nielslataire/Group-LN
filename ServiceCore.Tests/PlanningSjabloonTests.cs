@@ -175,6 +175,27 @@ public class PlanningSjabloonTests
     }
 
     [Fact]
+    public async Task In_de_hoofdplanning_komt_een_sjabloon_achter_wat_er_al_staat_en_vervangen_kan_niet()
+    {
+        var (svc, _, db) = Maak();
+        db.PlanningSjabloon.Add(Voorbeeld());
+        await db.SaveChangesAsync();
+        PlanningCommando Toepassen(int versie, bool vervang = false) => new() { Type = "sjabloonToepassen", Versie = versie, Toepassing = new() { SjabloonId = 1, Planningen = { new() { Hoofdplanning = true, Vervang = vervang } } } };
+
+        var eerste = await svc.Voer(ProjectId, Toepassen(0), "u");
+        Assert.True(eerste.Ok, eerste.Fout);
+        var tweede = await svc.Voer(ProjectId, Toepassen(eerste.Staat!.Versie), "u");
+        Assert.True(tweede.Ok, tweede.Fout);
+
+        var s = await svc.Laad(ProjectId, 0);
+        Assert.Equal(new[] { "Fundering", "Ruwbouw", "Fundering", "Ruwbouw" }, s.Rijen.Where(r => r.Soort == "fase" && r.Niveau == 0).Select(r => r.Naam));
+        Assert.Single(await db.BouwPlanning.ToListAsync());
+
+        var vervangen = await svc.Voer(ProjectId, Toepassen(tweede.Staat!.Versie, vervang: true), "u");
+        Assert.False(vervangen.Ok);
+    }
+
+    [Fact]
     public async Task Een_bouwdeel_met_een_planning_of_van_een_ander_project_wordt_geweigerd()
     {
         var (svc, _, db) = Maak();

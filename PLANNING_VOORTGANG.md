@@ -602,3 +602,7 @@ Besluiten Niels: kiezen bij het aanmaken van het project én later (op de projec
 - Fiche bij een balk (59a punt 12) en label ALLEEN LEZEN (59c).
 - 636 tests slagen, 2 gekende fouten. Mail en pdf nog niet in de app geprobeerd (herstart nodig). Geen verzendhistoriek.
 - Niet gebouwd uit het ontwerp: opslaan opnieuw proberen bij wegvallende verbinding, Shift+pijltjes voor de duur.
+
+### 04/12/2026 – Punt 69 (planning afwerken)
+- Gebouwd en nagekeken: 69a, b, d, e, g, h, i (branch `planning-69`, niet gecommit). 639 tests slagen, 2 gekende fouten.
+- Open: 69c, 69f, 69j tot 69m en het paneel Nieuwe planning. De volledige lijst met wat nog moet staat in `docs/voortgang/PLANNING_69.md`, onder "Nog te doen".

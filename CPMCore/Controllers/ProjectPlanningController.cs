@@ -47,7 +47,7 @@ public class ProjectPlanningController : BaseController
 
     [HttpGet("")]
     [Breadcrumb("Planning")]
-    public async Task<IActionResult> Index(int projectId, int? planningId = null)
+    public async Task<IActionResult> Index(int projectId, int? planningId = null, string? scherm = null)
     {
         var projectInfo = await _db.Project.AsNoTracking()
             .Where(p => p.ProjectId == projectId).Select(p => new { p.ProjectName, p.ProjectCode }).FirstOrDefaultAsync();
@@ -64,9 +64,18 @@ public class ProjectPlanningController : BaseController
         ViewData["HelpScreenId"] = "planning-index";
 
         var ps = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
+        // Eigen scherm "Projectsjabloon toepassen" (69e): dezelfde pagina en gegevens, met de planning als kruimel erboven. Zonder schrijfrecht bestaat het niet.
+        var eigenScherm = scherm == "projectsjabloon" && ps.HasWrite(PermissionCodes.ProjectsPlanning) ? scherm : null;
+        if (eigenScherm != null)
+        {
+            var project = (MvcBreadcrumbNode)ViewData["BreadcrumbNode"]!;
+            ViewData["BreadcrumbNode"] = new MvcBreadcrumbNode("Index", "ProjectPlanning", "Planning") { Parent = project, RouteValues = new { projectId } };
+            SetPageHeader("ph ph-buildings", "Projectsjabloon toepassen");
+        }
         var staat = await _planning.Laad(projectId, planningId);
         return View("IndexV2", new PlanningIndexVm
         {
+            Scherm = eigenScherm,
             ProjectId = projectId,
             ProjectName = projectName,
             ProjectCode = projectInfo.ProjectCode,

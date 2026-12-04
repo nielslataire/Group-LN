@@ -20,23 +20,23 @@ faq:
   - q: Waarom staat een aannemer er niet bij?
     a: Er is geen fase of taak waar hij als uitvoerder bij staat. Kies hem bij de fase of taak, of koppel hem bij het importeren van een MS Project-planning. Je kunt alleen aannemers kiezen die een contract in dit project hebben.
   - q: Wat staat er onder "Geen uitvoerder"?
-    a: De taken waarvoor nog geen aannemer is gekozen. Je ziet de eerste acht, de rest staat achter "alles tonen". Dit scherm is ook de snelste plek om uitvoerders toe te wijzen: met **Toewijzen** kies je meerdere taken tegelijk, met **Kiezen** één taak.
+    a: De taken waarvoor nog geen aannemer is gekozen. Je ziet de eerste acht, de rest staat achter "alles tonen". Dit scherm is ook de snelste plek om uitvoerders toe te wijzen: met **Toewijzen…** kies je meerdere taken tegelijk, met **Kiezen** één taak.
   - q: Kan ik hier iets wijzigen?
     a: Ja, het toewijzen van een uitvoerder. Dat past de bouwplanning aan. De rest van de taak wijzig je in de planning zelf.
   - q: Wat betekent een gestippelde balk met een pijl?
-    a: Een voorgaande taak van een andere aannemer. Zo zie je waarom een aannemer moet wachten, bijvoorbeeld op de ruwbouw van iemand anders. Zet **Voorgaande taken van anderen tonen** uit als je ze niet wil zien.
+    a: Een voorgaande taak van een andere aannemer. Zo zie je waarom een aannemer moet wachten, bijvoorbeeld op de ruwbouw van iemand anders. Zet **Taken van anderen ervoor** uit als je ze niet wil zien.
   - q: Wat betekenen de chips bij een aannemer?
     a: **contract getekend** (groen), **niet getekend** (goud) of **geen contract** (rood) in dit project.
 ---
 ## Per aannemer bekijken
 
-1. Open **Projecten › Planning** en klik op **Per aannemer**. Bovenaan wissel je met de schakelaar tussen **Bouwplanning** en **Per aannemer**.
-2. Elke aannemer is een groep met een samenvattingsbalk van zijn eerste start tot zijn laatste einde, en daaronder zijn taken. Een taak is klaar (donker), bezig (gouden kader) of gepland. Een gouden lijn toont vandaag.
+1. Open **Projecten › Planning** en klik bovenaan op **Per aannemer**. Met de knop van een planning, zoals **Hoofdplanning**, keer je terug.
+2. Elke aannemer is een groep met zijn aantal taken, periode en contractstand. Daaronder staan zijn taken, met de fase onder de naam. Een taak is klaar (donkergroen), bezig (gouden kader) of gepland (lichtgroen). Taken zonder uitvoerder zijn grijs. Een gouden lijn toont vandaag.
 3. Klik op het veld **Aannemers** om te kiezen wie je ziet. Bovenaan staan de aannemers met taken in deze planning, daaronder de andere leveranciers van het project (grijs, 0 taken). Je kan zoeken, **Alles** of **Geen** kiezen en afsluiten met **Tonen**.
 
    ![De selectielijst van het veld Aannemers](/img/help/projecten/planning-per-aannemer/2-selectielijst.png)
-4. Kies de schaal **Dag**, **Week**, **Maand** of **Alles**. Met **Enkel vanaf vandaag** verberg je wat voorbij is.
-5. Klik op **Afdrukken** om de lijst van de gekozen aannemers af te drukken of als PDF te bewaren.
+4. Kies de schaal **Dag**, **Week**, **Maand** of **Alles**. Met **Vanaf vandaag** verberg je wat voorbij is.
+5. Klik op het printericoon **Afdrukken** om de lijst van de gekozen aannemers af te drukken of als PDF te bewaren.
 
 ## Eén rij per aannemer
 

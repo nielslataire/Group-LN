@@ -24,7 +24,7 @@
     var DAY = 86400000;
     var MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
     var MONTHS_LONG = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
-    var PX = { dag: 28, week: 10, maand: 3 };
+    var PX = { dag: 28, week: 4.5, maand: 2.2 };
     var HEAD_H = 48;
     var NEAR = 90; // vandaag/deadline tellen enkel mee in het bereik als ze hoogstens zoveel dagen buiten de planning vallen
 
@@ -81,6 +81,7 @@
         // ── kop ──
         var top = "", bottom = "";
         function lbl(left, w, text, cls) {
+            if (w < String(text).length * 6.4) text = "";   // een afgesneden eerste of laatste maand: liever geen naam dan een halve
             return "<span class=\"gl-v2-gantt-h1" + (cls || "") + "\" style=\"left:" + r1(left) + "px;width:" + r1(w) + "px\"><i class=\"gl-v2-gantt-lbl\">" + text + "</i></span>";
         }
         if (scale === "maand") {
@@ -113,7 +114,9 @@
                 }
             } else {
                 for (var w = lo; w <= hi; w += 7) {
-                    bottom += "<span class=\"gl-v2-gantt-h2\" style=\"left:" + r1(x(w)) + "px;width:" + r1(7 * px) + "px\">w" + isoWeek(w) + "</span>";
+                    var nr = isoWeek(w), smalWeek = 7 * px < 40;   // te smal voor elk nummer: enkel de even weken, over twee weken breed
+                    if (smalWeek && nr % 2) continue;
+                    bottom += "<span class=\"gl-v2-gantt-h2" + (smalWeek ? " is-vrij" : "") + "\" style=\"left:" + r1(x(w)) + "px;width:" + r1(7 * px * (smalWeek ? 2 : 1)) + "px\">w" + nr + "</span>";
                 }
             }
         }
@@ -133,6 +136,7 @@
         var shade = "";
         if (px >= 4) {
             for (var d = lo; d <= hi; d++) {
+                if (px < 6) break;   // compacte schaal: weekends arceren maakt er strepen van
                 if (dow(d) === 5) { shade += "<span class=\"gl-v2-gantt-nw is-weekend\" style=\"left:" + r1(x(d)) + "px;width:" + r1(2 * px) + "px\"></span>"; d++; }
                 else if (dow(d) === 6) { shade += "<span class=\"gl-v2-gantt-nw is-weekend\" style=\"left:" + r1(x(d)) + "px;width:" + r1(px) + "px\"></span>"; }
             }
@@ -182,7 +186,7 @@
         // ── afhankelijkheden (bij een heel kleine schaal enkel ruis: dan niet tekenen) ──
         var paths = "";
         var stomp = px < 4 ? 4 : 7; // het rechte stukje voor en na een knik: korter op de maandschaal
-        if (px >= 2.5) (model.links || []).forEach(function (l) {
+        if (px >= 1.8) (model.links || []).forEach(function (l) {
             var a = rows[idx[l.from]], b = rows[idx[l.to]];
             if (!a || !b || !a.start || !b.start) return;
             var type = l.type || "FS";

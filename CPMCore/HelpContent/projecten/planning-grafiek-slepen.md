@@ -61,7 +61,7 @@ Je wijziging staat meteen op het scherm. Onderaan zie je **Opslaan en doorrekene
 
 Je mag intussen verder werken. CPM bewaart de wijzigingen na elkaar. Lukt het bewaren niet, dan springt die wijziging terug en krijg je een melding.
 
-Met **Ongedaan maken** in de balk bovenaan draai je de laatste wijziging terug.
+Met **Ongedaan maken** in de melding linksonder draai je de laatste wijziging terug.
 
 ## Rijen verplaatsen
 

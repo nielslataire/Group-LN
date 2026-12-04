@@ -11,15 +11,19 @@
 *@
 @using CPMCore.Models.GlV2
 @{
-    ViewData["Title"] = "Planning";
+    var pjScherm = Model.Scherm == "projectsjabloon";
+    var planningUrl = Url.Action("Index", "ProjectPlanning", new { projectId = Model.ProjectId });
+    ViewData["Title"] = pjScherm ? "Projectsjabloon toepassen" : "Planning";
     ViewData["PageIcon"] = "ph ph-chart-bar-horizontal";
     ViewData["GlV2FullHeightBody"] = true;
-    ViewData["BackUrl"] = Url.Action("Detail", "Projecten", new { projectid = Model.ProjectId });
+    ViewData["BackUrl"] = pjScherm ? planningUrl : Url.Action("Detail", "Projecten", new { projectid = Model.ProjectId });
     // Gsm (64p): kicker "Project · planning" boven de projectnaam; de snelactiebalk heeft zijn eigen Meer-blad
     ViewData["TitleMobile"] = Model.ProjectName;
     ViewData["TopbarKicker"] = "Project · planning";
     ViewData["BadgesDesktopOnly"] = true;
     ViewData["QuickActionsMoreTitle"] = "planning";
+    // Het eigen scherm Projectsjabloon heeft zijn eigen vaste voetbalk: geen snelactiebalk eronder of ernaast
+    ViewData["HasMobileQuickActions"] = !pjScherm;
 
     var menuVm = new GlV2ProjectMenuVm { ProjectId = Model.ProjectId, ProjectName = Model.ProjectName, ProjectSubtitle = "project · planning" };
     var menuPhoneVm = new GlV2ProjectMenuVm { ProjectId = Model.ProjectId, ProjectName = Model.ProjectName, ProjectSubtitle = "project · planning", Mode = GlV2ProjectMenuMode.Phone };
@@ -42,7 +46,11 @@
 }
 @section PageActions
 {
-    @if (Model.CanWrite)
+    @if (pjScherm)
+    {
+        <span class="gl-v2-pl-pjs-belofte"><i class="ph ph-info" aria-hidden="true"></i>Niets wordt bewaard tot je op Toepassen klikt</span>
+    }
+    else if (Model.CanWrite)
     {
         <button type="button" class="gl-v2-btn gl-v2-btn-secondary js-pl-add-fase">
             <i class="ph ph-stack-plus" aria-hidden="true"></i><span>Fase</span>
@@ -54,6 +62,8 @@
 }
 @section MobileQuickActions
 {
+    @if (!pjScherm)
+    {
     @* 65j "Planning" (64p/64r): Vandaag · Verletdag · Taak (hoofdactie) · Meer. Fase, Per aannemer, Basis, Importeren, Sjablonen en Instellen staan in Meer. *@
     <button type="button" class="gl-v2-mobile-quickaction js-pl-q-vandaag" data-qa-key="vandaag"><i class="ph ph-clock" aria-hidden="true"></i>Vandaag</button>
     <a href="@Url.Action("Weather", "Projecten")" class="gl-v2-mobile-quickaction" data-qa-key="verlet"><i class="ph ph-cloud-rain" aria-hidden="true"></i>Verletdag</a>
@@ -90,6 +100,7 @@
             <i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Projectgegevens
         </a>
     }
+    }
 }
 @section ProjectMenu
 {
@@ -99,7 +110,7 @@
 
 @await Html.PartialAsync("GlV2/_ProjectInnerMenuV2", menuPhoneVm)
 
-<div id="gl-v2-pl-root" class="gl-v2-pl" data-project-id="@Model.ProjectId" data-can-write="@(Model.CanWrite ? "1" : "0")" data-can-delete="@(Model.CanDelete ? "1" : "0")" data-can-link="@(Model.CanLinkTraject ? "1" : "0")" data-can-sjabloon="@(Model.CanSaveTemplate ? "1" : "0")" data-can-sjabloon-delete="@(Model.CanDeleteTemplate ? "1" : "0")">
+<div id="gl-v2-pl-root" class="gl-v2-pl@(pjScherm ? " is-pj" : "")" data-project-id="@Model.ProjectId" data-can-write="@(Model.CanWrite ? "1" : "0")" data-can-delete="@(Model.CanDelete ? "1" : "0")" data-can-link="@(Model.CanLinkTraject ? "1" : "0")" data-can-sjabloon="@(Model.CanSaveTemplate ? "1" : "0")" data-can-sjabloon-delete="@(Model.CanDeleteTemplate ? "1" : "0")">
 
     @* Blokkerende fout (4g): opvallend, gecentreerd, blijft staan tot je ze sluit of een volgende actie lukt *@
     <div class="gl-v2-inline-error gl-v2-pl-fout" id="gl-v2-pl-fout" role="alert" hidden>
@@ -163,12 +174,14 @@
             <button type="button" class="gl-v2-pl-toggle" id="gl-v2-pl-toggle-basis" aria-pressed="false" hidden><i class="ph ph-line-segment" aria-hidden="true"></i>Basisplanning</button>
             <button type="button" class="gl-v2-pl-toggle" id="gl-v2-pl-toggle-verlet" aria-pressed="true" title="Verletdagen tellen als niet-werkdag. Uitzetten = simulatie zonder verlet."><i class="ph ph-cloud-rain" aria-hidden="true"></i>Verlet</button>
             <span class="gl-v2-pl-toolbar-spacer"></span>
-            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-start" title="Naar het begin van de planning"><i class="ph ph-arrow-line-left" aria-hidden="true"></i>Begin</button>
-            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-today"><i class="ph ph-crosshair" aria-hidden="true"></i>Vandaag</button>
-            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-collapse"><i class="ph ph-arrows-in-line-vertical" aria-hidden="true"></i><span>Fases inklappen</span></button>
+            @* 69a: rechts eerst navigeren (Begin, Vandaag), dan de acties; volledig scherm en afdrukken zijn iconen *@
+            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small gl-v2-pl-nav" id="gl-v2-pl-start" title="Naar het begin van de planning"><i class="ph ph-caret-left" aria-hidden="true"></i>Begin</button>
+            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small gl-v2-pl-nav" id="gl-v2-pl-today">Vandaag</button>
+            <span class="gl-v2-pl-toolbar-streep" aria-hidden="true"></span>
+            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small gl-v2-pl-nav" id="gl-v2-pl-collapse"><i class="ph ph-stack" aria-hidden="true"></i><span>Fases inklappen</span></button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-lijstbreed" aria-pressed="false"><i class="ph ph-sidebar-simple" aria-hidden="true"></i><span>Lijst uitklappen</span></button>
-            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small js-pl-print" title="Planning afdrukken of als PDF bewaren"><i class="ph ph-printer" aria-hidden="true"></i><span>Afdrukken</span></button>
-            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-fs" aria-pressed="false" title="Planning schermvullend tonen"><i class="ph ph-arrows-out" aria-hidden="true"></i><span>Volledig scherm</span></button>
+            <button type="button" class="gl-v2-icon-btn gl-v2-pl-ibtn js-pl-print" title="Planning afdrukken of als PDF bewaren" aria-label="Afdrukken"><i class="ph ph-printer" aria-hidden="true"></i></button>
+            <button type="button" class="gl-v2-icon-btn gl-v2-pl-ibtn" id="gl-v2-pl-fs" aria-pressed="false" title="Planning schermvullend tonen" aria-label="Volledig scherm"><i class="ph ph-arrows-out" aria-hidden="true"></i></button>
             @if (Model.CanWrite)
             {
                 <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-basis-set" title="Legt de huidige planning vast als basisplanning"><i class="ph ph-bookmark-simple" aria-hidden="true"></i><span>Basis vastleggen</span></button>
@@ -196,6 +209,9 @@
         </div>
     </div>
 
+    @* Eigen scherm "Projectsjabloon toepassen" (69e) *@
+    @await Html.PartialAsync("~/Views/Projecten/Planning/_ProjectSjabloonV2.cshtml", Model)
+
     @* Zijpaneel: taak of fase toevoegen/bewerken *@
     <div class="gl-v2-pl-backdrop" id="gl-v2-pl-backdrop" hidden></div>
     <aside class="gl-v2-pl-panel" id="gl-v2-pl-panel" aria-labelledby="gl-v2-pl-panel-title" aria-hidden="true" hidden>
@@ -219,7 +235,7 @@
                 <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-f-naam" maxlength="300" /></div>
             </div>
 
-            @* Taak *@
+            @* Taak (69g): feitenkaart, dan Wanneer · Uitvoering · Koppelingen · Opvolging *@
             <div class="gl-v2-pl-only-taak">
                 <div class="gl-v2-pl-row2">
                     <div class="gl-v2-field">
@@ -232,62 +248,75 @@
                     </div>
                     @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-fase", "fase", "Fase"))
                 </div>
+                <div id="gl-v2-pl-wrap-plaats">
+                    @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-plaats", "plaats", "Plaats in de fase"))
+                </div>
+
+                <h3 class="gl-v2-pl-groep gl-v2-pl-bij-bewerken">Wanneer</h3>
                 <div class="gl-v2-field" id="gl-v2-pl-wrap-voor">
-                    <label class="gl-v2-field-label" for="gl-v2-pl-f-voor">Voorgangers</label>
-                    <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-f-voor" placeholder="bv. 5.1  of  5.1SS  of  5.1FS+3d" /></div>
-                    <span class="gl-v2-field-help">Het nummer van de taak, daarna het soort (FS, SS, FF, SF) en een wachttijd in werkdagen, ook negatief. Meerdere voorgangers scheid je met ;<span id="gl-v2-pl-voor-help-hoofd" hidden> Een taak uit de hoofdplanning schrijf je met H: ervoor, bv. H:3.1.</span><span id="gl-v2-pl-voor-help-andere" hidden> Een taak uit een andere planning schrijf je met de naam van die planning ervoor, bv. <span id="gl-v2-pl-voor-help-voorbeeld">Woning 1:3.2</span>.</span></span>
-                    <div>
-                        <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-kies-open" aria-expanded="false" aria-controls="gl-v2-pl-kies"><i class="ph ph-list-magnifying-glass" aria-hidden="true"></i>Kies uit de lijst</button>
-                    </div>
+                    <span class="gl-v2-field-label" id="gl-v2-pl-f-voor-label">Voorgangers</span>
+                    <div class="gl-v2-pl-vchips" id="gl-v2-pl-f-voor-chips" data-voor="gl-v2-pl-f-voor" role="group" aria-labelledby="gl-v2-pl-f-voor-label"></div>
+                    <input type="hidden" id="gl-v2-pl-f-voor" />
+                    <span class="gl-v2-field-help" id="gl-v2-pl-f-voor-help"></span>
+                    @* De kiezer opent onder het veld (69h); typen blijft kunnen onderaan *@
                     <div class="gl-v2-pl-kies" id="gl-v2-pl-kies" hidden>
                         <div class="gl-v2-field-box"><input type="search" class="gl-v2-field-input" id="gl-v2-pl-kies-zoek" placeholder="Zoek op naam of nummer" autocomplete="off" aria-label="Zoek een taak of fase" /></div>
                         <div class="gl-v2-pl-kies-lijst" id="gl-v2-pl-kies-lijst" role="listbox" aria-multiselectable="true" aria-label="Taken en fases van alle plannings"></div>
+                        <div class="gl-v2-pl-kies-voet"><span id="gl-v2-pl-kies-aantal" role="status"></span><button type="button" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-kies-klaar"><i class="ph ph-check" aria-hidden="true"></i>Klaar</button></div>
+                        <div class="gl-v2-pl-kies-typ" id="gl-v2-pl-kies-typ">
+                            <label class="gl-v2-field-label" for="gl-v2-pl-kies-typveld">Of typ</label>
+                            <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-kies-typveld" placeholder="bv. 5.1  of  5.1SS  of  5.1FS+3d" autocomplete="off" /></div>
+                            <span class="gl-v2-field-help">Nummer, soort (FS, SS, FF, SF) en wachttijd in werkdagen, ook negatief. Meerdere met ;<span id="gl-v2-pl-voor-help-hoofd" hidden> Een taak uit de hoofdplanning schrijf je met H: ervoor, bv. H:3.1.</span><span id="gl-v2-pl-voor-help-andere" hidden> Een taak uit een andere planning schrijf je met de naam van die planning ervoor, bv. <span id="gl-v2-pl-voor-help-voorbeeld">Woning 1:3.2</span>.</span></span>
+                        </div>
                     </div>
                 </div>
                 <div class="gl-v2-field" id="gl-v2-pl-wrap-estafette" hidden>
                     <span class="gl-v2-field-label">Estafette</span>
-                    <span class="gl-v2-field-help">Laat deze taak wachten tot dezelfde taak in een andere woning of een ander gebouw klaar is. Kies de planning in de lijst, ze komt in het veld Voorgangers te staan. Je kiest dit per taak, en zo vaak je wilt.</span>
+                    <span class="gl-v2-field-help">Laat deze taak wachten tot dezelfde taak in een andere woning of een ander gebouw klaar is. Kies de planning in de lijst, ze komt bij Voorgangers te staan. Je kiest dit per taak, en zo vaak je wilt.</span>
                     <div class="gl-v2-pl-chips" id="gl-v2-pl-estafette-chips"></div>
                     @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-estafette-kies", "estafette", ""))
                 </div>
-                <div id="gl-v2-pl-wrap-plaats">
-                    @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-plaats", "plaats", "Plaats in de fase"))
-                </div>
                 <div class="gl-v2-pl-row2">
                     @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-bep", "beperking", "Beperking"))
-                    @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-f-bepdatum", "beperkingDatum", "Datum van de beperking"))
+                    @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-f-deadline", "deadline", "Deadline (optioneel)"))
                 </div>
-                @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-f-deadline", "deadline", "Deadline (optioneel)"))
+                @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-f-bepdatum", "beperkingDatum", "Datum van de beperking"))
+
+                <h3 class="gl-v2-pl-groep gl-v2-pl-bij-bewerken">Uitvoering</h3>
+                <div class="gl-v2-field gl-v2-pl-bij-bewerken" id="gl-v2-pl-wrap-voortgang">
+                    <span class="gl-v2-field-label" id="gl-v2-pl-f-pct-label">Voortgang</span>
+                    <div class="gl-v2-pl-pctk" id="gl-v2-pl-f-pct-knoppen" role="group" aria-labelledby="gl-v2-pl-f-pct-label"></div>
+                    <input type="hidden" id="gl-v2-pl-f-pct" />
+                </div>
                 <div class="gl-v2-pl-row2" id="gl-v2-pl-wrap-werkelijk">
                     @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-f-wstart", "werkelijkStart", "Werkelijke start"))
                     @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-f-weinde", "werkelijkEinde", "Werkelijk einde"))
                 </div>
-                <div class="gl-v2-pl-row2" id="gl-v2-pl-wrap-voortgang">
-                    <div class="gl-v2-field">
-                        <label class="gl-v2-field-label" for="gl-v2-pl-f-pct">Voortgang</label>
-                        <div class="gl-v2-field-box">
-                            <input type="number" class="gl-v2-field-input is-tabular" id="gl-v2-pl-f-pct" min="0" max="100" step="5" inputmode="numeric" />
-                            <span class="gl-v2-field-suffix">%</span>
-                        </div>
+                <div class="gl-v2-pl-row2">
+                    <div id="gl-v2-pl-wrap-uitv">
+                        @await Html.PartialAsync("GlV2/_UitvoerderCombo", Uitvoerder("gl-v2-pl-f-uitv", "uitvoerder", ""))
                     </div>
                     @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-wie", "verantwoordelijke", "Verantwoordelijke"))
                 </div>
-                <div id="gl-v2-pl-wrap-uitv">
-                    @await Html.PartialAsync("GlV2/_UitvoerderCombo", Uitvoerder("gl-v2-pl-f-uitv", "uitvoerder", "Optioneel. Kies de aannemer zodra die is aangesteld. Leeg = de uitvoerder van de fase."))
-                </div>
-                <div class="gl-v2-field" id="gl-v2-pl-wrap-schijf" hidden>
-                    <span class="gl-v2-field-label" id="gl-v2-pl-wrap-schijf-label">Koppeling met schijven</span>
-                    <div class="gl-v2-field-box"><input type="search" class="gl-v2-field-input" id="gl-v2-pl-wrap-schijf-zoek" placeholder="Zoek een schijf…" autocomplete="off" aria-label="Zoek een schijf" /></div>
-                    <div class="gl-v2-pl-eenheden" id="gl-v2-pl-wrap-schijf-lijst" role="group" aria-labelledby="gl-v2-pl-wrap-schijf-label"></div>
-                    <span class="gl-v2-field-help">Optioneel. Vink één of meer schijven aan. Is deze taak klaar, dan krijg je de vraag of de schijf bereikt is voor de eenheden van deze planning.</span>
+
+                <h3 class="gl-v2-pl-groep gl-v2-pl-koppelgroep">Koppelingen</h3>
+                <div class="gl-v2-field gl-v2-pl-schijven" id="gl-v2-pl-wrap-schijf" hidden>
+                    <span class="gl-v2-field-label" id="gl-v2-pl-wrap-schijf-label">Schijven</span>
+                    <div class="gl-v2-pl-schijfchips" id="gl-v2-pl-wrap-schijf-chips"></div>
+                    <div class="gl-v2-pl-schijfkies" id="gl-v2-pl-wrap-schijf-kies" hidden>
+                        <div class="gl-v2-field-box"><input type="search" class="gl-v2-field-input" id="gl-v2-pl-wrap-schijf-zoek" placeholder="Zoek een schijf…" autocomplete="off" aria-label="Zoek een schijf" /></div>
+                        <div class="gl-v2-pl-eenheden" id="gl-v2-pl-wrap-schijf-lijst" role="group" aria-labelledby="gl-v2-pl-wrap-schijf-label"></div>
+                    </div>
+                    <span class="gl-v2-field-help">Is deze taak klaar, dan vragen we of de schijf bereikt is voor de eenheden van deze planning.</span>
                 </div>
                 <div id="gl-v2-pl-wrap-traj" hidden>
-                    @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-traj", "trajectmijlpaal", "Koppeling met trajectmijlpaal", "Optioneel. De mijlpaal in het Traject volgt dan het einde van deze taak en staat op bereikt zodra de taak klaar is."))
+                    @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-traj", "trajectmijlpaal", "Trajectmijlpaal", "De mijlpaal in het Traject volgt dan het einde van deze taak en staat op bereikt zodra de taak klaar is."))
                 </div>
                 <div class="gl-v2-field">
                     <label class="gl-v2-field-label" for="gl-v2-pl-f-notitie">Notitie</label>
-                    <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea class="gl-v2-field-input" id="gl-v2-pl-f-notitie" rows="3" maxlength="1000"></textarea></div>
+                    <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea class="gl-v2-field-input" id="gl-v2-pl-f-notitie" rows="3" maxlength="1000" placeholder="Afspraken, materiaal, wie belt…"></textarea></div>
                 </div>
+                <div class="gl-v2-notice gl-v2-notice-compact is-info gl-v2-pl-gevolg" id="gl-v2-pl-gevolg" role="status" hidden><i class="ph ph-info" aria-hidden="true"></i><span></span></div>
             </div>
 
             @* Planning (hoofdplanning of planning voor een of meer eenheden) *@
@@ -301,16 +330,18 @@
                 <span class="gl-v2-field-help">Eerste dag waarop deze planning mag beginnen. Leeg = de aanvangsdatum van het project. Een voorganger kan haar nog later laten starten.</span>
             </div>
 
-            @* Fase *@
+            @* Fase (69g): nieuw = plaats, eerste taak, opvolging; bewerken = koppelingen en opvolging *@
             <div class="gl-v2-pl-only-fase" hidden>
                 <div id="gl-v2-pl-wrap-faseplaats">
                     @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-faseplaats", "faseplaats", "Plaats in de planning", "Een deelfase komt binnen een andere fase, bv. Buitenschrijnwerk binnen Technieken."))
                 </div>
-                <div id="gl-v2-pl-wrap-eerste">
-                    <div class="gl-v2-pl-row2">
+                <div class="gl-v2-pl-lot" id="gl-v2-pl-wrap-eerste">
+                    <h3 class="gl-v2-pl-groep">Eerste taak</h3>
+                    <span class="gl-v2-field-help">Een fase is een groep: ze bestaat uit taken en neemt hun begin en einde over.</span>
+                    <div class="gl-v2-pl-row2 is-naamduur">
                         <div class="gl-v2-field">
-                            <label class="gl-v2-field-label" for="gl-v2-pl-f-eerste">Eerste taak in deze fase</label>
-                            <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-f-eerste" maxlength="300" /></div>
+                            <label class="gl-v2-field-label" for="gl-v2-pl-f-eerste">Naam <span class="gl-v2-field-req" aria-hidden="true">*</span></label>
+                            <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-f-eerste" maxlength="300" placeholder="bv. Plaatsen lift" /></div>
                         </div>
                         <div class="gl-v2-field">
                             <label class="gl-v2-field-label" for="gl-v2-pl-f-eerste-duur">Duur</label>
@@ -320,24 +351,31 @@
                             </div>
                         </div>
                     </div>
-                    <div class="gl-v2-field">
-                        <label class="gl-v2-field-label" for="gl-v2-pl-f-startna">De fase start na</label>
-                        <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-f-startna" placeholder="bv. 4.2  of  5.1FS+2d" /></div>
-                        <span class="gl-v2-field-help">Zonder voorganger start de fase op de eerste projectdag. Een fase is een groep: ze bestaat uit taken en neemt hun begin en einde over.</span>
+                    <div class="gl-v2-field" id="gl-v2-pl-wrap-startna">
+                        <span class="gl-v2-field-label" id="gl-v2-pl-f-startna-label">De fase start na</span>
+                        <div class="gl-v2-pl-vchips" id="gl-v2-pl-f-startna-chips" data-voor="gl-v2-pl-f-startna" role="group" aria-labelledby="gl-v2-pl-f-startna-label"></div>
+                        <input type="hidden" id="gl-v2-pl-f-startna" />
+                        <span class="gl-v2-field-help">Zonder voorganger start de fase op de eerste projectdag.</span>
                     </div>
                 </div>
-                <div class="gl-v2-field" id="gl-v2-pl-wrap-schijff" hidden>
-                    <span class="gl-v2-field-label" id="gl-v2-pl-wrap-schijff-label">Koppeling met schijven</span>
-                    <div class="gl-v2-field-box"><input type="search" class="gl-v2-field-input" id="gl-v2-pl-wrap-schijff-zoek" placeholder="Zoek een schijf…" autocomplete="off" aria-label="Zoek een schijf" /></div>
-                    <div class="gl-v2-pl-eenheden" id="gl-v2-pl-wrap-schijff-lijst" role="group" aria-labelledby="gl-v2-pl-wrap-schijff-label"></div>
-                    <span class="gl-v2-field-help">Optioneel. Vink één of meer schijven aan. Zijn alle taken van deze fase klaar, dan krijg je de vraag of de schijf bereikt is voor de eenheden van deze planning.</span>
+
+                <h3 class="gl-v2-pl-groep gl-v2-pl-koppelgroep">Koppelingen</h3>
+                <div class="gl-v2-field gl-v2-pl-schijven" id="gl-v2-pl-wrap-schijff" hidden>
+                    <span class="gl-v2-field-label" id="gl-v2-pl-wrap-schijff-label">Schijven</span>
+                    <div class="gl-v2-pl-schijfchips" id="gl-v2-pl-wrap-schijff-chips"></div>
+                    <div class="gl-v2-pl-schijfkies" id="gl-v2-pl-wrap-schijff-kies" hidden>
+                        <div class="gl-v2-field-box"><input type="search" class="gl-v2-field-input" id="gl-v2-pl-wrap-schijff-zoek" placeholder="Zoek een schijf…" autocomplete="off" aria-label="Zoek een schijf" /></div>
+                        <div class="gl-v2-pl-eenheden" id="gl-v2-pl-wrap-schijff-lijst" role="group" aria-labelledby="gl-v2-pl-wrap-schijff-label"></div>
+                    </div>
+                    <span class="gl-v2-field-help">Zijn alle taken van de fase klaar, dan vragen we of de schijf bereikt is voor de eenheden van deze planning.</span>
                 </div>
                 <div id="gl-v2-pl-wrap-trajf" hidden>
-                    @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-trajf", "trajectmijlpaalfase", "Koppeling met trajectmijlpaal", "Optioneel. De mijlpaal in het Traject volgt dan het einde van de laatste taak van de fase en staat op bereikt zodra alle taken klaar zijn."))
+                    @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-trajf", "trajectmijlpaalfase", "Trajectmijlpaal", "De mijlpaal volgt dan het einde van de laatste taak van de fase."))
                 </div>
                 <div class="gl-v2-pl-lot" id="gl-v2-pl-wrap-lot">
-                    @await Html.PartialAsync("GlV2/_UitvoerderCombo", Uitvoerder("gl-v2-pl-f-uitvf", "uitvoerderfase", "Optioneel. Taken in deze fase zonder eigen uitvoerder nemen deze over."))
                     @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-f-lot", "lot", "Budgetlot (optioneel)", "Koppelt de fase aan een lot uit het budget."))
+                    <h3 class="gl-v2-pl-groep">Opvolging</h3>
+                    @await Html.PartialAsync("GlV2/_UitvoerderCombo", Uitvoerder("gl-v2-pl-f-uitvf", "uitvoerderfase", "Taken in deze fase zonder eigen uitvoerder nemen hem over."))
                     <label class="gl-v2-toggle-row" for="gl-v2-pl-f-teltmee">
                         <input type="checkbox" id="gl-v2-pl-f-teltmee" class="gl-v2-toggle-switch" />
                         <span class="gl-v2-toggle-track" aria-hidden="true"></span>
@@ -356,7 +394,7 @@
             }
             <span class="gl-v2-pl-panel-foot-spacer"></span>
             <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-panel-cancel">Annuleren</button>
-            <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-panel-again" hidden>Toevoegen en nog één</button>
+            <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-panel-again" hidden><i class="ph ph-plus" aria-hidden="true"></i>Toevoegen en nog één</button>
             <button type="submit" form="gl-v2-pl-form" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-panel-save"><i class="ph ph-check" aria-hidden="true"></i><span>Opslaan</span></button>
         </footer>
     </aside>
@@ -370,127 +408,6 @@
 <div class="gl-v2-menu gl-v2-pl-m-blad" id="gl-v2-pl-m-sj" role="menu" aria-label="Sjablonen"></div>
 <div class="gl-v2-menu gl-v2-pl-m-blad is-taak" id="gl-v2-pl-m-task" role="dialog" aria-label="Taak"></div>
 
-    @* Projectsjabloon toepassen (design-handoff 59g/59h): links de vragen in vier stappen, rechts "Wat er gebeurt" dat live meeverandert; planning, traject en schijven in één keer (TYPE 2 formulier-modal) *@
-    <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal gl-v2-pl-pj-modal" id="gl-v2-pl-pj" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-pj-titel">
-        <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-lg-down">
-            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
-                <div class="modal-header gl-v2-pl-pj-kop-rij"><div><h2 class="modal-title" id="gl-v2-pl-pj-titel">Projectsjabloon toepassen</h2><span class="gl-v2-pl-pj-sub" id="gl-v2-pl-pj-sub" data-project="@Model.ProjectName">@Model.ProjectName · je ziet eerst wat er gebeurt; wat al bestaat blijft ongemoeid</span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
-                <div class="modal-body gl-v2-pl-pj-body">
-                    <div class="gl-v2-pl-pj-links">
-                        <section class="gl-v2-pl-pj-sec">
-                            <span class="gl-v2-pl-pj-k">1 · Beschrijf het gebouw <i>optioneel</i></span>
-                            <div class="gl-v2-field-box gl-v2-field-box-textarea" id="gl-v2-pl-pj-ta-box"><textarea class="gl-v2-field-input" id="gl-v2-pl-pj-beschrijving" rows="3" maxlength="2000" aria-label="Beschrijf het gebouw" placeholder="bv. appartementsgebouw met gelijkvloers en drie verdiepingen, ondergrondse parking, plat dak en terrassen op de 1ste en 2de verdieping"></textarea></div>
-                            <div class="gl-v2-pl-pj-aibalk" id="gl-v2-pl-pj-aibalk"><button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-pj-ai"><i class="ph ph-sparkle" aria-hidden="true"></i>Laat de AI een voorstel doen</button><span class="gl-v2-field-help" id="gl-v2-pl-pj-ai-uitleg" role="status">Geen namen, adressen, telefoonnummers of bedragen: die gaan niet naar de AI.</span></div>
-                            <div class="gl-v2-notice gl-v2-notice-compact gl-v2-pl-pj-ainote" id="gl-v2-pl-pj-ainote" hidden>
-                                <i class="ph ph-sparkle" aria-hidden="true"></i>
-                                <span id="gl-v2-pl-pj-ainote-tekst"></span>
-                                <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-pj-ongedaan">Ongedaan maken</button>
-                            </div>
-                            <div class="gl-v2-pl-pj-aidetails" id="gl-v2-pl-pj-ai-details" aria-live="polite" hidden>
-                                <b class="gl-v2-pl-pj-kop">Aannames van de AI</b><ul id="gl-v2-pl-pj-ai-aannames"></ul>
-                                <b class="gl-v2-pl-pj-kop" id="gl-v2-pl-pj-ai-vragen-kop">Vragen</b><ul id="gl-v2-pl-pj-ai-vragen"></ul>
-                                <b class="gl-v2-pl-pj-kop">Doorgerekend</b><p id="gl-v2-pl-pj-ai-controle"></p>
-                            </div>
-                        </section>
-                        <section class="gl-v2-pl-pj-sec">
-                            <span class="gl-v2-pl-pj-k" id="gl-v2-pl-pj-lijst-label">2 · Projectsjabloon</span>
-                            <div class="gl-v2-radio-cards gl-v2-pl-pj-kaarten" id="gl-v2-pl-pj-lijst" role="radiogroup" aria-labelledby="gl-v2-pl-pj-lijst-label"></div>
-                            <span class="gl-v2-field-help" id="gl-v2-pl-pj-info"></span>
-                        </section>
-                        <div id="gl-v2-pl-pj-rest" hidden>
-                            <section class="gl-v2-pl-pj-sec">
-                                <span class="gl-v2-pl-pj-k">3 · Het gebouw</span>
-                                <div class="gl-v2-pl-pj-q" id="gl-v2-pl-pj-q-verd">
-                                    <span class="gl-v2-pl-pj-qt"><b>Bouwlagen <span class="gl-v2-pl-pj-aib" hidden><i class="ph ph-sparkle" aria-hidden="true"></i>AI</span></b><small>gelijkvloers + verdiepingen</small></span>
-                                    <span class="gl-v2-pl-pj-stap" role="group" aria-label="Aantal bouwlagen"><button type="button" id="gl-v2-pl-pj-min" aria-label="Eén bouwlaag minder">−</button><b id="gl-v2-pl-pj-verd-t">1</b><button type="button" id="gl-v2-pl-pj-plus" aria-label="Eén bouwlaag meer">+</button></span>
-                                    <input type="hidden" id="gl-v2-pl-pj-verd" value="1" />
-                                </div>
-                                <div class="gl-v2-pl-pj-q" id="gl-v2-pl-pj-q-kelder">
-                                    <span class="gl-v2-pl-pj-qt"><b>Kelder <span class="gl-v2-pl-pj-aib" hidden><i class="ph ph-sparkle" aria-hidden="true"></i>AI</span></b><small>kelder of ondergrondse verdieping</small></span>
-                                    <div class="gl-v2-segmented is-sm" id="gl-v2-pl-pj-kelder-seg" role="group" aria-label="Kelder"><button type="button" data-v="ja">Met kelder</button><button type="button" data-v="nee" class="is-active">Zonder</button></div>
-                                    <input type="checkbox" id="gl-v2-pl-pj-kelder" hidden />
-                                </div>
-                                <div class="gl-v2-pl-pj-q" id="gl-v2-pl-pj-q-dak">
-                                    <span class="gl-v2-pl-pj-qt"><b>Dak <span class="gl-v2-pl-pj-aib" hidden><i class="ph ph-sparkle" aria-hidden="true"></i>AI</span></b></span>
-                                    <div class="gl-v2-segmented is-sm" id="gl-v2-pl-pj-dak-seg" role="group" aria-label="Dak"><button type="button" data-v="" class="is-active">Geen keuze</button><button type="button" data-v="plat">Plat</button><button type="button" data-v="hellend">Hellend</button></div>
-                                    <input type="hidden" id="gl-v2-pl-pj-dak" value="" />
-                                </div>
-                                <div class="gl-v2-pl-pj-q" id="gl-v2-pl-pj-q-lagen">
-                                    <span class="gl-v2-pl-pj-qt"><b>Terrassen of luifels <span class="gl-v2-pl-pj-aib" hidden><i class="ph ph-sparkle" aria-hidden="true"></i>AI</span></b><small>bij de afdek van bouwlaag (leeg = geen)</small></span>
-                                    <div class="gl-v2-pl-lagen" id="gl-v2-pl-pj-lagen" role="group" aria-label="Terrassen of luifels bij de afdek van"></div>
-                                </div>
-                            </section>
-                            <section class="gl-v2-pl-pj-sec" id="gl-v2-pl-pj-q-een">
-                                <span class="gl-v2-pl-pj-k">4 · Planning <span class="gl-v2-pl-pj-aib" hidden><i class="ph ph-sparkle" aria-hidden="true"></i>AI</span></span>
-                                <div class="gl-v2-segmented is-sm" id="gl-v2-pl-pj-een-seg" role="group" aria-label="Aantal planningen"><button type="button" data-v="een">Eén planning voor het gebouw</button><button type="button" data-v="elk" class="is-active" id="gl-v2-pl-pj-elk">Per eenheid</button></div>
-                                <input type="checkbox" id="gl-v2-pl-pj-een" hidden />
-                                <div class="gl-v2-field" id="gl-v2-pl-pj-groep-rij" hidden>
-                                    <span class="gl-v2-field-label">Woningen per planning</span>
-                                    <div class="gl-v2-field-box"><input type="number" id="gl-v2-pl-pj-groep" class="gl-v2-field-input" min="0" max="200" step="1" placeholder="leeg = een planning per eenheid" inputmode="numeric" aria-label="Aantal woningen per planning" /></div>
-                                    <span class="gl-v2-field-help">Bv. 7 bij 14 woningen: één planning voor lot 1 tot 7 en één voor lot 8 tot 14, die elk de taken van één woning bevatten en voor alle woningen in de groep gelden.</span>
-                                </div>
-                                <div id="gl-v2-pl-pj-indeel-rij" hidden>
-                                    <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-pj-indeel-knop"><i class="ph ph-list-checks" aria-hidden="true"></i>Woningen zelf indelen</button>
-                                    <div id="gl-v2-pl-pj-indeel" hidden>
-                                        <span class="gl-v2-field-help">Geef elke woning het nummer van de planning waarin ze komt. Woningen met hetzelfde nummer delen één planning. De volgorde van de nummers is ook de volgorde van de estafette.</span>
-                                        <div id="gl-v2-pl-pj-indeel-lijst" role="group" aria-label="Planning per woning" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px"></div>
-                                    </div>
-                                </div>
-                                <span class="gl-v2-field-help" id="gl-v2-pl-pj-een-help">Bij een appartementsgebouw is één planning de standaard: de werf loopt per bouwlaag, niet per appartement. “Per eenheid” maakt een planning per eenheid.</span>
-                                <label class="gl-v2-toggle-row" for="gl-v2-pl-pj-hoofd" id="gl-v2-pl-pj-hoofd-rij" hidden><input type="checkbox" id="gl-v2-pl-pj-hoofd" class="gl-v2-toggle-switch" checked /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">In de hoofdplanning zetten</span><span class="gl-v2-toggle-desc">enkel als de hoofdplanning nog leeg is. Uit of niet leeg = een aparte planning naast de hoofdplanning</span></span></label>
-                            </section>
-                            <section class="gl-v2-pl-pj-sec" id="gl-v2-pl-pj-q-gevel" hidden>
-                                <span class="gl-v2-pl-pj-k">Gevelafwerking</span>
-                                <div class="gl-v2-pl-pj-q">
-                                    <span class="gl-v2-pl-pj-qt"><b>Welke gevelafwerkingen?</b><small>alles is optioneel; je kan er meerdere kiezen</small></span>
-                                    <div class="gl-v2-segmented is-sm" id="gl-v2-pl-pj-gevel-seg" role="group" aria-label="Gevelafwerkingen (meerdere mogelijk)"><button type="button" data-v="steen" aria-pressed="false">Stenen gevel</button><button type="button" data-v="pleister" aria-pressed="false">Gevelpleister</button><button type="button" data-v="hout" aria-pressed="false">Houten bekleding</button><button type="button" data-v="aluminium" aria-pressed="false">Aluminium bekleding</button></div>
-                                </div>
-                                <span class="gl-v2-field-help">In de planning loopt de stenen gevel mee met de bovenbouw. Gevelpleister, houten en aluminium bekleding starten pas als de bovenbouw af is (eerst de pleister, dan hout of aluminium).</span>
-                            </section>
-                            <section class="gl-v2-pl-pj-sec" id="gl-v2-pl-pj-q-aanpas" hidden>
-                                <span class="gl-v2-pl-pj-k">Planning aanpassen aan dit gebouw <i>optioneel</i></span>
-                                <div class="gl-v2-field">
-                                    <span class="gl-v2-field-label">Bruto vloeroppervlakte per bouwlaag (m²)</span>
-                                    <div class="gl-v2-pl-pj-opp" id="gl-v2-pl-pj-opp" role="group" aria-label="Bruto vloeroppervlakte per bouwlaag"></div>
-                                    <span class="gl-v2-field-help">Voorstel uit de eenheden op elke verdieping, met 15 % erbij voor gemene delen en muren. Pas aan wat niet klopt. Met deze cijfers rekenen de normen van het sjabloon.</span>
-                                </div>
-                                <div class="gl-v2-pl-pj-aibalk"><button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-pj-aanpas"><i class="ph ph-sparkle" aria-hidden="true"></i>Pas de planning aan de beschrijving aan</button><span class="gl-v2-field-help" id="gl-v2-pl-pj-aanpas-uitleg" role="status">Leest eerst bouwlagen, kelder, dak en gevel uit de tekst bij stap 1 en past dan de planning aan. Er wordt niets bewaard.</span></div>
-                                <div id="gl-v2-pl-pj-aanpas-res" hidden>
-                                    <p class="gl-v2-pl-pj-duur" id="gl-v2-pl-pj-duur" role="status"></p>
-                                    <div id="gl-v2-pl-pj-wijzigingen"></div>
-                                    <details class="gl-v2-pl-pj-tabel"><summary>Alle taken met hun duur</summary><div id="gl-v2-pl-pj-rijen"></div></details>
-                                    <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-pj-aanpas-weg">Wijzigingen wissen</button>
-                                </div>
-                            </section>
-                            <section class="gl-v2-pl-pj-sec" id="gl-v2-pl-pj-q-vervang" hidden>
-                                <span class="gl-v2-pl-pj-k">Bestaande planning</span>
-                                <label class="gl-v2-toggle-row" for="gl-v2-pl-pj-vervang"><input type="checkbox" id="gl-v2-pl-pj-vervang" class="gl-v2-toggle-switch" /><span class="gl-v2-toggle-text"><span class="gl-v2-toggle-label">Bestaande planning eerst verwijderen</span><span class="gl-v2-toggle-desc">alle plannings van de woningen en de fases en taken van de hoofdplanning gaan weg, daarna komt de nieuwe planning. Kan niet ongedaan gemaakt worden; het traject en de schijven blijven staan</span></span></label>
-                            </section>
-                            <section class="gl-v2-pl-pj-sec" id="gl-v2-pl-pj-q-startna" hidden>
-                                <span class="gl-v2-pl-pj-k">5 · Start van de woningen</span>
-                                @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-pj-startna", "startna", ""))
-                                <span class="gl-v2-field-help">Enkel bij een sjabloon met de planning van het project zelf (bv. de wegenis). Je kan de startdatum per planning daarna nog aanpassen.</span>
-                            </section>
-                        </div>
-                    </div>
-                    <aside class="gl-v2-pl-pj-rechts" aria-label="Wat er gebeurt">
-                        <div class="gl-v2-pl-pj-rh"><b>Wat er gebeurt</b><small>live voor de antwoorden links</small></div>
-                        <div id="gl-v2-pl-pj-voorbeeld" class="gl-v2-pl-pj-kaartlijst" aria-live="polite">
-                            <p class="gl-v2-pl-pj-leeg" id="gl-v2-pl-pj-leeg">Kies links een projectsjabloon om te zien wat er gebeurt.</p>
-                        </div>
-                    </aside>
-                </div>
-                <div class="modal-footer">
-                    <span class="gl-v2-pl-pj-fs" id="gl-v2-pl-pj-fs"></span>
-                    <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-pj-fout" role="alert" hidden></span>
-                    <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Annuleren</button>
-                    <button type="submit" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-pj-ok" disabled><i class="ph ph-check" aria-hidden="true"></i>Toepassen</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    @* Vraagt actie (59i): kies eerst wat klopt, dan afvinken of schijven markeren (gevuld door gl-v2-projecten-planning.js) *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal gl-v2-pl-vr-modal" id="gl-v2-pl-vr" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-vr-titel">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-md-down">
             <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
@@ -519,12 +436,15 @@
                 <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-vg-titel">Voorganger</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body gl-v2-pl-vg-body">
                     <p class="gl-v2-pl-vg-zin" id="gl-v2-pl-vg-zin"></p>
+                    <div class="gl-v2-pl-vg-beeld" id="gl-v2-pl-vg-beeld" aria-hidden="true"></div>
                     <div class="gl-v2-pl-vg-velden">
                         <div class="gl-v2-field-full">@await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-vg-soort", "soort", "Soort"))</div>
-                        <div class="gl-v2-field">
+                        <div class="gl-v2-field gl-v2-field-full">
                             <label class="gl-v2-field-label" for="gl-v2-pl-vg-wacht">Wachttijd in werkdagen</label>
-                            <div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-vg-wacht" step="1" min="-2000" max="2000" /></div>
-                            <span class="gl-v2-field-help">Negatief = de taak mag al eerder beginnen (overlap).</span>
+                            <div class="gl-v2-pl-vg-wachtrij">
+                                <span class="gl-v2-pl-pj-stap is-veld"><button type="button" data-vg-stap="-1" aria-label="Eén werkdag minder">−</button><input type="number" id="gl-v2-pl-vg-wacht" step="1" min="-2000" max="2000" inputmode="numeric" /><button type="button" data-vg-stap="1" aria-label="Eén werkdag meer">+</button></span>
+                                <span class="gl-v2-field-help">Negatief = de taak mag al eerder beginnen (overlap).</span>
+                            </div>
                         </div>
                         <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-vg-fout" role="alert" hidden></span>
                     </div>
@@ -597,18 +517,25 @@
     <div class="modal fade gl-v2-modal-form" id="gl-v2-pl-se" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-se-titel">
         <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
             <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
-                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-se-titel"></h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="modal-header gl-v2-pl-pj-kop-rij"><div><h2 class="modal-title" id="gl-v2-pl-se-titel"></h2><span class="gl-v2-pl-pj-sub" id="gl-v2-pl-se-zin"></span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body gl-v2-pl-se-body">
-                    <span class="gl-v2-field-help" id="gl-v2-pl-se-zin"></span>
                     <div class="gl-v2-field" id="gl-v2-pl-se-dagen-veld">
                         <label class="gl-v2-field-label" for="gl-v2-pl-se-dagen">Aantal werkdagen</label>
-                        <div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-se-dagen" step="1" min="-2000" max="2000" placeholder="bv. 5 of -3" /></div>
-                        <span class="gl-v2-field-help">Een negatief getal schuift vroeger.</span>
+                        <div class="gl-v2-pl-se-dagenrij">
+                            <span class="gl-v2-pl-pj-stap is-veld"><button type="button" data-se-stap="-1" aria-label="Eén werkdag minder">−</button><input type="text" id="gl-v2-pl-se-dagen" inputmode="numeric" /><button type="button" data-se-stap="1" aria-label="Eén werkdag meer">+</button></span>
+                            <span class="gl-v2-pl-se-snel" role="group" aria-label="Snelkeuze"><button type="button" data-se-dagen="-5">−5</button><button type="button" data-se-dagen="-1">−1</button><button type="button" data-se-dagen="1">+1</button><button type="button" data-se-dagen="5">+5</button><button type="button" data-se-dagen="10">+10</button></span>
+                        </div>
+                        <span class="gl-v2-field-help">Negatief schuift vroeger. Afgeronde taken blijven staan.</span>
                     </div>
-                    <div class="gl-v2-field-full" id="gl-v2-pl-se-uitv-veld">@await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-se-uitv", "uitvoerder", "Uitvoerder"))</div>
+                    <div class="gl-v2-notice gl-v2-notice-compact is-warning" id="gl-v2-pl-se-gevolg" role="status" hidden><i class="ph ph-warning" aria-hidden="true"></i><span></span></div>
+                    <div class="gl-v2-field" id="gl-v2-pl-se-uitv-veld">
+                        <div class="gl-v2-field-box"><input type="search" class="gl-v2-field-input" id="gl-v2-pl-se-zoek" placeholder="Zoek een leverancier van dit project" aria-label="Zoek een leverancier van dit project" /></div>
+                        <div class="gl-v2-pl-se-uitvlijst" id="gl-v2-pl-se-uitvlijst" role="listbox" aria-label="Uitvoerder"></div>
+                    </div>
                     <div class="gl-v2-field" id="gl-v2-pl-se-naam-veld">
-                        <label class="gl-v2-field-label" for="gl-v2-pl-se-naam">Naam van de fase</label>
-                        <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-se-naam" maxlength="200" /></div>
+                        <label class="gl-v2-field-label" for="gl-v2-pl-se-naam">Naam van de fase <span class="gl-v2-field-req" aria-hidden="true">*</span></label>
+                        <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-se-naam" maxlength="200" placeholder="bv. Gevelbekleding" /></div>
+                        <div class="gl-v2-pl-se-plaats" id="gl-v2-pl-se-plaats"></div>
                     </div>
                     <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-se-fout" role="alert" hidden></span>
                 </div>
@@ -620,25 +547,25 @@
         </div>
     </div>
 
-    @* Sjabloon toepassen op woningen of gebouwen (TYPE 2 formulier-modal) *@
-    <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-sj-toepas" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-sj-toepas-titel">
-        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-md-down">
+    @* Sjabloon toepassen op woningen of gebouwen (69d): 780 breed, één rij per eenheid, de vragen van het sjabloon als kolommen *@
+    <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal gl-v2-pl-sjt" id="gl-v2-pl-sj-toepas" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-sj-toepas-titel">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
             <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
-                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-sj-toepas-titel">Sjabloon toepassen</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
-                <div class="modal-body">
-                    <div class="gl-v2-field-full">
-                        @await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-sj-kies", "sjabloon", "Sjabloon"))
-                        <span class="gl-v2-field-help" id="gl-v2-pl-sj-info"></span>
-                    </div>
-                    <div class="gl-v2-field gl-v2-field-full" id="gl-v2-pl-sj-bouwdelen-wrap" hidden>
-                        <span class="gl-v2-field-label">Woningen en gebouwen</span>
+                <div class="modal-header gl-v2-pl-pj-kop-rij"><div><h2 class="modal-title" id="gl-v2-pl-sj-toepas-titel">Sjabloon toepassen</h2><span class="gl-v2-pl-pj-sub">@Model.ProjectName · planningssjabloon op eenheden</span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="modal-body gl-v2-pl-sjt-body">
+                    <div>@await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-sj-kies", "sjabloon", "Sjabloon"))</div>
+                    <div class="gl-v2-pl-sjt-info" id="gl-v2-pl-sj-info" aria-live="polite"></div>
+                    <div class="gl-v2-notice gl-v2-notice-compact is-info" id="gl-v2-pl-sj-project" hidden><i class="ph ph-info" aria-hidden="true"></i><span>Dit sjabloon hoort bij het hele project, niet bij een woning. Zet het meestal in de <b>hoofdplanning</b>.</span></div>
+                    <div class="gl-v2-field" id="gl-v2-pl-sj-bouwdelen-wrap" hidden>
+                        <span class="gl-v2-field-label" id="gl-v2-pl-sj-bouwdelen-label">Woningen en gebouwen</span>
                         <span class="gl-v2-field-help" id="gl-v2-pl-sj-bouwdelen-help"></span>
-                        <div class="gl-v2-pl-sj-tabel" id="gl-v2-pl-sj-tabel" role="group" aria-label="Woningen en gebouwen"></div>
+                        <div class="gl-v2-pl-sj-tabel" id="gl-v2-pl-sj-tabel" role="group" aria-labelledby="gl-v2-pl-sj-bouwdelen-label"></div>
                     </div>
-                    <span class="gl-v2-field-help gl-v2-field-full gl-v2-pl-sj-fout" id="gl-v2-pl-sj-fout" role="alert" hidden></span>
+                    <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-sj-fout" role="alert" hidden></span>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-sj-verwijder" id="gl-v2-pl-sj-verwijder" hidden><i class="ph ph-trash" aria-hidden="true"></i>Sjabloon verwijderen</button>
+                    <span class="gl-v2-pl-sjt-tel" id="gl-v2-pl-sj-tel" role="status"></span>
                     <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Annuleren</button>
                     <button type="submit" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-sj-ok">Toepassen</button>
                 </div>
@@ -646,20 +573,20 @@
         </div>
     </div>
 
-    @* Planning bewaren als sjabloon *@
+    @* Planning bewaren als sjabloon (69d): eerst wat er bewaard wordt *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-sj-bewaar" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-sj-bewaar-titel">
         <div class="modal-dialog modal-dialog-centered modal-fullscreen-md-down">
             <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
-                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-sj-bewaar-titel">Bewaren als sjabloon</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
-                <div class="modal-body">
-                    <p class="gl-v2-pl-sj-uitleg" id="gl-v2-pl-sj-bewaar-uitleg"></p>
-                    <div class="gl-v2-field gl-v2-field-full"><label class="gl-v2-field-label" for="gl-v2-pl-sj-naam">Naam van het sjabloon</label><div class="gl-v2-field-box"><input class="gl-v2-field-input" id="gl-v2-pl-sj-naam" maxlength="200" required /></div></div>
-                    <div class="gl-v2-field gl-v2-field-full"><label class="gl-v2-field-label" for="gl-v2-pl-sj-besch">Omschrijving <span class="gl-v2-pl-sj-optioneel">· optioneel</span></label><div class="gl-v2-field-box"><input class="gl-v2-field-input" id="gl-v2-pl-sj-besch" maxlength="1000" /></div></div>
-                    <span class="gl-v2-field-help gl-v2-field-full gl-v2-pl-sj-fout" id="gl-v2-pl-sj-bewaar-fout" role="alert" hidden></span>
+                <div class="modal-header gl-v2-pl-pj-kop-rij"><div><h2 class="modal-title" id="gl-v2-pl-sj-bewaar-titel">Bewaren als sjabloon</h2><span class="gl-v2-pl-pj-sub">Je kan het daarna op andere woningen of gebouwen toepassen</span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="modal-body gl-v2-pl-sjt-body">
+                    <div class="gl-v2-pl-sjt-info" id="gl-v2-pl-sj-bewaar-uitleg"></div>
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="gl-v2-pl-sj-naam">Naam van het sjabloon <span class="gl-v2-field-req" aria-hidden="true">*</span></label><div class="gl-v2-field-box"><input class="gl-v2-field-input" id="gl-v2-pl-sj-naam" maxlength="200" required /></div></div>
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="gl-v2-pl-sj-besch">Omschrijving <span class="gl-v2-pl-sj-optioneel">· optioneel</span></label><div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea class="gl-v2-field-input" id="gl-v2-pl-sj-besch" rows="3" maxlength="1000" placeholder="bv. 3 bouwlagen, kelder, hellend dak"></textarea></div></div>
+                    <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-sj-bewaar-fout" role="alert" hidden></span>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Annuleren</button>
-                    <button type="submit" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-sj-bewaar-ok">Bewaren</button>
+                    <button type="submit" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-sj-bewaar-ok"><i class="ph ph-check" aria-hidden="true"></i>Bewaren</button>
                 </div>
             </form>
         </div>
@@ -842,9 +769,13 @@
     <script id="gl-v2-pl-config" type="application/json">
     {
         "projectId": @Model.ProjectId,
+        "scherm": "@Model.Scherm",
+        "planningUrl": "@Html.Raw(planningUrl)",
+        "pjSchermUrl": "@Html.Raw(Url.Action("Index", "ProjectPlanning", new { projectId = Model.ProjectId, scherm = "projectsjabloon" }))",
         "commandoUrl": "@Url.Action("Commando", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "staatUrl": "@Url.Action("Staat", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectEditUrl": "@Url.Action("Edit", "Projecten", new { projectid = Model.ProjectId })",
+        "verlofUrl": "@Url.Action("Vacationdays", "Instellingen")",
         "puntenUrl": "@Url.Action("Index", "ProjectsIssues", new { projectId = Model.ProjectId })",
         "importControleUrl": "@Url.Action("ImportControle", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "koppelUrl": "@Url.Action("Koppeling", "ProjectPlanning", new { projectId = Model.ProjectId })",

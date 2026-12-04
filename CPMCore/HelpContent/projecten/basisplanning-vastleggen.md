@@ -6,7 +6,7 @@ treeOrder: 9
 role: Projectleider
 device: Desktop · tablet
 minutes: 4
-updated: 2026-11-15
+updated: 2026-12-04
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, planning-bijhouden-tijdens-de-bouw, planning-lezen-en-opvolgen
@@ -27,7 +27,7 @@ faq:
   - q: Is de basisplanning ook weg als ik taken verwijder?
     a: De basis zit bij de taak. Verwijder je een taak, dan verdwijnt ook haar basis. Een nieuwe taak heeft geen basis tot je opnieuw vastlegt.
   - q: Kan ik ongedaan maken dat ik de basis vastlegde?
-    a: Ja, direct daarna met Ongedaan maken in de balk bovenaan. Later niet meer.
+    a: Ja, direct daarna met Ongedaan maken in de melding linksonder. Later niet meer.
 ---
 ## Het juiste moment kiezen
 
