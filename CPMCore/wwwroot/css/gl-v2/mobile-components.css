@@ -43,7 +43,7 @@
     .gl-v2-m-card-icon { width: 28px; height: 28px; flex: none; border-radius: 8px; background: #D6E5CC; color: var(--gl-v2-primary); display: flex; align-items: center; justify-content: center; font-size: 15px; }
     .gl-v2-m-count { font: 600 11px var(--gl-v2-font-sans); color: #4A5B48; background: #EDEFEB; border-radius: 9px; padding: 1px 7px; }
     .gl-v2-m-spacer { flex: 1; }
-    .gl-v2-m-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; font: 600 13px var(--gl-v2-font-sans); color: var(--gl-v2-primary); text-decoration: none; }
+    .gl-v2-m-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; border: 0; background: none; cursor: pointer; font: 600 13px var(--gl-v2-font-sans); color: var(--gl-v2-primary); text-decoration: none; }
     .gl-v2-m-inner { padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
 
     /* ── Rij (.mx-row/.mx-rt), "Alle N …"-rij (.mx-all), ronde knop (.mx-rb), avatar (.mx-av) ──────────────────────────── */
