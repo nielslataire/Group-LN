@@ -136,6 +136,84 @@ public class PlanningServiceTests
         Assert.Empty(await db.PlanningAfhankelijkheid.ToListAsync());
     }
 
+    private static PlanningCommando Kies(PlanningStaat s, string actie, Dictionary<string, JsonElement>? velden, params string[] wbs) => new()
+    {
+        Type = "selectie", Actie = actie, Versie = s.Versie, Velden = velden,
+        Items = wbs.Select(w => new PlanningItemRef { Soort = Rij(s, w).Soort, Id = Rij(s, w).Id }).ToList(),
+    };
+
+    private static async Task<(PlanningService Svc, PlanningStaat Staat)> MetVierTaken()
+    {
+        var (svc, _, s) = await MetTweeTaken();
+        var fase = Rij(s, "1").Id;
+        s = (await svc.Voer(ProjectId, Taak(s.Versie, fase, "Dak", 2), "u1")).Staat!;
+        s = (await svc.Voer(ProjectId, Taak(s.Versie, fase, "Ramen", 2), "u1")).Staat!;
+        return (svc, s);
+    }
+
+    private static string Namen(PlanningStaat s) => string.Join(" | ", s.Rijen.Select(r => r.Wbs + " " + r.Naam));
+
+    [Fact]
+    public async Task Aangevinkte_taken_schuiven_als_blok_en_gaan_in_een_nieuwe_fase()
+    {
+        var (svc, s) = await MetVierTaken();
+
+        var op = await svc.Voer(ProjectId, Kies(s, "omhoog", null, "1.3", "1.4"), "u1");
+        Assert.True(op.Ok, op.Fout);
+        Assert.Equal("1 Ruwbouw | 1.1 Graafwerken | 1.2 Dak | 1.3 Ramen | 1.4 Funderingen", Namen(op.Staat!));
+
+        var neer = await svc.Voer(ProjectId, Kies(op.Staat!, "omlaag", null, "1.2", "1.3"), "u1");
+        Assert.Equal("1 Ruwbouw | 1.1 Graafwerken | 1.2 Funderingen | 1.3 Dak | 1.4 Ramen", Namen(neer.Staat!));
+
+        var nieuw = await svc.Voer(ProjectId, Kies(neer.Staat!, "nieuweFase", V(("naam", "Dichtmaken")), "1.3", "1.4"), "u1");
+        Assert.True(nieuw.Ok, nieuw.Fout);
+        Assert.Equal("1 Ruwbouw | 1.1 Graafwerken | 1.2 Funderingen | 1.3 Dichtmaken | 1.3.1 Dak | 1.3.2 Ramen", Namen(nieuw.Staat!));
+
+        var ongedaan = await svc.Voer(ProjectId, new PlanningCommando { Type = "herstel", Momentopname = nieuw.Undo, Versie = nieuw.Staat!.Versie }, "u1");
+        Assert.True(ongedaan.Ok, ongedaan.Fout);
+        Assert.Equal(Namen(neer.Staat!), Namen(ongedaan.Staat!));
+        nieuw = await svc.Voer(ProjectId, Kies(ongedaan.Staat!, "nieuweFase", V(("naam", "Dichtmaken")), "1.3", "1.4"), "u1");
+
+        var uit = await svc.Voer(ProjectId, Kies(nieuw.Staat!, "uitspringen", null, "1.3.1", "1.3.2"), "u1");
+        Assert.True(uit.Ok, uit.Fout);
+        Assert.Equal("1 Ruwbouw | 1.1 Graafwerken | 1.2 Funderingen | 1.3 Dichtmaken | 1.4 Dak | 1.5 Ramen", Namen(uit.Staat!));
+
+        var terug = await svc.Voer(ProjectId, Kies(uit.Staat!, "inspringen", null, "1.4", "1.5"), "u1");
+        Assert.Equal("1 Ruwbouw | 1.1 Graafwerken | 1.2 Funderingen | 1.3 Dichtmaken | 1.3.1 Dak | 1.3.2 Ramen", Namen(terug.Staat!));
+    }
+
+    [Fact]
+    public async Task Voortgang_en_verschuiven_gelden_voor_alle_aangevinkte_taken_ook_via_hun_fase()
+    {
+        var (svc, s) = await MetVierTaken();
+
+        var half = await svc.Voer(ProjectId, Kies(s, "voortgang", V(("voortgang", 50)), "1.3", "1.4"), "u1");
+        Assert.True(half.Ok, half.Fout);
+        Assert.Equal(new[] { 50, 50 }, new[] { Rij(half.Staat!, "1.3").Voortgang, Rij(half.Staat!, "1.4").Voortgang });
+        Assert.Equal(0, Rij(half.Staat!, "1.1").Voortgang);
+
+        var schuif = await svc.Voer(ProjectId, Kies(s = half.Staat!, "verschuif", V(("dagen", 5)), "1.1"), "u1");
+        Assert.True(schuif.Ok, schuif.Fout);
+        Assert.Equal("2026-11-23", Rij(schuif.Staat!, "1.1").Start);
+
+        var alles = await svc.Voer(ProjectId, Kies(schuif.Staat!, "voltooid", null, "1"), "u1");
+        Assert.True(alles.Ok, alles.Fout);
+        Assert.All(alles.Staat!.Rijen.Where(r => r.Soort == "taak"), r => Assert.True(r.Afgerond));
+        var niets = await svc.Voer(ProjectId, Kies(alles.Staat!, "voltooid", null, "1"), "u1");
+        Assert.False(niets.Ok);
+    }
+
+    [Fact]
+    public async Task Een_verouderde_versie_zegt_wie_intussen_wijzigde()
+    {
+        var (svc, _, s) = await MetTweeTaken();
+        var uit = await svc.Voer(ProjectId, new PlanningCommando { Type = "wijzig", Soort = "taak", Id = Rij(s, "1.1").Id, Versie = s.Versie - 1, Velden = V(("duur", 7)) }, "u1");
+        Assert.True(uit.Conflict);
+        Assert.NotNull(uit.GewijzigdOm);
+        Assert.EndsWith("Z", uit.GewijzigdOm);
+        Assert.Equal(5, Rij(uit.Staat!, "1.1").Duur);
+    }
+
     [Fact]
     public async Task Een_afgeronde_taak_schuift_niet_mee_met_haar_fase()
     {

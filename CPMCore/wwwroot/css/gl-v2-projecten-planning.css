@@ -883,3 +883,81 @@ body.gl-v2-pl-is-dragging[data-pl-drag="koppel"], body.gl-v2-pl-is-dragging[data
 .gl-v2-pl-pj-tabel th:first-child, .gl-v2-pl-pj-tabel td:first-child { text-align: left; white-space: normal; }
 .gl-v2-pl-pj-tabel td small { display: block; color: var(--gl-v2-muted); font-size: 11px; }
 .gl-v2-pl-pj-tabel tr.is-anders td { background: #F6EEDC; }
+
+/* ── Meerdere rijen aanvinken (59a punt 15): vakje in de WBS-kolom, donkere balk onderaan ── */
+.gl-v2 .gl-v2-pl-lh .is-wbs, .gl-v2 .gl-v2-pl-r .gl-v2-pl-c.is-wbs { position: relative; display: flex; align-items: center; }
+.gl-v2 .gl-v2-pl-lh .is-wbs em, .gl-v2 .gl-v2-pl-c.is-wbs em { font-style: normal; min-width: 0; overflow: hidden; white-space: nowrap; }
+.gl-v2 .gl-v2-pl-sel { position: absolute; left: 4px; width: 13px; height: 13px; margin: 0; accent-color: var(--gl-v2-primary); cursor: pointer; opacity: 0; }
+.gl-v2 .gl-v2-pl-r:hover .gl-v2-pl-sel, .gl-v2 .gl-v2-pl-lh:hover .gl-v2-pl-sel, .gl-v2 .gl-v2-pl-sel:focus-visible, .gl-v2 #gl-v2-pl-list.is-selecting .gl-v2-pl-sel { opacity: 1; }
+.gl-v2 .gl-v2-pl-r:hover .is-wbs em, .gl-v2 .gl-v2-pl-lh:hover .is-wbs em, .gl-v2 .gl-v2-pl-r:focus-within .is-wbs em, .gl-v2 #gl-v2-pl-list.is-selecting .is-wbs em { padding-left: 17px; font-size: 9.5px; letter-spacing: 0; }
+.gl-v2 .gl-v2-pl-r .gl-v2-pl-c.is-wbs, .gl-v2 .gl-v2-pl-lh .is-wbs { padding-left: 4px; padding-right: 0; }
+.gl-v2 #gl-v2-pl-list .gl-v2-pl-r.is-checked { background: var(--gl-v2-primary-tint); }
+.gl-v2 #gl-v2-pl-list .gl-v2-pl-r.is-mee { background: var(--gl-v2-hover-tint); }
+.gl-v2-pl-selbar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1040; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 14px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 10px 8px 16px; border-radius: 14px; background: #2C3B2A; color: #fff; box-shadow: 0 14px 34px -12px rgba(31, 42, 30, .55); font: 600 12.5px var(--gl-v2-font-sans, 'IBM Plex Sans', sans-serif); }
+.gl-v2-pl-selbar[hidden] { display: none; }
+.gl-v2-pl-selbar b { white-space: nowrap; }
+.gl-v2-pl-selgroep { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+.gl-v2-pl-selgroep + .gl-v2-pl-selgroep { border-left: 1px solid rgba(255, 255, 255, .22); padding-left: 12px; }
+.gl-v2-pl-selbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.gl-v2-pl-selbar button:hover { background: rgba(255, 255, 255, .14); }
+.gl-v2-pl-selbar button:focus-visible { outline: 2px solid #C9A96E; outline-offset: 1px; }
+.gl-v2-pl-selbar button.is-danger { color: #F4C7C3; }
+.gl-v2-pl-selpct { display: inline-flex; align-items: center; margin-left: 4px; padding-right: 7px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); }
+.gl-v2-pl-selbar .gl-v2-pl-selpct button { min-width: 30px; padding: 0 5px; }
+.gl-v2-pl-selpct em { font-style: normal; opacity: .75; }
+.gl-v2-pl-selbar button.gl-v2-pl-selx { min-width: 32px; padding: 0; }
+.heeft-selectie .gl-v2-pl-opslaan { bottom: 96px; }
+.heeft-selectie #gl-v2-pl-card { margin-bottom: 76px; }
+@media (max-width: 1250px) { .gl-v2-pl-selbar button[title] span { display: none; } .gl-v2-pl-selbar button[title] { min-width: 36px; } }
+.gl-v2-modal-form .modal-body.gl-v2-pl-se-body, .gl-v2-modal-form .modal-body.gl-v2-pl-cf-body { display: flex; flex-direction: column; gap: 12px; }
+.gl-v2-pl-se-body [hidden] { display: none !important; }
+
+/* ── Iemand anders wijzigde intussen (59c) ── */
+.gl-v2-pl-cf-body p { margin: 0; font: 450 13px/1.5 var(--gl-v2-font-sans); }
+.gl-v2-pl-cf-body ul { margin: 0; padding: 10px 12px 10px 28px; border-radius: var(--gl-v2-radius-sm); background: var(--gl-v2-hover-tint); font: 450 12.5px/1.6 var(--gl-v2-font-sans); }
+.gl-v2-pl-cf-body ul:empty { display: none; }
+.gl-v2-pl-cf-body p.gl-v2-pl-cf-oordeel { font-weight: 600; color: var(--gl-v2-primary); }
+.gl-v2-pl-cf-body p.gl-v2-pl-cf-oordeel.is-botsing { color: #8A6A32; }
+.gl-v2-pl-cf-rij { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 9px 12px; margin-bottom: 6px; border: 1px solid var(--gl-v2-hairline); border-radius: var(--gl-v2-radius-sm); }
+.gl-v2-pl-cf-rij > span:first-child { display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px; font: 600 13px var(--gl-v2-font-sans); }
+.gl-v2-pl-cf-rij small { font: 450 11.5px/1.5 var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+.gl-v2-pl-cf-keuze { display: flex; gap: 14px; }
+.gl-v2-pl-cf-keuze label { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 32px; font: 500 12.5px var(--gl-v2-font-sans); cursor: pointer; }
+.gl-v2-pl-cf-keuze input { accent-color: var(--gl-v2-primary); }
+
+/* ── Tablet (59a punt 16): smalle takenlijst met enkel nummer en taak, grotere aanraakdoelen ── */
+@container pl-list (max-width: 299.98px) {
+    .gl-v2 .gl-v2-pl-lh, .gl-v2 .gl-v2-pl-r { grid-template-columns: 46px minmax(0, 1fr) 30px; }
+    .gl-v2 .gl-v2-pl-lh .c-einde, .gl-v2 .gl-v2-pl-r .c-einde { display: none; }
+}
+.gl-v2 #gl-v2-pl-lijstbreed { display: none; }
+@media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) { .gl-v2 #gl-v2-pl-lijstbreed { display: inline-flex; } }
+@media (pointer: coarse) {
+    .gl-v2 .gl-v2-pl-card .gl-v2-pl-split { width: 24px; right: -12px; }
+    .gl-v2 .gl-v2-pl-card .gl-v2-pl-split::after { left: 11px; background: var(--gl-v2-hairline); }
+    .gl-v2 .gl-v2-pl-sel { left: 3px; width: 17px; height: 17px; opacity: 1; }
+    .gl-v2 #gl-v2-pl-list .is-wbs em { padding-left: 19px; font-size: 9px; }
+    .gl-v2 .gl-v2-pl-card .gl-v2-segmented button, .gl-v2 .gl-v2-pl-card .gl-v2-pl-toggle, .gl-v2 .gl-v2-pl-card .gl-v2-btn-text { min-height: 40px; }
+    .gl-v2 .gl-v2-pl-card .gl-v2-pl-rowmenu { width: 30px; height: 32px; opacity: 1; }
+    .gl-v2-pl-selbar button { min-width: 40px; min-height: 44px; }
+}
+
+/* ── Fiche bij een balk (59a punt 12) ── */
+.gl-v2-pl-fiche { position: fixed; z-index: 1190; width: max-content; max-width: min(380px, calc(100vw - 16px)); padding: 10px 14px 11px; border-radius: 12px; background: var(--gl-v2-surface, #fff); box-shadow: 0 0 0 1px rgba(44, 59, 42, .12), 0 16px 34px -14px rgba(31, 42, 30, .45); font: 450 12px/1.45 var(--gl-v2-font-sans, 'IBM Plex Sans', sans-serif); color: var(--gl-v2-ink, #2C3B2A); pointer-events: none; }
+.gl-v2-pl-fiche[hidden] { display: none; }
+.gl-v2-pl-fiche > b { display: block; margin-bottom: 5px; font-size: 13px; }
+.gl-v2-pl-fiche dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 0; }
+.gl-v2-pl-fiche dt { font-weight: 500; color: var(--gl-v2-muted, #6b7568); }
+.gl-v2-pl-fiche dd { margin: 0; }
+.gl-v2-pl-fiche dd b { font-weight: 600; color: var(--gl-v2-primary, #00532D); white-space: nowrap; }
+
+/* ── Planning naar de aannemer sturen ── */
+.gl-v2-modal-form .modal-body.gl-v2-pl-am-body { display: flex; flex-direction: column; gap: 12px; }
+.gl-v2-pl-am-adressen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.gl-v2-pl-am-adressen:empty { display: none; }
+.gl-v2-pl-am-adres { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--gl-v2-hairline); background: var(--gl-v2-surface, #fff); font: 500 11.5px var(--gl-v2-font-sans); color: var(--gl-v2-primary, #00532D); cursor: pointer; }
+.gl-v2-pl-am-adres:hover { background: var(--gl-v2-hover-tint); }
+.gl-v2-modal-form .modal-footer .gl-v2-btn.gl-v2-pl-am-kijk { margin-right: auto; }
+
+/* ── Label Alleen lezen (59c) ── */
+.gl-v2-pl-ro { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--gl-v2-gold-tint, #F6EEDC); font: 700 10px var(--gl-v2-font-sans); letter-spacing: .08em; color: #6B5226; white-space: nowrap; }

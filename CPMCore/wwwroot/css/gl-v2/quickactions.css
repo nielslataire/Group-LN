@@ -290,14 +290,25 @@
     .gl-v2-qa-rail-active span { font: 600 9.5px/1.2 var(--gl-v2-font-sans); word-break: break-word; }
     .gl-v2-qa-rail-active[hidden] { display: none; }
 
+    /* De knop zelf moet hier ook kaal zijn: zonder deze regels tonen <button> en <a> de standaardopmaak van de browser */
     .gl-v2-mobile-quickaction {
         flex: none;
         width: 100%;
+        display: flex;
         flex-direction: column;
+        align-items: center;
         gap: 4px;
         padding: 9px 4px;
-        font-size: 10.5px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--gl-v2-surface);
+        text-decoration: none;
+        font: 500 10.5px var(--gl-v2-font-sans);
+        cursor: pointer;
     }
+    .gl-v2-mobile-quickaction:hover { background: rgba(255, 255, 255, .12); color: var(--gl-v2-surface); }
+    .gl-v2-mobile-quickaction:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
     .gl-v2-mobile-quickaction i { font-size: 21px; }
 
     /* Sheet dockt naast de rail i.p.v. onderaan het scherm — zelfde element/JS (optie 6b), enkel de

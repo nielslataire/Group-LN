@@ -13,7 +13,7 @@ namespace ServiceCore.Planning;
 /// Een fase is een <see cref="PlanningSectie"/>, een taak een <see cref="PlanningTaak"/> (duur 0 = mijlpaal). Start en einde van een taak
 /// worden na elke wijziging herberekend en in <c>Startdatum</c>/<c>Einddatum</c> bewaard, zodat traject en dashboards ze kunnen lezen.
 /// </summary>
-public class PlanningService : IPlanningService
+public partial class PlanningService : IPlanningService
 {
     private static readonly CultureInfo Nl = CultureInfo.GetCultureInfo("nl-BE");
     private static readonly Regex VoorgangerRegex = new(@"^\s*(?:([^:;,]+?)\s*:\s*)?(\d+(?:\.\d+)*)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+)?\s*d?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -781,11 +781,14 @@ public class PlanningService : IPlanningService
         var huidigeVersie = d.Kop?.Versie ?? 0;
         if (c.Versie != huidigeVersie)
         {
+            var nu = await Bouw(d, Rekenen(d), d.Doel(c.PlanningId));
             return new PlanningUitkomst
             {
                 Conflict = true,
                 Fout = "Iemand anders wijzigde de planning intussen. De pagina wordt herladen.",
-                Staat = await Bouw(d, Rekenen(d), d.Doel(c.PlanningId)),
+                GewijzigdDoor = nu.Gebruikers.FirstOrDefault(g => g.Id == d.Kop?.ModifiedByUserId)?.Naam,
+                GewijzigdOm = d.Kop?.ModifiedDate is DateTime om ? DateTime.SpecifyKind(om, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) : null,
+                Staat = nu,
             };
         }
 
@@ -812,6 +815,7 @@ public class PlanningService : IPlanningService
                 "verwijder" => await Verwijder(d, c),
                 "verplaats" => await Verplaats(d, c, bewerkt),
                 "verschuifFase" => VerschuifFase(d, c, bewerkt),
+                "selectie" => await Selectie(d, c, bewerkt),
                 "voorgangerToevoegen" => VoorgangerToevoegen(d, c, bewerkt),
                 "voorgangerVerwijderen" => VoorgangerVerwijderen(d, c, bewerkt),
                 "basisVastleggen" => BasisVastleggen(d),
@@ -1730,7 +1734,13 @@ public class PlanningService : IPlanningService
         if (taken.Count == 0) return "Deze fase heeft geen taken meer die kunnen verschuiven.";
         if (k == 0) return null;
         bewerkt.Add(fase.Sleutel);
+        Verschuif(d, dr, taken, k);
+        return null;
+    }
 
+    /// <summary>Schuift een verzameling taken samen op: enkel wat ze op hun plaats houdt wordt aangepast, de onderlinge opvolgers volgen vanzelf.</summary>
+    private static void Verschuif(Data d, Doorgerekend dr, List<PlanningTaak> taken, int k)
+    {
         var binnen = taken.Select(t => t.Id).ToHashSet();
         foreach (var t in taken)
         {
@@ -1745,7 +1755,6 @@ public class PlanningService : IPlanningService
                 t.BeperkingDatum = d.Kalender.Voeg(dr.Resultaat.Taken[t.Id].Start, k, dr.MetVerlet);
             }
         }
-        return null;
     }
 
     private async Task<string?> Verplaats(Data d, PlanningCommando c, HashSet<string> bewerkt)

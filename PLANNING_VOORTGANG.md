@@ -586,3 +586,19 @@ Besluiten Niels: kiezen bij het aanmaken van het project én later (op de projec
 - Aanvulling zelfde dag: pijlen zijn klikbaar (venster met soort FS/SS/FF/SF, wachttijd en Verwijderen met bevestiging; commando `voorgangerVerwijderen`); op een aanraakscherm zet ⋯ › Voorganger trekken de bolletjes vast. Het punt "niet gebouwd" hierboven is daarmee achterhaald. 625 tests, 2 gekende fouten. Niet op een echte tablet getest.
 - Help (04/12/2026): nieuw artikel planning-grafiek-slepen; voorgangers-artikel herschreven (trekken, pijl, tablet, typen); handleiding, navigeren, opbouwen en problemen bijgewerkt; verouderde "volgt later"-zinnen weg; 4 schermafbeeldingen genoteerd in HELP_SCREENSHOTS.md.
 - 04/12/2026: schermafbeeldingen planning gemaakt (30). Venster Sjabloon toepassen staat scheef (koppen overlappen, namen ontbreken, te smal): bewust NIET hersteld, Niels wil er later waarschijnlijk een volledig scherm van maken. Opname planning-sjablonen/1-toepassen pas daarna.
+
+### 04/12/2026 – D6 afgewerkt (branch planning-d6-rest)
+- Selectiebalk (ontwerp 59a punt 15) met commando `selectie` in PlanningService.Selectie.cs; extra tegenover het ontwerp: Verschuiven en Uitvoerder.
+- Samenvoegen bij een conflict (59c): venster met wie, wanneer, wat; keuze per rij bij een botsing. Ongedaan maken, import, sjablonen en planningacties herladen nog.
+- Tablet (punt 16): smalle lijst, knop Lijst uitklappen, grotere aanraakdoelen. Gsm bestond al (64) en bleef ongewijzigd; het ontwerp zegt daar enkel lezen, de gebouwde gsm-weergave kan meer.
+- Meegenomen: snelknoppen op 1024 tot 1400 px hadden geen opmaak (alle pagina's), quickactions.css.
+- Beslissingen Niels 04/12: D2 (fases uit het budget) niet nodig; planning verfijnen gebeurt tijdens het gebruik.
+- Helpafbeelding planning-meerdere-taken/1-selectiebalk nog te nemen na herstart.
+
+- 04/12/2026: E3 (gevelkeuze door de AI) bleek al gebouwd; enkel een zin over accenten aan de instructie toegevoegd (niet met een echte aanroep getest). E4 en D2 niet nodig (Niels).
+
+### 04/12/2026 – Mailen naar de aannemer, fiche, alleen lezen
+- Per aannemer › Sturen naar aannemer (59e punt 6): PlanningAannemer (filter, ontvangers, adressen), endpoints AannemerMail en AannemerPdf, via IWerfMail. Andere partijen zonder naam; geen kritiek pad, basis, deadline, schijven.
+- Fiche bij een balk (59a punt 12) en label ALLEEN LEZEN (59c).
+- 636 tests slagen, 2 gekende fouten. Mail en pdf nog niet in de app geprobeerd (herstart nodig). Geen verzendhistoriek.
+- Niet gebouwd uit het ontwerp: opslaan opnieuw proberen bij wegvallende verbinding, Shift+pijltjes voor de duur.

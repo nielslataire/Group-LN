@@ -24,7 +24,7 @@ faq:
   - q: Kan ik een balk met de vinger verslepen?
     a: Nee. Op een tablet veeg je om te scrollen. Een taak wijzig je daar door ze aan te tikken. Voorgangers trekken kan wel met de vinger.
   - q: Wat als twee mensen tegelijk slepen?
-    a: CPM herlaadt de planning bij wie het laatst bewaarde en meldt dat. Voer die wijziging opnieuw uit.
+    a: Wie het laatst bewaart, ziet wat de ander wijzigde en kan beide samenvoegen. Lees Aandachtspunten en fouten in de planning oplossen.
 ---
 ## Een taak verschuiven
 

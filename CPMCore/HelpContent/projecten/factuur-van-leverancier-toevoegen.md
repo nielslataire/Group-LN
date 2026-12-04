@@ -4,7 +4,7 @@ topic: projecten
 role: Projectleider
 device: Desktop · tablet
 minutes: 6
-updated: 2026-10-22
+updated: 2026-12-04
 screens: nacalculatie-factuur
 synonyms: inkomende factuur, factuur inlezen, creditnota, eindvordering, vordering, vervaldatum, factuurregels, meerwerk
 newsTag: Nieuw
@@ -24,6 +24,8 @@ faq:
     a: Een Eindvordering is de laatste afrekeningsfactuur van het contract. De andere facturen van het contract zijn gewone Vorderingen. Een Creditnota telt negatief in de nacalculatie.
   - q: Waarom zegt de balk onderaan dat het niet klopt?
     a: De som van de regels is niet gelijk aan het factuurbedrag. Pas de regels of het bedrag aan. Opslaan lukt pas als ze gelijk zijn.
+  - q: Kan ik een factuur zonder regels opslaan?
+    a: Nee. Elke factuur heeft minstens één factuurregel, en samen zijn de regels gelijk aan het factuurbedrag.
   - q: Waarom verandert het saldo in de contractkaart niet?
     a: Het saldo rekent met het ingevulde Factuurbedrag. Is dat nog leeg, dan gebruiken we de som van de regels. Vul eerst het bedrag in.
   - q: Hoe wordt de korting contant berekend?
@@ -79,6 +81,19 @@ Zodra je een contract kiest, verschijnt rechts de contractkaart. Ze rekent mee t
 
 1. Kies **Factuur opslaan**, of **Opslaan en nieuwe**.
 2. De factuur staat nu in de nacalculatie en telt mee bij **Gefactureerd**.
+
+## Als opslaan niet lukt
+
+![Het foutoverzicht bovenaan het factuurformulier](/img/help/projecten/factuur-van-leverancier-toevoegen/9-foutoverzicht.png)
+
+Bovenaan het formulier verschijnt dan een rood overzicht. Er is nog niets opgeslagen. Klik op een fout om naar het veld te gaan.
+
+- Je hebt geen contract of leverancier gekozen.
+- De factuurdatum of het factuurbedrag ontbreekt.
+- Er is geen factuurregel. Voeg er minstens één toe.
+- De som van de factuurregels is niet gelijk aan het factuurbedrag. In de fout staan beide bedragen.
+
+Dit geldt ook als je een bestaande factuur aanpast.
 
 ## Zien wat je moet betalen
 

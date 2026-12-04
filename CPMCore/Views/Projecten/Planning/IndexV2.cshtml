@@ -166,6 +166,7 @@
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-start" title="Naar het begin van de planning"><i class="ph ph-arrow-line-left" aria-hidden="true"></i>Begin</button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-today"><i class="ph ph-crosshair" aria-hidden="true"></i>Vandaag</button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-collapse"><i class="ph ph-arrows-in-line-vertical" aria-hidden="true"></i><span>Fases inklappen</span></button>
+            <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-lijstbreed" aria-pressed="false"><i class="ph ph-sidebar-simple" aria-hidden="true"></i><span>Lijst uitklappen</span></button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small js-pl-print" title="Planning afdrukken of als PDF bewaren"><i class="ph ph-printer" aria-hidden="true"></i><span>Afdrukken</span></button>
             <button type="button" class="gl-v2-btn gl-v2-btn-text gl-v2-pl-small" id="gl-v2-pl-fs" aria-pressed="false" title="Planning schermvullend tonen"><i class="ph ph-arrows-out" aria-hidden="true"></i><span>Volledig scherm</span></button>
             @if (Model.CanWrite)
@@ -537,6 +538,88 @@
         </div>
     </div>
 
+    @* Iemand anders wijzigde intussen (59c): wat veranderde, en samenvoegen of hun versie nemen *@
+    <div class="modal fade gl-v2-modal-form" id="gl-v2-pl-cf" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-cf-titel" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
+                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-cf-titel">Iemand anders wijzigde intussen</h2></div>
+                <div class="modal-body gl-v2-pl-cf-body">
+                    <p id="gl-v2-pl-cf-wie"></p>
+                    <ul id="gl-v2-pl-cf-lijst"></ul>
+                    <p id="gl-v2-pl-cf-mijn"></p>
+                    <p class="gl-v2-pl-cf-oordeel" id="gl-v2-pl-cf-oordeel" role="status"></p>
+                    <div id="gl-v2-pl-cf-keuzes"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-cf-hun">Hun versie bekijken</button>
+                    <button type="submit" class="gl-v2-btn gl-v2-btn-primary"><i class="ph ph-git-merge" aria-hidden="true"></i><span>Samenvoegen</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* De planning van een aannemer als pdf mailen (59e punt 6) *@
+    <div class="modal fade gl-v2-modal-form" id="gl-v2-pl-am" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-am-titel">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
+                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-am-titel">Planning naar de aannemer sturen</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="modal-body gl-v2-pl-am-body">
+                    <div class="gl-v2-field-full">@await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-am-wie", "aannemer", "Aannemer"))</div>
+                    <div class="gl-v2-field">
+                        <label class="gl-v2-field-label" for="gl-v2-pl-am-aan">Aan</label>
+                        <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-am-aan" maxlength="600" placeholder="naam@bedrijf.be" /></div>
+                        <span class="gl-v2-field-help">Meerdere adressen scheid je met een puntkomma.</span>
+                        <div class="gl-v2-pl-am-adressen" id="gl-v2-pl-am-adressen"></div>
+                    </div>
+                    <div class="gl-v2-field">
+                        <label class="gl-v2-field-label" for="gl-v2-pl-am-ond">Onderwerp</label>
+                        <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-am-ond" maxlength="200" /></div>
+                    </div>
+                    <div class="gl-v2-field">
+                        <label class="gl-v2-field-label" for="gl-v2-pl-am-ber">Bericht</label>
+                        <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea class="gl-v2-field-input" id="gl-v2-pl-am-ber" rows="7" maxlength="4000"></textarea></div>
+                    </div>
+                    <label class="gl-v2-pa-tg"><input type="checkbox" class="gl-v2-toggle-switch" id="gl-v2-pl-am-voor" checked />Taken van anderen tonen waarop hij wacht (zonder hun naam)</label>
+                    <label class="gl-v2-pa-tg"><input type="checkbox" class="gl-v2-toggle-switch" id="gl-v2-pl-am-vanaf" />Enkel wat nog niet voorbij is</label>
+                    <span class="gl-v2-field-help" id="gl-v2-pl-am-van"></span>
+                    <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-am-fout" role="alert" hidden></span>
+                </div>
+                <div class="modal-footer">
+                    <a class="gl-v2-btn gl-v2-btn-secondary gl-v2-pl-am-kijk" id="gl-v2-pl-am-kijk" target="_blank" rel="noopener"><i class="ph ph-file-pdf" aria-hidden="true"></i>Pdf bekijken</a>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-am-ok"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i><span>Versturen</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* Invoer voor een actie op de aangevinkte rijen (TYPE 2 formulier-modal) *@
+    <div class="modal fade gl-v2-modal-form" id="gl-v2-pl-se" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-se-titel">
+        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+            <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
+                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-se-titel"></h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="modal-body gl-v2-pl-se-body">
+                    <span class="gl-v2-field-help" id="gl-v2-pl-se-zin"></span>
+                    <div class="gl-v2-field" id="gl-v2-pl-se-dagen-veld">
+                        <label class="gl-v2-field-label" for="gl-v2-pl-se-dagen">Aantal werkdagen</label>
+                        <div class="gl-v2-field-box"><input type="number" class="gl-v2-field-input" id="gl-v2-pl-se-dagen" step="1" min="-2000" max="2000" placeholder="bv. 5 of -3" /></div>
+                        <span class="gl-v2-field-help">Een negatief getal schuift vroeger.</span>
+                    </div>
+                    <div class="gl-v2-field-full" id="gl-v2-pl-se-uitv-veld">@await Html.PartialAsync("GlV2/_SelectList", Select("gl-v2-pl-se-uitv", "uitvoerder", "Uitvoerder"))</div>
+                    <div class="gl-v2-field" id="gl-v2-pl-se-naam-veld">
+                        <label class="gl-v2-field-label" for="gl-v2-pl-se-naam">Naam van de fase</label>
+                        <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" id="gl-v2-pl-se-naam" maxlength="200" /></div>
+                    </div>
+                    <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-se-fout" role="alert" hidden></span>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="gl-v2-btn gl-v2-btn-primary"><i class="ph ph-check" aria-hidden="true"></i><span id="gl-v2-pl-se-ok-t">Toepassen</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     @* Sjabloon toepassen op woningen of gebouwen (TYPE 2 formulier-modal) *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-sj-toepas" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-sj-toepas-titel">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-md-down">
@@ -769,6 +852,8 @@
         "projectSjablonenUrl": "@Url.Action("ProjectSjablonen", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "exportUrl": "@Url.Action("Export", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "afdrukUrl": "@Url.Action("Afdruk", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "aannemerMailUrl": "@Url.Action("AannemerMail", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "aannemerPdfUrl": "@Url.Action("AannemerPdf", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "afdrukVoorbeeldUrl": "@Url.Action("AfdrukVoorbeeld", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectKeuzeUrl": "@Url.Action("ProjectKeuze", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjabloonVoorbeeldUrl": "@Url.Action("ProjectSjabloonVoorbeeld", "ProjectPlanning", new { projectId = Model.ProjectId })",
