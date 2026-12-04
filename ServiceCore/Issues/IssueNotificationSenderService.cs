@@ -16,6 +16,7 @@ public class IssueNotificationSenderService : IIssueNotificationSenderService
     private readonly IConfiguration _configuration;
     private readonly IPortalInviteNotifier? _portalInviteNotifier;
     private readonly IResendInviteUrlBuilder? _resendUrlBuilder;
+    private readonly IWerfMail? _werfMail;
 
     // Statuses always included in reminder emails (regardless of planned date)
     // Nieuwe statusreeks (migratie 079): 10=Doorgestuurd, 11=Gemeld uitgevoerd, 6=Afgewezen (terug naar de aannemer); legacy 0/3/7 blijven
@@ -42,8 +43,10 @@ public class IssueNotificationSenderService : IIssueNotificationSenderService
         IConstructionIssueReportService reportService,
         IConfiguration configuration,
         IPortalInviteNotifier? portalInviteNotifier = null,
-        IResendInviteUrlBuilder? resendUrlBuilder = null)
+        IResendInviteUrlBuilder? resendUrlBuilder = null,
+        IWerfMail? werfMail = null)
     {
+        _werfMail = werfMail;
         _db = db;
         _reportService = reportService;
         _configuration = configuration;
@@ -87,6 +90,20 @@ public class IssueNotificationSenderService : IIssueNotificationSenderService
         var issues = await query
             .Where(x => x.ResponsiblePartyId != null)
             .ToListAsync();
+
+        // Herinnering: een aannemer (of project) met een specifieker schema valt niet ook onder dit schema.
+        // De avondmelding niet: een schema dat 's ochtends loopt zou de latere wijzigingen van die dag anders nooit melden.
+        if (!eveningOnly && issues.Count > 0)
+        {
+            var otherSchedules = await _db.IssueNotificationSchedule
+                .AsNoTracking()
+                .Where(x => x.IsActive && x.Id != scheduleId)
+                .ToListAsync();
+            issues = issues
+                .Where(x => !IssueScheduleScope.IsCoveredByMoreSpecific(
+                    otherSchedules, filterSupplierId, filterProjectId, x.ResponsiblePartyId!.Value, x.ProjectId))
+                .ToList();
+        }
 
         if (issues.Count == 0)
             return 0;
@@ -245,7 +262,10 @@ public class IssueNotificationSenderService : IIssueNotificationSenderService
                 resendInviteUrl: resendInviteUrl);
 
             // 9. Send (no PDF attachment — download link is in the email body)
-            await SendAsync(recipientEmail, subject, html, attachments, ccEmails, replyTo);
+            //    Eerst uit de mailbox van de werfleider (staat dan in diens Verzonden items, dus zonder kopie);
+            //    lukt dat niet, dan via het algemene adres met kopie en antwoordadres.
+            if (_werfMail == null || !await _werfMail.TryVanWerfleiderAsync(group.Key.ProjectId, recipientEmail, subject, html))
+                await SendAsync(recipientEmail, subject, html, attachments, ccEmails, replyTo);
             emailsSent++;
 
             // 9b. Portal uitnodiging voor de ontvanger — ook als nog geen interne gebruiker bestaat

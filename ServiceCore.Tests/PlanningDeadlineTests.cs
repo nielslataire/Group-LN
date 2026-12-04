@@ -23,7 +23,7 @@ public class PlanningDeadlineTests
     {
         public List<(string Aan, string Onderwerp, string Body)> Verzonden { get; } = new();
         public bool Faalt { get; set; }
-        public Task SendEmailAsync(string toEmail, string subject, string htmlMessage, IEnumerable<EmailAttachment>? attachments = null, string? cc = null, string? bcc = null, string? fromEmail = null)
+        public Task SendEmailAsync(string toEmail, string subject, string htmlMessage, IEnumerable<EmailAttachment>? attachments = null, string? cc = null, string? bcc = null, string? fromEmail = null, string? replyTo = null)
         {
             if (Faalt) throw new InvalidOperationException("geen mailserver");
             Verzonden.Add((toEmail, subject, htmlMessage));

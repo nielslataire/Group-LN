@@ -4,7 +4,7 @@ topic: punten-verslagen
 role: Werfleider
 device: Desktop · tablet
 minutes: 4
-updated: 2026-10-14
+updated: 2026-12-04
 screens: verslagen-edit
 synonyms: afronden, versturen, pdf, bijlage, plannen, goedkeuren, voorbereiden
 description: wat er gebeurt met punten, pdf en mails
@@ -47,6 +47,7 @@ Lukt een mail niet, dan meldt CPM hoeveel mails niet vertrokken zijn. Het versla
 - De nieuwe punten van dit verslag worden **Goedgekeurd**. De avondmelding stuurt ze daarna door naar de aannemer
   en zet ze op **Doorgestuurd**.
 - Openstaande punten die je op **Opgelost** zette, krijgen de status **Gemeld uitgevoerd**. Punten die je op **Afgesloten** zette, worden afgesloten.
+- De mails vertrekken uit de mailbox van de werfleider van het project. Lukt dat niet, dan vertrekken ze vanaf het algemene adres, met de werfleider als antwoordadres.
 - Het verslag gaat als PDF naar elke aanwezige met een e-mailadres. Elke aannemer krijgt het volledige verslag, niet enkel zijn eigen punten.
 - Het verslag is afgerond en niet meer aanpasbaar.
 

@@ -27,7 +27,9 @@ public record ContractorInviteRequest(
     /// Bij beperkte toegang: de ContactId van de contactpersoon.
     /// Bepaalt welke contracten (en bijbehorende punten) zichtbaar zijn in het portaal.
     /// </summary>
-    int?    ContactId = null);
+    int?    ContactId = null,
+    /// <summary>Automatische verzending: enkel uitnodigen als deze persoon nog nooit een uitnodiging kreeg.</summary>
+    bool    OnlyFirstInvite = false);
 
 public record ContractorInviteResult(bool Success, string? ErrorMessage = null, int? UserId = null)
 {
@@ -49,9 +51,9 @@ public interface IContractorInviteService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Stuurt een uitnodiging als de gebruiker nog geen actieve uitnodiging heeft.
-    /// Bedoeld voor automatisch uitnodigen bij het versturen van een puntenlijst.
-    /// Doet niets als de gebruiker al een actieve/accepted uitnodiging heeft.
+    /// Stuurt de eerste uitnodiging. Bedoeld voor automatisch uitnodigen bij het versturen van een puntenlijst.
+    /// Doet niets als er al ooit een uitnodiging vertrokken is, de gebruiker actief is of de toegang ingetrokken werd.
+    /// Een nieuwe uitnodiging vraagt de aannemer zelf aan via de link in de mail (<see cref="ResendInviteByEmailAsync"/>).
     /// </summary>
     Task EnsureInvitedAsync(
         int userId,
@@ -215,6 +217,12 @@ public class ContractorInviteService : IContractorInviteService
             await _db.SaveChangesAsync(ct);
         }
 
+        if (request.OnlyFirstInvite)
+        {
+            await EnsureInvitedAsync(user.Id, appBaseUrl, invitedByUserId, ct);
+            return ContractorInviteResult.Ok(user.Id);
+        }
+
         // Verstuur Entra-gastuitnodiging (redirect naar aannemersportaal)
         var inviteResult = await _guestInviteService.InviteGuestAsync(
             user.Id, invitedByUserId, appBaseUrl, ct, loginPath: "/Werfportaal");
@@ -235,13 +243,15 @@ public class ContractorInviteService : IContractorInviteService
             .AsNoTracking()
             .FirstOrDefaultAsync(i => i.UserId == userId, ct);
 
-        // Alleen uitnodigen als er nog geen actieve/accepted uitnodiging is
+        // Automatisch enkel de eerste keer: ook een verstuurde maar nog niet aanvaarde uitnodiging wordt niet herhaald.
         var skipStatuses = new[] {
             GuestInvitationStatus.Active,
-            GuestInvitationStatus.Redeemed
+            GuestInvitationStatus.Redeemed,
+            GuestInvitationStatus.Revoked
         };
 
-        if (invitation != null && skipStatuses.Contains(invitation.InvitationStatus))
+        if (invitation != null && (skipStatuses.Contains(invitation.InvitationStatus)
+            || (invitation.InvitationSentAt != null && invitation.InvitationStatus != GuestInvitationStatus.Failed)))
             return;
 
         var result = await _guestInviteService.InviteGuestAsync(userId, invitedByUserId, appBaseUrl, ct, loginPath: "/Werfportaal");

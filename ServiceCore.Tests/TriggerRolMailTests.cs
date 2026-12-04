@@ -22,7 +22,7 @@ public class TriggerRolMailTests
     private class Verzender : IEmailSender
     {
         public List<(string Aan, string Onderwerp, string Body)> Verstuurd { get; } = new();
-        public Task SendEmailAsync(string toEmail, string subject, string htmlMessage, IEnumerable<EmailAttachment>? attachments = null, string? cc = null, string? bcc = null, string? fromEmail = null)
+        public Task SendEmailAsync(string toEmail, string subject, string htmlMessage, IEnumerable<EmailAttachment>? attachments = null, string? cc = null, string? bcc = null, string? fromEmail = null, string? replyTo = null)
         { Verstuurd.Add((toEmail, subject, htmlMessage)); return Task.CompletedTask; }
     }
 

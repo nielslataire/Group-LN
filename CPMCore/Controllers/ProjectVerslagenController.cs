@@ -29,7 +29,7 @@ public class ProjectVerslagenController : BaseController
 {
     private readonly cpmRunningContext _db;
     private readonly IConstructionIssueService _issues;
-    private readonly IEmailSender _email;
+    private readonly IWerfMail _werfMail;
     private readonly IWebHostEnvironment _env;
     private readonly IOptions<GlV2PdfCompanyOptions> _company;
     private readonly ILogger<ProjectVerslagenController> _logger;
@@ -50,10 +50,10 @@ public class ProjectVerslagenController : BaseController
         (int)ConstructionIssueStatus.Approved,
     };
 
-    public ProjectVerslagenController(cpmRunningContext db, IConstructionIssueService issues, IEmailSender email, IWebHostEnvironment env,
+    public ProjectVerslagenController(cpmRunningContext db, IConstructionIssueService issues, IWerfMail werfMail, IWebHostEnvironment env,
         IOptions<GlV2PdfCompanyOptions> company, ILogger<ProjectVerslagenController> logger, FacadeCore.Signing.IAssetStorageClient storage, CPMCore.Services.Signing.ChangeOrderPdfBuilder pdfBuilder)
     {
-        _db = db; _issues = issues; _email = email; _env = env; _company = company; _logger = logger; _storage = storage; _pdfBuilder = pdfBuilder;
+        _db = db; _issues = issues; _werfMail = werfMail; _env = env; _company = company; _logger = logger; _storage = storage; _pdfBuilder = pdfBuilder;
     }
 
     private string? UserCode => User.FindFirst(CpmClaims.UserId)?.Value;
@@ -653,7 +653,7 @@ public class ProjectVerslagenController : BaseController
         var a = ontvangers[index];
         try
         {
-            await _email.SendEmailAsync(a.Email!, $"{v.Naam} — {item.ProjectName}", VerslagMailHtml(a.Name, v, item.ProjectName), new[] { new EmailAttachment($"{v.Naam.Replace(' ', '_')}.pdf", item.Pdf, "application/pdf") });
+            await _werfMail.VerstuurAsync(projectId, a.Email!, $"{v.Naam} — {item.ProjectName}", VerslagMailHtml(a.Name, v, item.ProjectName), new[] { new EmailAttachment($"{v.Naam.Replace(' ', '_')}.pdf", item.Pdf, "application/pdf") });
             return Json(new { ok = true, sent = true });
         }
         catch (Exception ex)
@@ -714,7 +714,7 @@ public class ProjectVerslagenController : BaseController
             {
                 var html = $"<p>Beste {System.Net.WebUtility.HtmlEncode(a.Name)},</p><p>In bijlage het verslag <b>{System.Net.WebUtility.HtmlEncode(v.Naam)}</b> van {v.Datum:dd/MM/yyyy} voor {System.Net.WebUtility.HtmlEncode(model.ProjectName)}.</p>" +
                            $"<p>De nieuwe punten zijn goedgekeurd en gaan naar de betrokken aannemers.</p>";
-                await _email.SendEmailAsync(a.Email!, $"{v.Naam} — {model.ProjectName}", html, new[] { new EmailAttachment($"{v.Naam.Replace(' ', '_')}.pdf", pdf, "application/pdf") });
+                await _werfMail.VerstuurAsync(projectId, a.Email!, $"{v.Naam} — {model.ProjectName}", html, new[] { new EmailAttachment($"{v.Naam.Replace(' ', '_')}.pdf", pdf, "application/pdf") });
                 sent++;
             }
             catch (Exception ex) { _logger.LogWarning(ex, "Verslag {VerslagId} niet verstuurd naar {Email}", v.Id, a.Email); }

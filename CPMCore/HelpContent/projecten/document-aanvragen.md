@@ -4,7 +4,7 @@ topic: projecten
 role: Projectleider · Administratie
 device: Desktop · tablet
 minutes: 5
-updated: 2026-10-26
+updated: 2026-12-04
 newsTag: Nieuw
 screens: projecten-documenten
 synonyms: aanvragen, verwacht document, ontbreekt, aangevraagd, herinnering, niet vereist, sjabloon, EPC, keuring, genereer verwachte documenten
@@ -49,7 +49,7 @@ Het document staat nu in de lijst als stippellijnrij met een vraagteken, en met 
 
 ## Wat staat er in de e-mail
 
-De mail noemt het project, het document, de eenheid en de gewenste datum. Ze vraagt om het bestand als antwoord terug te sturen. De afzender is jouw naam.
+De mail noemt het project, het document, de eenheid en de gewenste datum. Ze vraagt om het bestand als antwoord terug te sturen. Onderaan staat jouw naam. De mail vertrekt uit de mailbox van de werfleider van het project, dus daar komt ook het antwoord toe. Lukt dat niet, dan vertrekt ze vanaf het algemene adres, met de werfleider als antwoordadres.
 
 ## Verwachte documenten uit het sjabloon aanmaken
 

@@ -455,7 +455,13 @@ public sealed class GraphIngang : IGraphIngang
                 ToRecipients = new List<Recipient> { new() { EmailAddress = new EmailAddress { Address = to } } },
                 Attachments = new MessageAttachmentsCollectionPage(),
             };
-            foreach (var a in attachments ?? Array.Empty<EmailAttachment>())
+            var bijlagen = (attachments ?? Array.Empty<EmailAttachment>()).ToList();
+            if (bijlagen.Sum(a => (long)a.Content.Length) > MaxDirecteBijlagen)
+            {
+                await VerstuurViaConceptAsync(fromMailbox, message, bijlagen, ct);
+                return true;
+            }
+            foreach (var a in bijlagen)
                 message.Attachments.Add(new FileAttachment { Name = a.FileName, ContentType = a.ContentType, ContentBytes = a.Content });
             await _client.Users[fromMailbox].SendMail(message, true).Request().PostAsync(ct);
             return true;
@@ -464,6 +470,44 @@ public sealed class GraphIngang : IGraphIngang
         {
             _logger.LogWarning(ex, "Mail versturen via Graph namens {Mailbox} mislukt; terugval op SMTP.", fromMailbox);
             return false;
+        }
+    }
+
+    /// <summary>Boven deze grootte weigert Graph een rechtstreekse <c>sendMail</c> (verzoek van hoogstens 4 MB, bijlagen groeien door base64).</summary>
+    private const long MaxDirecteBijlagen = 2_800_000;
+    /// <summary>Vanaf deze grootte moet een bijlage in stukken opgeladen worden.</summary>
+    private const int MaxLosseBijlage = 2_800_000;
+
+    /// <summary>Grote bijlagen: concept in de mailbox maken, bijlagen toevoegen, concept versturen. Vereist naast <c>Mail.Send</c> ook <c>Mail.ReadWrite</c> (toepassing).</summary>
+    private async Task VerstuurViaConceptAsync(string fromMailbox, Message message, IReadOnlyList<EmailAttachment> bijlagen, CancellationToken ct)
+    {
+        message.Attachments = null;
+        var concept = await _client!.Users[fromMailbox].Messages.Request().AddAsync(message, ct);
+        try
+        {
+            var doel = _client.Users[fromMailbox].Messages[concept.Id];
+            foreach (var a in bijlagen)
+            {
+                if (a.Content.Length <= MaxLosseBijlage)
+                {
+                    await doel.Attachments.Request().AddAsync(new FileAttachment { Name = a.FileName, ContentType = a.ContentType, ContentBytes = a.Content }, ct);
+                    continue;
+                }
+                var sessie = await doel.Attachments
+                    .CreateUploadSession(new AttachmentItem { AttachmentType = AttachmentType.File, Name = a.FileName, ContentType = a.ContentType, Size = a.Content.Length })
+                    .Request().PostAsync(ct);
+                using var inhoud = new MemoryStream(a.Content, writable: false);
+                var upload = await new LargeFileUploadTask<FileAttachment>(sessie, inhoud, 320 * 1024 * 8).UploadAsync();
+                if (!upload.UploadSucceeded)
+                    throw new InvalidOperationException($"Bijlage \"{a.FileName}\" kon niet opgeladen worden.");
+            }
+            await doel.Send().Request().PostAsync(ct);
+        }
+        catch
+        {
+            try { await _client.Users[fromMailbox].Messages[concept.Id].Request().DeleteAsync(CancellationToken.None); }
+            catch (Exception ex) { _logger.LogWarning(ex, "Concept in {Mailbox} kon niet opgeruimd worden.", fromMailbox); }
+            throw;
         }
     }
 }

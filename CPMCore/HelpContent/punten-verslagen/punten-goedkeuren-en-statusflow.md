@@ -4,7 +4,7 @@ topic: punten-verslagen
 role: Werfleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-13
+updated: 2026-12-04
 screens: issues-index
 synonyms: goedkeuren, doorsturen, status, concept, afgewezen, in de wacht, afsluiten, gemeld uitgevoerd
 description: van concept tot afgesloten, en wie wat doet
@@ -62,6 +62,8 @@ De punten krijgen de fase **Goedgekeurd**. Ze gaan 's avonds naar de aannemer.
 3. Haal het vinkje weg bij een aannemer die je nu niet wilt mailen. Een aannemer zonder e-mailadres kan niet gekozen worden.
 4. Typ eventueel een **Bericht**.
 5. Klik op **Verzenden**.
+
+De mail vertrekt uit de mailbox van de werfleider van het project, ook als iemand anders doorstuurt. Lukt dat niet, dan vertrekt ze vanaf het algemene adres, met de werfleider als antwoordadres.
 
 Concepten en punten ter goedkeuring worden eerst goedgekeurd en gaan meteen mee. De aannemer krijgt een mail met een link naar het
 werfportaal en een pdf. De punten staan daarna op **Doorgestuurd**. Punten zonder aannemer worden niet verstuurd.

@@ -4,7 +4,7 @@ topic: punten-verslagen
 role: Werfleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-10-14
+updated: 2026-12-04
 screens: issues-index
 synonyms: mail, aannemer, melding, herinnering, update, doorgestuurd, werfportaal
 description: welke punten 's avonds naar de aannemer gaan
@@ -19,7 +19,7 @@ faq:
   - q: Krijgt de aannemer een punt twee keer?
     a: Niet als het sinds de laatste mail niet gewijzigd is. Is het wel gewijzigd, bijvoorbeeld de deadline, dan gaat het opnieuw mee.
   - q: Wie krijgt de mail nog meer?
-    a: De werfleider van het project staat in kopie en is het antwoordadres. Antwoordt de aannemer, dan komt dat bij de werfleider terecht.
+    a: De mail vertrekt uit de mailbox van de werfleider van het project en staat daar bij Verzonden items. Lukt dat niet, dan vertrekt ze vanaf het algemene adres, met de werfleider in kopie en als antwoordadres. Antwoordt de aannemer, dan komt dat dus altijd bij de werfleider terecht.
   - q: Waarom gaat een punt in de wacht niet mee?
     a: Een punt dat in de wacht staat of nog niet is goedgekeurd, gaat nooit mee.
   - q: Kan ik zelf instellen wanneer de meldingen vertrekken?
@@ -43,7 +43,9 @@ Het gaat om punten met een aannemer. Per aannemer en per project krijg je één 
 ## Wat de aannemer ontvangt
 
 Een mail met de werfpunten van het project, een link naar het werfportaal en een link om de pdf te downloaden. Heeft de
-aannemer nog geen toegang, dan krijgt die ook een uitnodiging voor het portaal.
+aannemer nog geen toegang, dan krijgt die de eerste keer ook een uitnodiging voor het portaal. Die uitnodiging wordt
+daarna niet automatisch herhaald. Is ze kwijt, dan vraagt de aannemer zelf een nieuwe aan met de link
+**Klik hier om een nieuwe uitnodiging te ontvangen** onderaan de mail. Die link blijft 30 dagen werken.
 
 ## Punten die niet meegaan
 
@@ -68,7 +70,8 @@ moet oplossen. Een punt dat net is goedgekeurd, wacht op de avondmelding. Moment
 ## Wanneer de meldingen vertrekken
 
 De beheerders stellen dit in onder **Instellingen**, **Puntmeldingen**. Een werfleider kan dit niet aanpassen. Momenteel gaat de avondmelding elke dag om 20 uur
-(Brusselse tijd) en de herinnering elke donderdag om 19 uur. Er kunnen ook afwijkende schema's zijn voor één aannemer of één project. Het meest specifieke schema wint.
+(Brusselse tijd) en de herinnering elke donderdag om 19 uur. Er kunnen ook afwijkende schema's zijn voor één aannemer of één project. Voor de herinnering wint het meest specifieke
+schema: een aannemer met een eigen schema krijgt niet ook de algemene herinnering. De avondmelding volgt elk schema dat op het punt past.
 
 Wil je een melding aanpassen, vraag het dan aan een beheerder.
 
