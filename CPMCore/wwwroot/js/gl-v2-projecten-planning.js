@@ -1033,7 +1033,7 @@
         if (e.buttons === 0) { eindeDrag(false); return; }
         var dx = e.clientX - drag.x0;
         if (!drag.moved && Math.abs(dx) < 4) return;
-        if (!drag.moved) { drag.moved = true; document.body.classList.add("gl-v2-pl-is-dragging"); document.body.setAttribute("data-pl-drag", drag.mode); }
+        if (!drag.moved) { drag.moved = true; wisKnopen(); document.body.classList.add("gl-v2-pl-is-dragging"); document.body.setAttribute("data-pl-drag", drag.mode); }
         var r = drag.r, px = drag.px || 1, tekst = "";
         if (drag.mode === "fase") {
             var df = Math.round(dx / px), nf = volgendeWerkdag(isoN(r.start) + df, df < 0 ? -1 : 1);

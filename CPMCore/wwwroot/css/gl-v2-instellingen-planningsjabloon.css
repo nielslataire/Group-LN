@@ -183,6 +183,11 @@
 .gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-select { flex: 1 1 auto; min-width: 0; width: 100%; }
 .gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-select-trigger { width: 100%; min-width: 0; height: 28px; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; font: 450 12px var(--gl-v2-font-sans); color: var(--gl-v2-ink); }
 .gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-select-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Het norm-veld staat in hetzelfde kader als de keuzelijsten: het eigen veldkader valt weg en mag niet breder worden dan zijn kolom */
+.gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-field-box.gl-v2-pls-dur { flex: 1 1 auto; width: auto; min-width: 0; height: 28px; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-pls-dur .gl-v2-field-input { flex: 1 1 0; width: 0; min-width: 28px; height: 28px; padding: 0 2px; font: 450 12px var(--gl-v2-font-sans); }
+.gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-pls-dur .gl-v2-field-unit { flex: none; height: auto; margin: 0; padding: 0; border: 0; background: transparent; font: 500 9.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); white-space: nowrap; }
+.gl-v2-pls-tr .gl-v2-pls-tw .gl-v2-pls-dur .gl-v2-field-unit[aria-pressed="true"] { color: var(--gl-v2-primary); font-weight: 600; }
 .gl-v2-pls-s2l { flex: none; font: 600 8.5px var(--gl-v2-font-sans); letter-spacing: .08em; color: var(--gl-v2-muted-light); }
 .gl-v2-pls-tr .gl-v2-pls-tw.is-cond { background: var(--gl-v2-hover-tint); border-color: var(--gl-v2-accent-sage); }
 .gl-v2-pls-tr .gl-v2-pls-tw.is-cond .gl-v2-select-trigger { color: var(--gl-v2-primary-deep); font-weight: 600; }
