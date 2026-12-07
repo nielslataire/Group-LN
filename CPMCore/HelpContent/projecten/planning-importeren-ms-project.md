@@ -57,6 +57,8 @@ Naast MS Project-XML kan je ook een Excel-bestand (.xlsx) of een CSV-bestand (.c
 
 Heeft je MS Project-bestand resources, dan toont CPM bovenaan hoeveel er al gekoppeld zijn, met een balk, en toont het standaard enkel wat nog te koppelen is. Met **Gekoppeld** en **Alle** bekijk je de rest; zoeken kan op de naam van de resource.
 
+![Resources uit het bestand koppelen aan een bedrijf](/img/help/projecten/planning-importeren-ms-project/3-uitvoerders.png)
+
 - Kies bij elke resource de **aannemer**. Je kiest enkel uit de leveranciers van dit project, met hun contractstand erbij; tik in het veld om te zoeken op naam. Kies je **Niet koppelen**, dan komt de naam in de notitie van de taak. Onderaan staat hoeveel namen naar de notitie gaan.
 - CPM stelt zelf een koppeling voor op basis van de naam, bijvoorbeeld "Dakw. Demeyer" aan Demeyer Dakwerken. Controleer die voorstellen.
 - Een resource die je niet koppelt, komt als tekst in de notitie van de taak ("Uitvoerder (uit MS Project): …"). Je koppelt ze later zelf, zodra de aannemer is aangesteld.
