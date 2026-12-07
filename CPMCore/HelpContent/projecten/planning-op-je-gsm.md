@@ -131,3 +131,5 @@ Onderaan staan **Vandaag**, **Verletdag** en **Taak**, met **Meer** uiterst rech
 - Fases slepen, voorgangers koppelen, het kritieke pad en de vergelijking met de basisplanning staan enkel op tablet en computer.
 - Meldingen en aandachtspunten van de planning staan boven de planningkeuze, zoals op de computer.
 - Elke wijziging wordt meteen bewaard. Een andere gebruiker die tegelijk wijzigt, zie je als een melding dat de planning is herladen.
+
+![Het menu na lang drukken op een taak, met de voortgang bovenaan](/img/help/projecten/planning-op-je-gsm/lang-drukken.png)
