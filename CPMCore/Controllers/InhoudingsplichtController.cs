@@ -173,7 +173,7 @@ namespace CPMCore.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(int[] companyIds, string extra, string name, string lijst, [FromServices] cpmRunningContext db, CancellationToken ct = default)
+        public async Task<IActionResult> Create(int[] companyIds, string extra, string name, string lijst, [FromServices] cpmRunningContext db, [FromServices] CPMCore.Services.Vies.ViesOpzoeker vies, CancellationToken ct = default)
         {
             await _permissionService.EnsureLoadedAsync();
             if (!_permissionService.HasWrite(PermissionCodes.Invoicing))
@@ -190,34 +190,86 @@ namespace CPMCore.Controllers
             if (parsed.Any(p => string.IsNullOrWhiteSpace(p.SupplierName)))
             {
                 // Een geplakt nummer van een bestaande leverancier krijgt zijn naam, zodat de lijst (het bewijs) leesbaar blijft.
-                var all = await db.CompanyInfo.AsNoTracking().Where(c => !c.IsCustomer).Select(c => new { c.BedrijfsNaam, c.VatNumber, c.Ondernemingsnummer }).ToListAsync(ct);
+                // Eerst de leveranciers, dan de andere bedrijven (een aannemer kan ook als klant staan) en ten slotte een eerdere controle met een naam.
+                var all = await db.CompanyInfo.AsNoTracking().OrderBy(c => c.IsCustomer).Select(c => new { c.BedrijfsNaam, c.VatNumber, c.Ondernemingsnummer }).ToListAsync(ct);
                 var names = new Dictionary<string, string>();
                 foreach (var c in all)
+                {
+                    if (string.IsNullOrWhiteSpace(c.BedrijfsNaam)) continue;
                     foreach (var raw in new[] { c.VatNumber, c.Ondernemingsnummer })
                     {
                         var key = RetainmentCheckService.NormalizeIdentifier(raw);
                         if (key != null) names.TryAdd(key, c.BedrijfsNaam);
                     }
+                }
+                var vroeger = await db.SupplierRetainmentCheck.AsNoTracking().Where(r => r.SupplierName != null && r.SupplierName != "").OrderByDescending(r => r.CheckedAt)
+                    .Select(r => new { r.SupplierName, r.EnterpriseIdentifier }).Take(2000).ToListAsync(ct);
+                foreach (var r in vroeger)
+                {
+                    var key = RetainmentCheckService.NormalizeIdentifier(r.EnterpriseIdentifier);
+                    if (key != null) names.TryAdd(key, r.SupplierName);
+                }
                 foreach (var p in parsed.Where(p => string.IsNullOrWhiteSpace(p.SupplierName)))
                     if (names.TryGetValue(RetainmentCheckService.NormalizeIdentifier(p.Identifier) ?? "", out var found)) p.SupplierName = found;
+
+                // Nog altijd zonder naam: de geregistreerde naam uit VIES (de RSZ geeft geen naam terug). Lukt dat niet, dan blijft het "Naam onbekend".
+                var zonder = parsed.Where(p => string.IsNullOrWhiteSpace(p.SupplierName)).ToList();
+                if (zonder.Count > 0)
+                {
+                    var gevonden = await vies.ZoekAlle(zonder.Select(p => RetainmentCheckService.NormalizeIdentifier(p.Identifier)), ct);
+                    var perId = gevonden.Where(g => g.Status == "ok" && g.Naam != null).ToDictionary(g => g.Id, g => g.Naam!);
+                    foreach (var p in zonder)
+                        if (perId.TryGetValue(RetainmentCheckService.NormalizeIdentifier(p.Identifier) ?? "", out var viesNaam)) p.SupplierName = viesNaam;
+                }
             }
             var known = new HashSet<string>(inputs.Select(i => RetainmentCheckService.NormalizeIdentifier(i.Identifier)).Where(i => i != null));
             inputs.AddRange(parsed.Where(p => known.Add(RetainmentCheckService.NormalizeIdentifier(p.Identifier))));
 
+            // De pagina toont een voortgangsscherm en vraagt dan JSON; zonder dat (of zonder script) werkt alles als vroeger met een redirect.
+            var ajax = string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
             if (inputs.Count == 0)
             {
+                if (ajax) return Json(new { success = false, message = "Kies minstens één aannemer of plak een btw-nummer." });
                 AddMessage("warning", "Kies minstens één aannemer of plak een btw-nummer.", "Inhoudingsplicht");
                 return RedirectToAction(nameof(Index));
             }
             if (inputs.Count > 200)
             {
+                if (ajax) return Json(new { success = false, message = "Maximaal 200 ondernemingen per controlelijst." });
                 AddMessage("warning", "Maximaal 200 ondernemingen per controlelijst.", "Inhoudingsplicht");
                 return RedirectToAction(nameof(Index));
             }
 
             var batch = await _service.CheckBatchAsync(inputs, User.Identity?.Name, ct, string.IsNullOrWhiteSpace(name) ? null : name.Trim());
             AddMessage("success", invalid > 0 ? $"Controlelijst bewaard. {invalid} ongeldig nummer overgeslagen." : "Controlelijst bewaard.", "Inhoudingsplicht");
+            var doel = Url.Action(nameof(Index), new { open = batch.BatchId });
+            if (ajax)
+                return Json(new
+                {
+                    success = true,
+                    url = doel,
+                    total = batch.Items.Count,
+                    withObligation = batch.Items.Count(i => i.HasObligation),
+                    failed = batch.Items.Count(i => i.Failed),
+                    invalid,
+                    simulation = batch.Environment == "Simulation"
+                });
             return RedirectToAction(nameof(Index), new { open = batch.BatchId });
+        }
+
+        /// <summary>
+        /// Zoekt de geplakte btw-nummers op in VIES (Europese Commissie) vóór de controle: bestaat het nummer als btw-nummer en wat is de naam.
+        /// Er wordt niets bewaard; de pagina toont de naam of een waarschuwing.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Opzoeken([FromForm] string[] ids, [FromServices] CPMCore.Services.Vies.ViesOpzoeker vies, CancellationToken ct = default)
+        {
+            await _permissionService.EnsureLoadedAsync();
+            if (!_permissionService.HasWrite(PermissionCodes.Invoicing)) return Forbid();
+            var lijst = (ids ?? Array.Empty<string>()).Select(RetainmentCheckService.NormalizeIdentifier).Where(i => i != null).Distinct().Take(60).ToList();
+            var uit = await vies.ZoekAlle(lijst, ct);
+            return Json(uit.Select(u => new { id = u.Id, status = u.Status, naam = u.Naam, adres = u.Adres }));
         }
 
         /// <summary>Controleert één leverancier vanaf zijn fiche en keert daarheen terug; de controle blijft bewaard (en telt als bewijs) zoals elke andere.</summary>

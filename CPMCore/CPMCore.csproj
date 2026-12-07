@@ -318,4 +318,14 @@
     </Content>
   </ItemGroup>
 
+  <!-- MppConverter (.mpp-import van de planning): een apart programma met MPXJ.Net dat CPMCore per import even opstart.
+       Het staat in de map mpp naast de app (enkel win-x64: de server draait Windows, zie wkhtmltopdf); zo komt de grote bibliotheek nooit in het geheugen van de webapp. -->
+  <Target Name="MppConverterNaBuild" AfterTargets="Build" Condition="Exists('..\MppConverter\MppConverter.csproj')">
+    <MSBuild Projects="..\MppConverter\MppConverter.csproj" Targets="Restore" Properties="MppRestore=true" RemoveProperties="OutDir;OutputPath;PublishDir" />
+    <MSBuild Projects="..\MppConverter\MppConverter.csproj" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;DebugType=none;PublishDir=$(OutDir)mpp\" RemoveProperties="OutDir;OutputPath" />
+  </Target>
+  <Target Name="MppConverterNaPublish" AfterTargets="Publish" Condition="Exists('..\MppConverter\MppConverter.csproj')">
+    <MSBuild Projects="..\MppConverter\MppConverter.csproj" Targets="Restore" Properties="MppRestore=true" RemoveProperties="OutDir;OutputPath;PublishDir" />
+    <MSBuild Projects="..\MppConverter\MppConverter.csproj" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;DebugType=none;PublishDir=$(PublishDir)mpp\" RemoveProperties="OutDir;OutputPath" />
+  </Target>
 </Project>

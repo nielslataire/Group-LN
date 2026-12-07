@@ -87,7 +87,7 @@
         <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-basis" data-subtitle="om later te vergelijken met de werkelijkheid">
             <i class="ph ph-bookmark-simple" aria-hidden="true"></i>Basis vastleggen
         </button>
-        <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-import" data-subtitle="MS Project (XML)">
+        <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-import" data-subtitle="MS Project (.mpp of .xml)">
             <i class="ph ph-upload-simple" aria-hidden="true"></i>Importeren
         </button>
         <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-sj" data-subtitle="sjabloon gebruiken of deze planning bewaren">
@@ -693,11 +693,11 @@
                             <span class="gl-v2-pl-imp-dropicoon"><i class="ph ph-upload-simple" aria-hidden="true"></i></span>
                             <b>Sleep je bestand hierheen</b>
                             <span>of kies het op je computer · max. 10 MB</span>
-                            <span class="gl-v2-pl-imp-soorten"><em>MS Project-XML <code>.xml</code></em><em>Excel <code>.xlsx</code></em><em>CSV <code>.csv</code></em></span>
+                            <span class="gl-v2-pl-imp-soorten"><em>MS Project <code>.mpp</code></em><em>MS Project-XML <code>.xml</code></em><em>Excel <code>.xlsx</code></em><em>CSV <code>.csv</code></em></span>
                             <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-imp-kies"><i class="ph ph-folder-open" aria-hidden="true"></i>Bestand kiezen</button>
-                            <input type="file" id="gl-v2-pl-imp-file" accept=".xml,.xlsx,.csv,.txt,text/xml,application/xml,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+                            <input type="file" id="gl-v2-pl-imp-file" accept=".mpp,.xml,.xlsx,.csv,.txt,text/xml,application/xml,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
                         </div>
-                        <div class="gl-v2-notice gl-v2-notice-compact is-info"><i class="ph ph-info" aria-hidden="true"></i><span><b>Een .mpp-bestand?</b> Dat kan niet rechtstreeks. Open het in MS Project, kies <b>Bestand › Opslaan als</b> en dan <b>XML-indeling (*.xml)</b>, en kies dat bestand hier. Taken, duur, voorgangers en fases gaan mee.</span></div>
+                        <div class="gl-v2-notice gl-v2-notice-compact is-info"><i class="ph ph-info" aria-hidden="true"></i><span><b>Een .mpp-bestand?</b> Dat kan rechtstreeks; het inlezen duurt dan een paar seconden langer. Lukt het niet (beschadigd, met een wachtwoord of een heel oude versie), kies in MS Project <b>Bestand › Opslaan als</b> en dan <b>XML-indeling (*.xml)</b>, en kies dat bestand hier.</span></div>
                     </div>
                     @* 2 Controle *@
                     <div class="gl-v2-pl-imp-stap" data-stap="1" hidden>

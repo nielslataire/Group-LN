@@ -13,15 +13,15 @@ related: planning-per-aannemer, planning-per-bouwdeel, planning-sjablonen, plann
 synonyms: importeren, import, ms project, project xml, xml, mpp, planning overnemen, bestaande planning, aannemer planning, gantt importeren
 description: een planning uit MS Project overnemen met fases, taken, duur en voorgangers, zonder alles opnieuw in te typen
 intro: |
-  Heb je de planning al in MS Project gemaakt, dan hoef je ze niet opnieuw in te typen. Sla ze in MS Project op als XML en lees ze in CPM in.
+  Heb je de planning al in MS Project gemaakt, dan hoef je ze niet opnieuw in te typen. Lees het .mpp-bestand of een MS Project-XML in CPM in.
   CPM zet de fases, taken, mijlpalen, duur en voorgangers over en rekent alles opnieuw door met de werkkalender van dit project.
 before: |
-  Je hebt schrijfrecht op de planning. Je hebt de planning in MS Project als XML opgeslagen: **Bestand › Opslaan als** en dan **XML-indeling (*.xml)**. Een .mpp-bestand kan CPM niet rechtstreeks lezen.
+  Je hebt schrijfrecht op de planning en het bestand uit MS Project: het .mpp-bestand zelf, of een XML (**Bestand › Opslaan als** en dan **XML-indeling (*.xml)**).
 faq:
   - q: Kan ik een .mpp-bestand importeren?
-    a: Niet rechtstreeks. Open het in MS Project, kies **Bestand › Opslaan als** en dan **XML-indeling (*.xml)**, en kies dat bestand in CPM. Taken, duur, voorgangers en fases gaan mee.
+    a: Ja. CPM zet het eerst om naar MS Project-XML; dat duurt een paar seconden langer dan een XML. Lukt het niet (een beschadigd bestand, een wachtwoord of een heel oude versie), open het dan in MS Project, kies **Bestand › Opslaan als** en dan **XML-indeling (*.xml)**, en kies dat bestand.
   - q: Kan ik ook uit Excel importeren?
-    a: Nog niet. Voorlopig kan alleen MS Project-XML.
+    a: Ja, een Excel-bestand (.xlsx) of een CSV-bestand (.csv) met een regel per taak.
   - q: Wat wordt niet overgenomen?
     a: Kosten en werk (uren) worden genegeerd. Resources worden niet als resource overgenomen, maar je kunt ze koppelen aan een uitvoerder. De kalender uit het bestand (verlof, feestdagen) neemt CPM niet over: CPM rekent met de kalender van het project (Projecten › Weather). Geef daar je verlofdagen in, anders ligt het einde te vroeg. Een duur in uren wordt afgerond naar hele werkdagen. De beperking "zo laat mogelijk" wordt "zo vroeg mogelijk". Een voorganger die niet bestaat of die een kring zou maken, wordt weggelaten. Dat staat per regel bij **Melding** in het voorbeeld.
   - q: Waarom lopen de datums anders dan in MS Project?
@@ -31,7 +31,7 @@ faq:
   - q: Kan ik de import ongedaan maken?
     a: Niet met de knop Ongedaan maken. Is het resultaat niet goed, verwijder dan de planning (Instellen › Verwijderen) en importeer opnieuw. Bij **Vervangen** vraagt CPM eerst om bevestiging.
   - q: Waarom lukt het inlezen niet?
-    a: Het bestand is geen MS Project-XML, het is groter dan 10 MB of het heeft meer dan 5000 regels. Splits een heel groot bestand eerst op in MS Project.
+    a: Het bestand is geen MS Project-bestand, het is groter dan 10 MB of het heeft meer dan 5000 regels. Bij een .mpp kan ook het omzetten mislukken; bewaar het dan in MS Project als XML. Splits een heel groot bestand eerst op in MS Project.
 ---
 ## Een planning importeren
 

@@ -465,12 +465,31 @@ public class ProjectPlanningController : BaseController
         if (bestand.Length > 10 * 1024 * 1024) return Json(new FacadeCore.PlanningImportBestand { Fout = "Het bestand is groter dan 10 MB." }, JsonOpties);
         var naam = Path.GetFileName(bestand.FileName);
         if (naam.EndsWith(".mpp", StringComparison.OrdinalIgnoreCase))
-            return Json(new FacadeCore.PlanningImportBestand { Bestandsnaam = naam, Fout = "Een .mpp-bestand kan niet rechtstreeks. Open het in MS Project, kies Bestand › Opslaan als › XML-indeling (*.xml) en kies dat bestand." }, JsonOpties);
+        {
+            // .mpp: eerst omzetten naar MS Project-XML (apart proces, zie MppOmzetter), daarna dezelfde weg als een XML-bestand.
+            var logger = HttpContext.RequestServices.GetRequiredService<ILogger<ProjectPlanningController>>();
+            using var mpp = bestand.OpenReadStream();
+            var (xmlPad, fout) = await CPMCore.Services.Planning.MppOmzetter.Zet(mpp, logger, HttpContext.RequestAborted);
+            if (fout != null) return Json(new FacadeCore.PlanningImportBestand { Bestandsnaam = naam, Fout = fout }, JsonOpties);
+            try
+            {
+                FacadeCore.PlanningImportBestand omgezet;
+                using (var xml = System.IO.File.OpenRead(xmlPad!)) omgezet = ServiceCore.Planning.MsProjectXmlParser.Lees(xml, naam);
+                return await MetBedrijven(projectId, omgezet);
+            }
+            finally { try { System.IO.File.Delete(xmlPad!); } catch { /* tijdelijk bestand */ } }
+        }
         var isTabel = naam.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || naam.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) || naam.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
         if (!naam.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && !isTabel)
             return Json(new FacadeCore.PlanningImportBestand { Bestandsnaam = naam, Fout = "Je kan een MS Project-XML (.xml), een Excel-bestand (.xlsx) of een CSV-bestand (.csv) inlezen." }, JsonOpties);
         using var stream = bestand.OpenReadStream();
         var uitkomst = isTabel ? ServiceCore.Planning.PlanningTabelParser.Lees(stream, naam) : ServiceCore.Planning.MsProjectXmlParser.Lees(stream, naam);
+        return await MetBedrijven(projectId, uitkomst);
+    }
+
+    /// <summary>Heeft het bestand resources, dan krijgt het voorbeeld de bedrijven met een contract in dit project om ze aan te koppelen.</summary>
+    private async Task<IActionResult> MetBedrijven(int projectId, FacadeCore.PlanningImportBestand uitkomst)
+    {
         if (uitkomst.Ok && uitkomst.Resources.Count > 0)
         {
             // Bedrijven om resources aan te koppelen: enkel die met een contract in dit project.

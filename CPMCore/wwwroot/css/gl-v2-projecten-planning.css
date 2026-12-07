@@ -1427,12 +1427,12 @@ body.gl-v2-pl-is-dragging[data-pl-drag="koppel"], body.gl-v2-pl-is-dragging[data
 @media (max-width: 767.98px) { #gl-v2-pl-menu [data-menu="koppelen"], #gl-v2-pl-menu .gl-v2-pl-menu-pijlen { display: none; } }
 
 /* ── 69j/69k Tablet: de planning zelf. Geen groene rail maar een zwevende + Taak; staand zonder schaal Dag en met minder knoppen ── */
-.gl-v2-pl-fab { display: none; }
+.gl-v2 .gl-v2-btn.gl-v2-pl-fab { display: none; }
 @media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) {
     body:has(#gl-v2-pl-card) .gl-v2-mobile-quickactions { display: none; }
     body:has(#gl-v2-pl-card) .gl-v2-content.has-mobile-quickactions { padding-right: 0; padding-bottom: 0; }
     .gl-v2 .gl-v2-pl-ph-taak { display: none; }
-    .gl-v2-pl-fab { display: inline-flex; position: fixed; right: 24px; bottom: 24px; z-index: 40; height: 52px; padding: 0 22px; border-radius: 26px; font-size: 15px; gap: 8px; box-shadow: 0 10px 28px rgba(0, 59, 32, .32); }
+    .gl-v2 .gl-v2-btn.gl-v2-pl-fab { display: inline-flex; width: auto; position: fixed; right: 24px; bottom: 24px; z-index: 40; height: 52px; padding: 0 22px; border-radius: 26px; font-size: 15px; gap: 8px; box-shadow: 0 10px 28px rgba(0, 59, 32, .32); }
 }
 @media (min-width: 768px) and (max-width: 991.98px) {
     #gl-v2-pl-card [data-scale="dag"], #gl-v2-pl-card .gl-v2-segmented [data-schaal="dag"] { display: none; }
