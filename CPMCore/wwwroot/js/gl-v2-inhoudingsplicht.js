@@ -29,6 +29,24 @@
     }
     function fmt(id) { return /^\d{10}$/.test(id) ? 'BE' + id.slice(0, 4) + '.' + id.slice(4, 7) + '.' + id.slice(7) : id; }
 
+    // ── Geplakte nummers opzoeken in VIES (Europese Commissie): naam, of een waarschuwing als het geen geldig btw-nummer is ──
+    var vies = {}, viesWacht = null, viesBezig = null;
+    function viesZoek(ids) {
+        var nieuw = ids.filter(function (id) { return !vies[id]; });
+        if (!nieuw.length || !root.getAttribute('data-vies-url')) return viesBezig || Promise.resolve();
+        nieuw.forEach(function (id) { vies[id] = { status: 'bezig' }; });
+        var tokenEl = document.querySelector('#gl-v2-ip-form input[name="__RequestVerificationToken"]');
+        var body = new URLSearchParams(); nieuw.forEach(function (id) { body.append('ids', id); });
+        if (tokenEl) body.set('__RequestVerificationToken', tokenEl.value);
+        viesBezig = fetch(root.getAttribute('data-vies-url'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }, body: body.toString() })
+            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+            .then(function (lijst) { (lijst || []).forEach(function (u) { vies[u.id] = u; }); })
+            .catch(function () { nieuw.forEach(function (id) { vies[id] = { status: 'fout' }; }); })
+            .then(function () { nieuw.forEach(function (id) { if (vies[id] && vies[id].status === 'bezig') vies[id] = { status: 'fout' }; }); viesBezig = null; summary(); });
+        return viesBezig;
+    }
+    function viesPlan(ids) { clearTimeout(viesWacht); viesWacht = setTimeout(function () { viesZoek(ids); }, 600); }
+
     function parseExtra() {
         var out = [], seen = {};
         String(extra ? extra.value : '').split('\n').forEach(function (line) {
@@ -158,6 +176,14 @@
     var runBtn = document.getElementById('gl-v2-ip-run');
     var unconfigured = !!(runBtn && runBtn.disabled);
 
+    function viesRegel(e) {
+        var v = vies[e.id], sub, chip;
+        if (!v || v.status === 'bezig') { sub = e.nm || 'opzoeken in VIES …'; chip = chipHtml('is-info', 'ph-plus', 'Nieuw'); }
+        else if (v.status === 'ok') { sub = e.nm || v.naam || 'geldig btw-nummer'; chip = chipHtml('is-positive', 'ph-check', 'Gevonden'); }
+        else if (v.status === 'onbekend') { sub = (e.nm ? e.nm + ' · ' : '') + 'niet gevonden als btw-nummer'; chip = chipHtml('is-attention', 'ph-warning', 'Niet gevonden'); }
+        else { sub = e.nm || 'VIES gaf geen antwoord'; chip = chipHtml('is-info', 'ph-plus', 'Nieuw'); }
+        return '<span class="n">' + esc(fmt(e.id)) + '<small>' + esc(sub) + '</small></span>' + chip;
+    }
     function chipHtml(tone, icon, label) { return '<span class="gl-v2-badge ' + tone + '"><i class="ph ' + icon + '" aria-hidden="true"></i>' + esc(label) + '</span>'; }
 
     function summary() {
@@ -209,10 +235,11 @@
             var li = document.createElement('li');
             li.innerHTML = e.bad
                 ? '<span class="n">' + esc(e.raw) + '<small>wordt overgeslagen</small></span>' + chipHtml('is-attention', 'ph-warning', 'Ongeldig')
-                : '<span class="n">' + esc(fmt(e.id)) + '<small>' + esc(e.nm || (e.foreign ? 'buitenlands btw-nummer' : 'naam volgt uit de RSZ')) + '</small></span>' + chipHtml('is-info', 'ph-plus', 'Nieuw');
+                : viesRegel(e);
             xList.appendChild(li);
         });
 
+        viesPlan(valid.map(function (e) { return e.id; }));
         document.getElementById('gl-v2-ip-selempty').hidden = total > 0 || extraOnly.length > 0;
         var note = document.getElementById('gl-v2-ip-plichtnote');
         note.hidden = plicht === 0;
@@ -332,6 +359,95 @@
     });
 
     applyFilters();
+    // ── Controleer en bewaar: voortgangsscherm terwijl de RSZ bevraagd wordt (zelfde scherm als het nummeren van facturen) ──
+    var form = document.getElementById('gl-v2-ip-form');
+    var flowHost = null;
+    function flowShow(o) {
+        if (!flowHost) {
+            flowHost = document.createElement('section');
+            flowHost.className = 'gl-v2-vsprep'; flowHost.setAttribute('role', 'status'); flowHost.setAttribute('aria-live', 'polite');
+            var main = document.getElementById('gl-v2-main') || document.body;
+            main.insertBefore(flowHost, main.firstChild);
+        }
+        window.GlV2ProgressScreen.render(flowHost, o);
+        flowHost.hidden = false; document.body.classList.add('gl-v2-vsprep-on', 'gl-v2-vsprep-all');
+        window.scrollTo(0, 0);
+    }
+    function flowHide() {
+        if (flowHost) { window.GlV2ProgressScreen.stop(flowHost); flowHost.hidden = true; }
+        document.body.classList.remove('gl-v2-vsprep-on', 'gl-v2-vsprep-all');
+        if (runBtn) runBtn.disabled = unconfigured;
+    }
+    function nr(n, een, meer) { return n + ' ' + (n === 1 ? een : meer); }
+    // Stap 1: de geplakte nummers in VIES (hoogstens 8 s; VIES is soms traag of weigert bij drukte, dan gaan we gewoon verder).
+    // Stap 2-4: de controle zelf op de server. Het scherm staat er meteen, zodat een klik nooit "niets" lijkt te doen.
+    var STAPPEN = [['Btw-nummers opzoeken', 'VIES'], ['Ondernemingen klaarzetten', ''], ['RSZ en fiscus bevragen', 'BillRetainment'], ['Resultaten en bewijs bewaren', 'referentie · trace-id']];
+    function stappen(total, actief, fout) {
+        return STAPPEN.map(function (t, i) { return { t: t[0], m: i === 1 ? nr(total, 'onderneming', 'ondernemingen') : t[1], s: i < actief ? 'done' : i === actief ? (fout ? 'err' : 'act') : 'todo' }; });
+    }
+    function bezigScherm(total, actief) {
+        flowShow({ art: 'check', kicker: 'Inhoudingsplicht', title: 'De aannemers worden gecontroleerd', sub: nr(total, 'onderneming', 'ondernemingen') + ' bij de RSZ en de fiscus. Even geduld.', steps: stappen(total, actief), busy: true,
+            foot: ['Btw- en ondernemingsnummers nakijken …', 'Bevraging bij de RSZ …', 'Sociale en fiscale schulden ophalen …', 'Het bewijs bewaren …'] });
+    }
+    if (form && window.fetch && window.FormData) form.addEventListener('submit', function (e) {
+        if (!window.GlV2ProgressScreen) return;   // zonder het scherm gewoon het formulier versturen
+        e.preventDefault();
+        if (runBtn && runBtn.dataset.ipBezig === '1') return;
+        var total = parseInt(document.getElementById('gl-v2-ip-total').textContent, 10) || 0;
+        var nummers = parseExtra().filter(function (x) { return x.id; }).map(function (x) { return x.id; });
+        if (runBtn) { runBtn.disabled = true; runBtn.dataset.ipBezig = '1'; }
+        bezigScherm(total, nummers.length ? 0 : 1);
+        var wacht = new Promise(function (klaar) { setTimeout(klaar, 8000); });
+        Promise.race([viesZoek(nummers), wacht]).then(function () {
+            var niet = nummers.filter(function (id) { return vies[id] && vies[id].status === 'onbekend'; });
+            if (!niet.length || !window.GlV2Bevestig) { verstuur(total); return; }
+            flowHide();
+            window.GlV2Bevestig({
+                title: niet.length === 1 ? '1 btw-nummer niet gevonden' : niet.length + ' btw-nummers niet gevonden',
+                desc: 'Volgens VIES (Europese Commissie) is dit geen geldig btw-nummer: ' + niet.map(fmt).join(', ') + '. Kijk het nummer na. Een onderneming zonder btw-nummer bestaat soms wel; de RSZ kan ze dan nog controleren.',
+                ok: 'Toch controleren', tone: 'warning', icon: 'ph-warning'
+            }).then(function (ok) { if (ok) { if (runBtn) runBtn.disabled = true; bezigScherm(total, 1); verstuur(total); } else if (runBtn) delete runBtn.dataset.ipBezig; });
+        });
+    });
+    function verstuur(total) {
+        if (runBtn) { runBtn.disabled = true; runBtn.dataset.ipBezig = '1'; }
+        var begonnen = Date.now(), actief = 1;
+        window.GlV2ProgressScreen.updateSteps(flowHost, stappen(total, actief));
+        var klok = setInterval(function () { if (actief < 2) { actief++; window.GlV2ProgressScreen.updateSteps(flowHost, stappen(total, actief)); } }, 700);
+        fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) {
+                var type = r.headers.get('content-type') || '';
+                if (type.indexOf('json') < 0) throw new Error(r.status === 401 || r.status === 403 || r.redirected ? 'Je sessie is verlopen of je hebt hier geen rechten voor. Meld je opnieuw aan.' : 'De server gaf geen geldig antwoord (' + r.status + ').');
+                return r.json();
+            })
+            .then(function (d) {
+                clearInterval(klok);
+                if (!d.success) throw new Error(d.message || 'De controle kon niet gestart worden.');
+                // de animatie blijft minstens even staan, ook als de RSZ meteen antwoordt
+                setTimeout(function () {
+                    var regels = [nr(d.total, 'onderneming', 'ondernemingen') + ' gecontroleerd'];
+                    if (d.withObligation) regels.push(d.withObligation + ' met inhoudingsplicht');
+                    if (d.failed) regels.push(d.failed + ' mislukt');
+                    var waarschuwing = d.withObligation > 0 || d.failed > 0;
+                    flowShow({ art: waarschuwing ? 'warn' : 'ok', kicker: waarschuwing ? 'Nakijken' : 'Klaar', warn: waarschuwing, title: d.withObligation ? 'Inhouden bij betaling' : 'Controlelijst bewaard',
+                        sub: regels.join(' · ') + (d.simulation ? ' · testomgeving van de RSZ' : ''), steps: stappen(total, 4),
+                        actions: [{ label: 'Lijst openen', href: d.url, primary: true }] });
+                    setTimeout(function () { window.location.assign(d.url); }, waarschuwing ? 2600 : 1400);
+                }, Math.max(0, 1600 - (Date.now() - begonnen)));
+            })
+            .catch(function (err) {
+                clearInterval(klok);
+                if (runBtn) delete runBtn.dataset.ipBezig;
+                flowShow({ art: 'warn', kicker: 'Niet gelukt', warn: true, title: 'De controle is mislukt', sub: err.message || 'Probeer het zo opnieuw.', steps: stappen(total, actief, true),
+                    actions: [{ label: 'Terug', id: 'terug' }, { label: 'Opnieuw proberen', id: 'opnieuw', primary: true }] });
+                flowHost.onclick = function (ev) {
+                    var k = ev.target.closest('[data-pscr]'); if (!k) return;
+                    flowHide();
+                    if (k.getAttribute('data-pscr') === 'opnieuw') { bezigScherm(total, 1); verstuur(total); }
+                };
+            });
+    }
+
     summary();
     applyFilters();
     var auto = root.getAttribute('data-open');

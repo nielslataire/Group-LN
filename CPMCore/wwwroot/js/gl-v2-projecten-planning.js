@@ -82,7 +82,7 @@
         if (canWriteBasis) html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-add-planning\" title=\"Een nieuwe planning maken\"><i class=\"ph ph-plus\" aria-hidden=\"true\"></i>Planning</button>";
         html += "<span class=\"gl-v2-pl-toolbar-spacer\"></span>";
         if (canWriteBasis) {
-            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-import\" aria-label=\"Importeren\" title=\"Een planning importeren uit MS Project (XML)\"><i class=\"ph ph-upload-simple\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Importeren</span></button>";
+            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-import\" aria-label=\"Importeren\" title=\"Een planning importeren uit MS Project (.mpp of .xml), Excel of CSV\"><i class=\"ph ph-upload-simple\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Importeren</span></button>";
             html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Sjablonen\" title=\"Een sjabloon toepassen of deze planning bewaren\"><i class=\"ph ph-copy\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Sjablonen</span><i class=\"ph ph-caret-down gl-v2-pl-lbl\" aria-hidden=\"true\"></i></button>";
             html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger gl-v2-pl-meerbtn\" data-meer=\"1\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Meer\" title=\"Importeren en sjablonen\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>";
             if (state.actiefPlanningId !== GLOBAAL && !aannActief) html += "<button type=\"button\" class=\"gl-v2-icon-btn js-pl-edit-planning\" title=\"Instellen: naam, woningen en startdatum wijzigen, of de planning verwijderen\" aria-label=\"Planning instellen\"><i class=\"ph ph-gear-six\" aria-hidden=\"true\"></i></button>";
@@ -95,7 +95,7 @@
     }
     document.addEventListener("click", function (e) {
         var tr = e.target.closest(".js-gl-v2-menu-trigger[aria-controls=\"gl-v2-pl-sjmenu\"]"); if (!tr) return;
-        var act = actief(), h = (tr.hasAttribute("data-meer") ? sjMenuItem("import", "ph-upload-simple", "Importeren", "Een planning inlezen uit MS Project (XML)") + "<div class=\"gl-v2-menu-divider\"></div>" : "") + sjMenuItem("sj", "ph-copy", "Sjabloon", "Een planningssjabloon toepassen op woningen of gebouwen") + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw");
+        var act = actief(), h = (tr.hasAttribute("data-meer") ? sjMenuItem("import", "ph-upload-simple", "Importeren", "Een planning inlezen uit MS Project (.mpp of .xml)") + "<div class=\"gl-v2-menu-divider\"></div>" : "") + sjMenuItem("sj", "ph-copy", "Sjabloon", "Een planningssjabloon toepassen op woningen of gebouwen") + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw");
         var onder = "";
         if (canSjabloon && act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief) onder += sjMenuItem("bewaar", "ph-floppy-disk", "Als sjabloon bewaren", "Deze planning bewaren als sjabloon");
         if (act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief && cfg.exportUrl) onder += sjMenuItem("excel", "ph-microsoft-excel-logo", "Exporteren naar Excel", "Fases en taken van deze planning, A3 liggend");
@@ -673,7 +673,7 @@
             });
         });
         gantt = window.GlV2Gantt.render($("gl-v2-pl-gantt"), {
-            rows: rows, links: links, nonWorking: state.nietWerkdagen || [], today: todayIso(), deadline: (state.kop || {}).deadline || null,
+            rows: rows, links: links, nonWorking: (state.nietWerkdagen || []).map(function (n) { return { date: n.date || n.datum, kind: (n.kind || n.soort) === "verlet" ? "verlet" : "verlof" }; }), today: todayIso(), deadline: (state.kop || {}).deadline || null,
             scale: ui.scale, fitWidth: Math.max(320, scroller.clientWidth - curListW - 24), showCritical: ui.kritiek, showBase: ui.basis, rowHeight: rijH()
         }, {
             onOpen: function (key) { selected = key; markSelected(); if (canWrite) openEdit(key); },
@@ -3153,10 +3153,8 @@
     function impBestandKiezen(file) {
         if (!file) return;
         impFout("");
-        if (!/\.(xml|xlsx|csv|txt)$/i.test(file.name)) {
-            impFout(/\.mpp$/i.test(file.name)
-                ? "Een .mpp-bestand kan niet rechtstreeks. Open het in MS Project, kies Bestand › Opslaan als › XML-indeling (*.xml) en kies dat bestand."
-                : "Je kan een MS Project-XML (.xml), een Excel-bestand (.xlsx) of een CSV-bestand (.csv) inlezen.");
+        if (!/\.(mpp|xml|xlsx|csv|txt)$/i.test(file.name)) {
+            impFout("Je kan een MS Project-bestand (.mpp of .xml), een Excel-bestand (.xlsx) of een CSV-bestand (.csv) inlezen.");
             return;
         }
         if (file.size > 10 * 1024 * 1024) { impFout("Het bestand is groter dan 10 MB."); return; }
@@ -3275,7 +3273,9 @@
         ok.innerHTML = s === 3 ? (vervangt ? "Vervangen en importeren" : "Importeren") : s === 4 ? "<i class=\"ph ph-caret-right\" aria-hidden=\"true\"></i>Naar de planning" : "Volgende";
 
         if (s === 1 && d) {
-            $("gl-v2-pl-imp-bestand").innerHTML = "<span class=\"gl-v2-pl-imp-ty\">XML</span><div><b>" + esc(d.bestandsnaam) + "</b><small>MS Project-XML · " + d.rijen.length + " regels gevonden</small></div><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-text\" id=\"gl-v2-pl-imp-ander\"><i class=\"ph ph-folder-open\" aria-hidden=\"true\"></i>Ander bestand</button>";
+            var soortExt = (/\.(\w+)$/.exec(d.bestandsnaam || "") || [, "xml"])[1].toLowerCase();
+            var soortNaam = soortExt === "mpp" ? "MS Project" : soortExt === "xlsx" ? "Excel" : soortExt === "csv" || soortExt === "txt" ? "CSV" : "MS Project-XML";
+            $("gl-v2-pl-imp-bestand").innerHTML = "<span class=\"gl-v2-pl-imp-ty\">" + esc(soortExt.toUpperCase()) + "</span><div><b>" + esc(d.bestandsnaam) + "</b><small>" + soortNaam + " · " + d.rijen.length + " regels gevonden</small></div><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-text\" id=\"gl-v2-pl-imp-ander\"><i class=\"ph ph-folder-open\" aria-hidden=\"true\"></i>Ander bestand</button>";
             var fouten = d.rijen.filter(function (r) { return r.status === "fout"; }).length, let_ = d.aantalAandachtspunten - fouten;
             $("gl-v2-pl-imp-kpis").innerHTML = impKpi("Fases", d.aantalFases) + impKpi("Taken", d.aantalTaken) + impKpi("Mijlpalen", d.aantalMijlpalen) + impKpi("Afhankelijkheden", d.aantalAfhankelijkheden) + impKpi("Aandachtspunten", d.aantalAandachtspunten, d.aantalAandachtspunten > 0 ? "warn" : "ok");
             $("gl-v2-pl-imp-status").innerHTML = d.aantalAandachtspunten === 0

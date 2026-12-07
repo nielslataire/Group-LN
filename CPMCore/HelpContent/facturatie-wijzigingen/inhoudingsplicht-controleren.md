@@ -4,7 +4,7 @@ topic: facturatie-wijzigingen
 role: Boekhouding · Projectleider
 device: Desktop · tablet
 minutes: 4
-updated: 2026-11-09
+updated: 2026-12-07
 newsTag: Nieuw
 screens: inhoudingsplicht
 related: factuur-aanmaken, betalingsschijven-volgen
@@ -43,13 +43,17 @@ Staat een onderneming niet bij je leveranciers, plak dan het nummer in **Extra b
 
 Hoort een nummer bij een bestaande leverancier, dan vinkt CPM die aannemer gewoon aan in de lijst. Ongeldige nummers slaat CPM over en meldt dat.
 
+Een nieuw nummer zoekt CPM meteen op in VIES, het btw-register van de Europese Commissie. Bij **Te controleren** staat dan **Gevonden** met de naam, of **Niet gevonden**. De RSZ geeft zelf geen naam terug; zonder eigen naam krijgt de onderneming de naam uit VIES. Een onderneming zonder btw-nummer staat niet in VIES, ook al bestaat ze.
+
 ## Controleren en bewaren
 
 1. Kijk rechts bij **Te controleren** of de lijst klopt. Verwijder een aannemer met het kruisje.
 2. Geef de lijst een **naam**, bijvoorbeeld de betaalronde. Laat je het leeg, dan bewaart CPM ze zonder naam.
 3. Klik op **Controleer en bewaar**.
 
-CPM vraagt de RSZ en bewaart de lijst. Het zijpaneel met het resultaat opent meteen.
+Zijn er nummers niet gevonden in VIES, dan vraagt CPM eerst of je toch wil controleren. Kijk het nummer dan na.
+
+Tijdens het controleren toont CPM een scherm met wat er gebeurt: de ondernemingen klaarzetten, de RSZ en de fiscus bevragen en het bewijs bewaren. Daarna zie je hoeveel ondernemingen gecontroleerd zijn en hoeveel er inhoudingsplicht hebben, en opent het zijpaneel met het resultaat.
 
 ## Het resultaat lezen
 

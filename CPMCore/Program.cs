@@ -271,6 +271,9 @@ builder.Services.AddHttpClient<IPeppolDirectoryClient, PeppolDirectoryClient>(cl
 });
 builder.Services.AddHttpClient<IPeppolSender, PeppolSender>();
 builder.Services.AddHttpClient<CPMCore.Services.IReisTijd, CPMCore.Services.GoogleRoutesReisTijd>(c => c.Timeout = TimeSpan.FromSeconds(8));
+// Btw-nummers opzoeken in VIES (Europese Commissie, gratis, geen sleutel) voor de inhoudingsplicht: bestaat het nummer en wat is de naam
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<CPMCore.Services.Vies.ViesOpzoeker>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddHttpClient<CPMCore.Services.IAdresVoorstel, CPMCore.Services.GooglePlacesAdresVoorstel>(c => c.Timeout = TimeSpan.FromSeconds(5));
 builder.Services.Configure<OctopusOptions>(builder.Configuration.GetSection("Octopus"));
 builder.Services.Configure<FeatureFlagsOptions>(builder.Configuration.GetSection("Features"));

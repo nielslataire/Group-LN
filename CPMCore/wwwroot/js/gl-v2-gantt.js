@@ -137,18 +137,34 @@
         })();
 
         var shade = "";
-        if (px >= 4) {
+        if (px >= 6) {
+            // weekends: enkel op dagschaal; op een compactere schaal maken ze strepen
             for (var d = lo; d <= hi; d++) {
-                if (px < 6) break;   // compacte schaal: weekends arceren maakt er strepen van
                 if (dow(d) === 5) { shade += "<span class=\"gl-v2-gantt-nw is-weekend\" style=\"left:" + r1(x(d)) + "px;width:" + r1(2 * px) + "px\"></span>"; d++; }
                 else if (dow(d) === 6) { shade += "<span class=\"gl-v2-gantt-nw is-weekend\" style=\"left:" + r1(x(d)) + "px;width:" + r1(px) + "px\"></span>"; }
             }
-            (model.nonWorking || []).forEach(function (nw) {
-                var n2 = toN(nw.date);
-                if (n2 < lo || n2 > hi) return;
-                shade += "<span class=\"gl-v2-gantt-nw is-" + esc(nw.kind) + "\" style=\"left:" + r1(x(n2)) + "px;width:" + r1(px) + "px\" title=\"" + (nw.kind === "verlet" ? "Verletdag" : "Feestdag of bouwverlof") + "\"></span>";
-            });
         }
+        // Verlof en verlet op elke schaal, aaneengesloten dagen als één blok (een weekend ertussen hoort erbij):
+        // losse dagen van 2 à 4 px vielen op week- en maandschaal weg.
+        (function () {
+            var perSoort = {};
+            (model.nonWorking || []).forEach(function (nw) { var n2 = toN(nw.date); if (n2 < lo || n2 > hi) return; (perSoort[nw.kind] = perSoort[nw.kind] || []).push(n2); });
+            Object.keys(perSoort).forEach(function (soort) {
+                var dagen = perSoort[soort].sort(function (a, b) { return a - b; }), blok = null;
+                function sluit() {
+                    if (!blok) return;
+                    var n = blok.aantal, titel = (soort === "verlet" ? "Verlet" : "Feestdag of bouwverlof") + (n > 1 ? " · " + n + " werkdagen" : "");
+                    shade += "<span class=\"gl-v2-gantt-nw is-" + esc(soort) + (blok.e - blok.s >= 2 ? " is-blok" : "") + "\" style=\"left:" + r1(x(blok.s)) + "px;width:" + r1(Math.max(2, (blok.e - blok.s + 1) * px)) + "px\" title=\"" + titel + "\"></span>";
+                }
+                dagen.forEach(function (n2) {
+                    var gat = blok ? n2 - blok.e : 99, enkelWeekend = true;
+                    if (blok) for (var t = blok.e + 1; t < n2; t++) if (dow(t) !== 5 && dow(t) !== 6) { enkelWeekend = false; break; }
+                    if (blok && (gat === 1 || enkelWeekend)) { blok.e = n2; blok.aantal++; }
+                    else { sluit(); blok = { s: n2, e: n2, aantal: 1 }; }
+                });
+                sluit();
+            });
+        })();
 
         // ── balken ──
         var bars = "", labels = "", bases = "";

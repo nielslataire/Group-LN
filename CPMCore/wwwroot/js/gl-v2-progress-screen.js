@@ -40,6 +40,14 @@
                 '<div class="gl-v2-vsprep__node on" style="left:10px"><b>CRM</b><small>facturen</small></div><div class="gl-v2-vsprep__node" style="left:174px"><b>Octopus</b><small>boekhouding</small></div>' +
                 '<span class="gl-v2-vsprep__mini"></span><span class="gl-v2-vsprep__mini" style="animation-delay:.6s"></span><span class="gl-v2-vsprep__mini" style="animation-delay:1.2s"></span></div>';
         }
+        if (kind === "check") {
+            // Controlelijst: vier rijen met een vakje dat één voor één wordt afgevinkt, een zoeklijn en een schildje
+            var rij = [[44, 0, 78], [58, .6, 64], [70, 1.2, 92], [50, 1.8, 70]].map(function (r) {
+                return '<span class="cb" style="top:' + r[0] + 'px;animation-delay:' + r[1] + 's"></span><span class="ln" style="left:40px;width:' + r[2] + 'px;top:' + (r[0] + 4) + 'px;animation-delay:' + r[1] + 's"></span>';
+            }).join("");
+            return '<div class="gl-v2-vsprep__float"><div class="gl-v2-vsprep__sheet back"></div><div class="gl-v2-vsprep__sheet front"><span class="top"></span><span class="ttl" style="width:70px"></span>' + rij + '<span class="scan"></span></div>' +
+                '<span class="gl-v2-vsprep__shield"><svg viewBox="0 0 24 24"><path d="M12 2.8 4.6 5.6v5.6c0 4.6 3 8.6 7.4 10 4.4-1.4 7.4-5.4 7.4-10V5.6z"/><path d="M8.6 12.2l2.5 2.5 4.4-4.8"/></svg></span></div>';
+        }
         if (kind === "invoice") {
             return '<div class="gl-v2-vsprep__float"><div class="gl-v2-vsprep__sheet back"></div><div class="gl-v2-vsprep__sheet front"><span class="top"></span><span class="ttl" style="width:50px"></span><span class="num">0000.00</span>' +
                 lines([[100, 0, 44], [84, .25, 56], [96, .5, 74], [70, .75, 86]]) + '<span class="tot"></span><span class="qr"></span><span class="scan"></span></div></div>';
