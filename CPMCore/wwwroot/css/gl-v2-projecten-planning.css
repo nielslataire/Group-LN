@@ -324,7 +324,7 @@ html.gl-v2-pl-fs { overflow: hidden; }
     position: sticky; top: 0; z-index: 3; height: 48px; background: var(--gl-v2-bg); border-bottom: 1px solid var(--gl-v2-hairline);
     font: 600 9.5px var(--gl-v2-font-sans); letter-spacing: .08em; color: var(--gl-v2-muted); text-transform: uppercase;
 }
-.gl-v2 .gl-v2-pl-r { height: 32px; border-bottom: 1px solid var(--gl-v2-hairline-soft); font: 450 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-ink); background: var(--gl-v2-surface); }
+.gl-v2 .gl-v2-pl-r { height: var(--pl-rh, 32px); border-bottom: 1px solid var(--gl-v2-hairline-soft); font: 450 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-ink); background: var(--gl-v2-surface); }
 .gl-v2 .gl-v2-pl-r.is-fase { font-weight: 600; background: var(--gl-v2-hover-tint); }
 .gl-v2 .gl-v2-pl-r.is-fase.is-sub { background: #F6F8F4; }
 .gl-v2 .gl-v2-pl-r:hover, .gl-v2 .gl-v2-pl-r.is-hover { background: #F4F8F1; }
@@ -579,18 +579,6 @@ html.gl-v2-pl-fs { overflow: hidden; }
 .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-body { display: flex; flex-direction: column; gap: 14px; min-height: 380px; }
 .gl-v2-pl-imp-stap { display: flex; flex-direction: column; gap: 14px; }
 .gl-v2-pl-imp-stap[hidden], .gl-v2-pl-imp-modal [hidden] { display: none !important; }
-.gl-v2-pl-imp-stappen { list-style: none; margin: 0; padding: 12px 24px; display: flex; gap: 22px; border-bottom: 1px solid var(--gl-v2-line); font: 500 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
-.gl-v2-pl-imp-stappen li { display: inline-flex; align-items: center; gap: 8px; }
-.gl-v2-pl-imp-stappen i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 11px var(--gl-v2-font-sans); border: 1px solid var(--gl-v2-line); background: var(--gl-v2-surface, #fff); }
-.gl-v2-pl-imp-stappen li.is-actief { color: var(--gl-v2-primary); font-weight: 600; }
-.gl-v2-pl-imp-stappen li.is-actief i { background: var(--gl-v2-primary); border-color: var(--gl-v2-primary); color: #fff; }
-.gl-v2-pl-imp-stappen li.is-klaar i { background: rgba(44, 59, 42, .08); color: var(--gl-v2-primary); }
-.gl-v2-pl-imp-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 36px 20px; border: 1.5px dashed var(--gl-v2-line-strong, #b9c4b3); border-radius: var(--gl-v2-radius-md, 12px); text-align: center; background: rgba(44, 59, 42, .02); }
-.gl-v2-pl-imp-drop > i { font-size: 28px; color: var(--gl-v2-muted-soft, #7a9e6e); }
-.gl-v2-pl-imp-drop b { font: 600 14px var(--gl-v2-font-sans); }
-.gl-v2-pl-imp-drop span { font: 450 12px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
-.gl-v2-pl-imp-drop.is-over { border-color: var(--gl-v2-primary); background: rgba(44, 59, 42, .06); }
-.gl-v2-pl-imp-drop.is-bezig { opacity: .6; pointer-events: none; }
 .gl-v2-pl-imp-bestand { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--gl-v2-line); border-radius: var(--gl-v2-radius-sm); }
 .gl-v2-pl-imp-bestand > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gl-v2-pl-imp-bestand b { font: 600 13.5px var(--gl-v2-font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -633,7 +621,6 @@ html.gl-v2-pl-fs { overflow: hidden; }
 .gl-v2-pl-imp-rsel { width: 100%; min-width: 0; padding: 5px 8px; border: 1px solid var(--gl-v2-line); border-radius: var(--gl-v2-radius-xs); font: 450 13px var(--gl-v2-font-sans); background: var(--gl-v2-surface, #fff); }
 
 /* Importmodal: breed genoeg voor de voorbeeldtabel (de standaardbreedte van een formulier-modal is smal) */
-.gl-v2-modal-form.gl-v2-pl-imp-modal .modal-dialog { max-width: min(1180px, calc(100vw - 32px)); width: 100%; }
 .gl-v2-pl-imp-kpi span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gl-v2-pl-imp-tr > span { min-width: 0; }
 .gl-v2-pl-imp-tr .is-melding { overflow-wrap: anywhere; }
@@ -1232,3 +1219,325 @@ body.gl-v2-pl-is-dragging[data-pl-drag="koppel"], body.gl-v2-pl-is-dragging[data
     .gl-v2 .gl-v2-pl-pjs.is-laatste #gl-v2-pl-pj-ok { display: inline-flex; }
 }
 
+/* ── Planning importeren (69c) ── */
+.gl-v2-modal-form.gl-v2-pl-imp-modal .modal-dialog { max-width: min(880px, calc(100vw - 24px)); width: 100%; }
+.gl-v2-pl-imp-balk { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--gl-v2-hairline-soft, rgba(44, 59, 42, .08)); }
+.gl-v2-pl-imp-stappen { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0; font: 500 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+.gl-v2-pl-imp-stappen li { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.gl-v2-pl-imp-stappen li + li::before { content: ""; width: 34px; height: 1px; margin: 0 10px; background: var(--gl-v2-hairline, rgba(44, 59, 42, .14)); }
+.gl-v2-pl-imp-stappen i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 11px var(--gl-v2-font-sans); background: var(--gl-v2-neutral-tint, #ECEFE9); color: var(--gl-v2-muted-soft, #4A5B48); }
+.gl-v2-pl-imp-stappen li.is-actief { color: var(--gl-v2-ink); font-weight: 600; }
+.gl-v2-pl-imp-stappen li.is-actief i { background: var(--gl-v2-primary); color: #fff; box-shadow: 0 0 0 3px rgba(0, 83, 45, .16); }
+.gl-v2-pl-imp-stappen li.is-klaar i { background: var(--gl-v2-accent-sage, #7A9E6E); color: #fff; }
+.gl-v2-pl-imp-van { flex: none; font: 600 11.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+@media (max-width: 899.98px) { .gl-v2-pl-imp-stappen li:not(.is-actief) { font-size: 0; gap: 0; } .gl-v2-pl-imp-stappen li + li::before { width: 14px; margin: 0 6px; } .gl-v2-pl-imp-stappen li.is-actief { font-size: 12.5px; gap: 8px; } }
+.gl-v2-pl-imp-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 34px 20px; border: 1.5px dashed var(--gl-v2-hairline, rgba(44, 59, 42, .22)); border-radius: 14px; text-align: center; background: var(--gl-v2-hover-tint, #F2F5EF); }
+.gl-v2-pl-imp-dropicoon { width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--gl-v2-primary-tint, #DCE8D5); color: var(--gl-v2-primary); font-size: 24px; }
+.gl-v2-pl-imp-soorten { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.gl-v2-pl-imp-soorten em { font: 600 11px var(--gl-v2-font-sans); font-style: normal; padding: 3px 10px; border-radius: 12px; background: var(--gl-v2-primary-tint, #DCE8D5); color: var(--gl-v2-primary); }
+.gl-v2-pl-imp-soorten code { background: none; padding: 0; color: inherit; font: inherit; }
+.gl-v2-pl-imp-kpi { background: var(--gl-v2-hover-tint, #F2F5EF); border: 0; }
+.gl-v2-pl-imp-kpi.is-ok { background: var(--gl-v2-primary-tint, #DCE8D5); }
+.gl-v2-pl-imp-kpi.is-warn { background: #F6EEDC; border: 0; }
+.gl-v2-pl-imp-kpis.is-vijf { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.gl-v2-pl-imp-niet { border-radius: 10px; background: #FBF5E8; font: 450 12.5px var(--gl-v2-font-sans); box-shadow: inset 0 0 0 1px rgba(201, 169, 110, .45); }
+.gl-v2-pl-imp-niet summary { cursor: pointer; padding: 9px 14px; font: 600 12.5px var(--gl-v2-font-sans); }
+.gl-v2-pl-imp-niet ul { margin: 0; padding: 0 14px 0 32px; line-height: 1.6; }
+.gl-v2-pl-imp-niet p { margin: 6px 14px 10px; color: var(--gl-v2-muted-soft); }
+.gl-v2-pl-imp-filter > .gl-v2-btn { margin-left: auto; }
+.gl-v2-pl-imp-th, .gl-v2-pl-imp-tr { grid-template-columns: 34px 60px minmax(160px, 1.8fr) 56px 54px minmax(70px, .8fr); }
+.gl-v2-pl-imp-tabel.heeft-melding .gl-v2-pl-imp-th, .gl-v2-pl-imp-tabel.heeft-melding .gl-v2-pl-imp-tr { grid-template-columns: 96px 60px minmax(160px, 1.6fr) 56px 54px minmax(70px, .7fr) minmax(140px, 1.4fr); }
+.gl-v2-pl-imp-th .is-rechts, .gl-v2-pl-imp-tr .is-rechts { text-align: right; }
+.gl-v2-pl-imp-stip { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gl-v2-accent-sage, #7A9E6E); }
+.gl-v2-pl-imp-nm { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.gl-v2-pl-imp-tr.is-fase .gl-v2-pl-imp-nm { font-weight: 600; }
+.gl-v2-pl-imp-voortgang { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; font: 450 13px var(--gl-v2-font-sans); }
+.gl-v2-pl-imp-pb { flex: 0 1 180px; height: 6px; border-radius: 3px; background: var(--gl-v2-neutral-tint, #ECEFE9); overflow: hidden; }
+.gl-v2-pl-imp-pb i { display: block; height: 100%; background: var(--gl-v2-primary); border-radius: 3px; }
+.gl-v2-pl-imp-voortgang .gl-v2-segmented { margin-left: auto; }
+.gl-v2-pl-imp-zoek { position: relative; }
+.gl-v2-pl-imp-zoek > i, .gl-v2-pl-ek-zoek > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gl-v2-muted); pointer-events: none; }
+.gl-v2-pl-imp-zoek .gl-v2-field-input, .gl-v2-pl-ek-zoek .gl-v2-field-input { padding-left: 34px; }
+.gl-v2-pl-imp-tabel { overflow: visible; max-height: none; }
+.gl-v2-pl-imp-tabel#gl-v2-pl-imp-tabel { overflow: auto; max-height: min(380px, 44vh); }
+.gl-v2-pl-imp-tabel#gl-v2-pl-imp-res { max-height: min(400px, 46vh); min-height: 280px; overflow: auto; }
+.gl-v2-pl-imp-rtr { min-height: 52px; }
+.gl-v2-pl-imp-kaarten.is-start { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.gl-v2-pl-imp-kaart { border-radius: 12px; border-color: var(--gl-v2-hairline, rgba(44, 59, 42, .14)); }
+.gl-v2-pl-imp-kaart:has(input:checked) { border-color: var(--gl-v2-primary); background: var(--gl-v2-primary-tint, #EAF1E5); box-shadow: 0 0 0 1px var(--gl-v2-primary); }
+.gl-v2-pl-imp-kaart.is-gevaar:has(input:checked) { border-color: var(--gl-v2-danger); background: #FCF1F0; box-shadow: 0 0 0 1px var(--gl-v2-danger); }
+.gl-v2-pl-imp-kaart > span { min-width: 0; flex: 1; }
+.gl-v2-pl-imp-datum { display: block; margin-top: 8px; }
+.gl-v2-pl-imp-datum[hidden] { display: none; }
+.gl-v2-pl-imp-geldt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--gl-v2-hover-tint, #F2F5EF); font: 450 12.5px var(--gl-v2-font-sans); }
+.gl-v2-pl-imp-geldt span { display: flex; flex-direction: column; gap: 2px; }
+.gl-v2-pl-imp-geldt small { color: var(--gl-v2-muted); font-size: 11.5px; }
+.gl-v2-pl-imp-ok { background: var(--gl-v2-primary-tint, #EAF1E5); border: 0; padding: 16px 18px; }
+.gl-v2-pl-imp-okicoon { width: 48px; height: 48px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--gl-v2-accent-sage, #7A9E6E); color: #fff; font-size: 24px; }
+.gl-v2-pl-imp-ok b { font: 600 16px var(--gl-v2-font-sans); }
+.gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer { flex-wrap: wrap; align-items: center; gap: 10px; }
+.gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer .gl-v2-pl-imp-voet { margin-left: auto; font: 450 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+.gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer .gl-v2-btn-primary.is-gevaar { background: var(--gl-v2-danger, #8B2A2A); border-color: var(--gl-v2-danger, #8B2A2A); color: #fff; }
+.gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer .gl-v2-btn-primary:disabled { background: #B9C8B5; border-color: #B9C8B5; color: #fff; }
+
+/* ── Eenhedenkiezer (59j): per betalingsgroep en verdieping, een vakje per eenheid ── */
+.gl-v2-pl-ek { display: flex; flex-direction: column; gap: 8px; }
+.gl-v2-pl-ek-kop { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.gl-v2-pl-ek-zoek { position: relative; }
+.gl-v2-pl-ek-lijst { max-height: 300px; overflow-y: auto; border: 1px solid var(--gl-v2-hairline, rgba(44, 59, 42, .14)); border-radius: 12px; }
+.gl-v2-pl-ek-top { position: sticky; top: 0; z-index: 1; padding: 8px 14px; background: var(--gl-v2-hover-tint, #F2F5EF); font: 700 10px var(--gl-v2-font-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gl-v2-muted-soft, #4A5B48); }
+.gl-v2-pl-ek-sub { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--gl-v2-hairline-soft, rgba(44, 59, 42, .08)); }
+.gl-v2-pl-ek-sub > input { width: 16px; height: 16px; accent-color: var(--gl-v2-primary); }
+.gl-v2-pl-ek-sub button { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 40px; border: 0; background: none; padding: 0; text-align: left; font: 600 13px var(--gl-v2-font-sans); color: var(--gl-v2-ink); cursor: pointer; }
+.gl-v2-pl-ek-sub button em { margin-left: auto; font: 450 11.5px var(--gl-v2-font-sans); font-style: normal; color: var(--gl-v2-muted); font-variant-numeric: tabular-nums; }
+.gl-v2-pl-ek-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 12px 40px; background: var(--gl-v2-hover-tint, #F2F5EF); }
+.gl-v2-pl-ek-chips[hidden] { display: none; }
+.gl-v2-pl-ek-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; margin: 0; border-radius: 8px; background: var(--gl-v2-surface, #fff); box-shadow: inset 0 0 0 1px var(--gl-v2-hairline, rgba(44, 59, 42, .16)); font: 500 12px var(--gl-v2-font-mono, 'IBM Plex Mono', monospace); cursor: pointer; }
+.gl-v2-pl-ek-chip:has(input:checked) { box-shadow: inset 0 0 0 1.5px var(--gl-v2-primary); background: var(--gl-v2-primary-tint, #EAF1E5); color: var(--gl-v2-primary); }
+.gl-v2-pl-ek-chip.is-uit { opacity: .5; cursor: not-allowed; }
+.gl-v2-pl-ek-chip input { accent-color: var(--gl-v2-primary); }
+.gl-v2-pl-ek [hidden] { display: none !important; }
+
+
+/* ── Opmaak na nakijken (07/12/2026): kolommen van de uitvoerderslijst, ruimte in het resultaat en in het paneel Nieuwe planning ── */
+.gl-v2-pl-imp-tabel .gl-v2-pl-imp-rth, .gl-v2-pl-imp-tabel .gl-v2-pl-imp-rtr { grid-template-columns: minmax(150px, 1.3fr) 60px minmax(240px, 1.7fr); }
+.gl-v2-pl-imp-rth > span:nth-child(2), .gl-v2-pl-imp-rtr > span:nth-child(2) { text-align: right; }
+.gl-v2-pl-imp-rtr > span:first-child { overflow-wrap: anywhere; }
+.gl-v2-pl-imp-resultaat { display: flex; flex-direction: column; gap: 14px; }
+.gl-v2-pl-imp-resultaat > * { flex: none; }
+.gl-v2-pl-imp-resultaat .gl-v2-pl-imp-kpis { margin: 0; }
+.gl-v2 .gl-v2-pl-only-planning { display: flex; flex-direction: column; gap: 16px; }
+.gl-v2 .gl-v2-pl-only-planning[hidden] { display: none; }
+.gl-v2 .gl-v2-pl-only-planning > .gl-v2-field-help { margin-top: -10px; line-height: 1.5; }
+.gl-v2 .gl-v2-pl-only-planning .gl-v2-field { gap: 6px; }
+.gl-v2 .gl-v2-pl-only-planning .gl-v2-field > .gl-v2-field-help { line-height: 1.5; margin-top: 2px; }
+
+/* ── Planning afdrukken (69f): drie groepen met een lijn, labels op één lijn, kolommen als chips met een vinkje, groter voorbeeld ── */
+.gl-v2-modal-form.gl-v2-pl-af-modal .modal-dialog { max-width: min(1280px, calc(100vw - 32px)); }
+.gl-v2-modal-form.gl-v2-pl-af-modal .modal-body.gl-v2-pl-af-body { grid-template-columns: 420px minmax(0, 1fr); }
+.gl-v2-pl-af-links { padding: 18px 24px; gap: 22px; background: var(--gl-v2-surface, #fff); }
+.gl-v2-pl-af-sec { gap: 14px; }
+.gl-v2-pl-af-k { display: flex; align-items: center; gap: 12px; font-size: 10.5px; }
+.gl-v2-pl-af-k::after { content: ""; flex: 1; height: 1px; background: var(--gl-v2-hairline-soft, rgba(44, 59, 42, .1)); }
+.gl-v2-pl-af-rij { justify-content: flex-start; gap: 14px; flex-wrap: nowrap; }
+.gl-v2-pl-af-label { width: 92px; flex: none; font-weight: 500; color: var(--gl-v2-ink); }
+.gl-v2-pl-af-rij .gl-v2-segmented { flex-wrap: wrap; height: auto; }
+.gl-v2-pl-af-rij.is-kolom { flex-direction: column; align-items: stretch; gap: 8px; }
+.gl-v2-pl-af-rij.is-kolom .gl-v2-pl-af-label { width: auto; font: 700 10px var(--gl-v2-font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gl-v2-muted); }
+.gl-v2-pl-af-sec > .gl-v2-field-help { padding-left: 106px; margin-top: -6px; line-height: 1.5; }
+.gl-v2-pl-af-sec > .gl-v2-toggle-row { padding-left: 106px; }
+.gl-v2-pl-af-chips .gl-v2-pl-toggle { gap: 6px; height: 32px; padding: 0 12px; }
+.gl-v2-pl-af-chips .gl-v2-pl-toggle > i { display: none; font-size: 12px; }
+.gl-v2-pl-af-chips .gl-v2-pl-toggle[aria-pressed="true"] > i { display: inline-block; }
+.gl-v2-pl-af-toggles { gap: 12px 20px; }
+.gl-v2-pl-af-rechts { padding: 16px 20px 20px; gap: 12px; }
+.gl-v2-pl-af-balk { gap: 10px; }
+.gl-v2-pl-af-balk .gl-v2-pl-af-zoom { height: 34px; }
+.gl-v2-pl-af-kader { background: #E4E9E1; border-radius: 12px; padding: 16px; }
+.gl-v2-pl-af-blad { align-items: flex-start; }
+.gl-v2-modal-form.gl-v2-pl-af-modal .modal-footer { flex-wrap: wrap; align-items: center; gap: 10px; }
+.gl-v2-modal-form.gl-v2-pl-af-modal .modal-footer .gl-v2-pl-af-voet { margin-right: auto; font: 450 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+@media (max-width: 991.98px) {
+    .gl-v2-pl-af-rij { flex-wrap: wrap; }
+    .gl-v2-pl-af-sec > .gl-v2-field-help, .gl-v2-pl-af-sec > .gl-v2-toggle-row { padding-left: 0; }
+}
+
+/* ── Tablet (69j, 69k): aanraakmaat, iconen in de kop, paneel 400 breed, actiebalk met icoon en label ── */
+@media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) {
+    .gl-v2 .gl-v2-pl-tabs .gl-v2-pl-lbl { display: none; }
+    .gl-v2 .gl-v2-pl-tabs .js-pl-import, .gl-v2 .gl-v2-pl-tabs .js-gl-v2-menu-trigger { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+    .gl-v2 .gl-v2-pl-kop-title { display: none; }
+    .gl-v2 .gl-v2-pl-kop { padding: 12px 14px; }
+    .gl-v2 .gl-v2-pl-kpi { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .gl-v2 .gl-v2-pl-kpi > div.is-duur { grid-column: auto; }
+    .gl-v2 .gl-v2-pl-kpi .gl-v2-pl-pb, .gl-v2 .gl-v2-pl-kpi small:not(.is-late) { display: none; }
+    .gl-v2 .gl-v2-pl-kpi .gl-v2-pl-chip2 { display: inline-flex; }
+    .gl-v2 #gl-v2-pl-start, .gl-v2 #gl-v2-pl-today { display: none; }
+    .gl-v2 #gl-v2-pl-collapse span, .gl-v2 #gl-v2-pl-basis-set span, .gl-v2 #gl-v2-pl-lijstbreed span { display: none; }
+    .gl-v2 #gl-v2-pl-collapse, .gl-v2 #gl-v2-pl-basis-set, .gl-v2 #gl-v2-pl-lijstbreed { width: 44px; padding: 0; justify-content: center; }
+    .gl-v2 .gl-v2-pl-toolbar .gl-v2-pl-ibtn { width: 44px; height: 44px; }
+    .gl-v2 .gl-v2-pl-panel { width: min(400px, 100vw); }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+    .gl-v2 .gl-v2-pl-card .gl-v2-pl-r { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .gl-v2 .gl-v2-pl-card .gl-v2-pl-caret, .gl-v2 .gl-v2-pl-card .gl-v2-pl-tick { width: 32px; height: 32px; }
+    .gl-v2 .gl-v2-pl-card .gl-v2-pl-rowmenu { width: 40px; height: 40px; opacity: 1; }
+}
+.gl-v2-pl-selbar.is-tablet { gap: 4px; padding: 8px 10px 8px 14px; }
+.gl-v2-pl-selbar.is-tablet .gl-v2-pl-seltel { padding-right: 10px; margin-right: 6px; border-right: 1px solid rgba(255, 255, 255, .18); align-items: center; }
+.gl-v2-pl-selbar.is-tablet > button, .gl-v2-pl-selbar.is-tablet .gl-v2-pl-selmeerwrap > button { flex-direction: column; gap: 3px; min-width: 62px; min-height: 52px; padding: 6px 8px; font-size: 11px; }
+.gl-v2-pl-selbar.is-tablet > button i, .gl-v2-pl-selbar.is-tablet .gl-v2-pl-selmeerwrap > button i { font-size: 18px; }
+.gl-v2-pl-selbar.is-tablet > button span, .gl-v2-pl-selbar.is-tablet .gl-v2-pl-selmeerwrap > button span { position: static; width: auto; height: auto; clip-path: none; overflow: visible; }
+.gl-v2-pl-selmeerwrap { position: relative; display: inline-flex; }
+.gl-v2-pl-selmeer { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 2; width: 240px; padding: 8px; border-radius: 12px; background: #1F2A1E; box-shadow: 0 14px 34px -12px rgba(31, 42, 30, .6); display: flex; flex-direction: column; gap: 2px; }
+.gl-v2-pl-selmeer[hidden] { display: none; }
+.gl-v2-pl-selmeer button { justify-content: flex-start; flex-direction: row; gap: 10px; min-height: 44px; width: 100%; padding: 0 12px; font-size: 13px; }
+.gl-v2-pl-selmeer-pct { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, .18); }
+.gl-v2-pl-selmeer-pct small { flex-basis: 100%; padding: 2px 8px; font: 700 9px var(--gl-v2-font-sans, 'IBM Plex Sans', sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #8FA588; }
+.gl-v2-pl-selmeer-pct button { width: auto; min-width: 64px; justify-content: center; padding: 0 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.gl-v2 .gl-v2-pl-kort { display: none; }
+@media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) {
+    .gl-v2 .gl-v2-pl-lang { display: none; }
+    .gl-v2 .gl-v2-pl-kort { display: inline; }
+    .gl-v2 .js-pl-add-fase { width: 44px; padding: 0; justify-content: center; }
+    .gl-v2 .js-pl-add-taak { min-height: 44px; }
+}
+
+/* ── 69l Tablet staand: importeren is een blad van onderen met velden van 48 px (gsm volgt in 69m) ── */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-dialog { max-width: none; width: 100%; margin: 0; min-height: 100%; align-items: flex-end; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-content { border-radius: 20px 20px 0 0; height: min(92dvh, 1040px); max-height: 92dvh; position: relative; padding-top: 14px; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-content::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: rgba(44, 59, 42, .22); }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal.fade .modal-dialog { transform: translateY(40px); }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal.show .modal-dialog { transform: none; }
+    .gl-v2-pl-imp-modal .modal-header, .gl-v2-pl-imp-balk, .gl-v2-pl-imp-modal .modal-body, .gl-v2-pl-imp-modal .modal-footer { padding-left: 24px; padding-right: 24px; }
+    .gl-v2-pl-imp-modal .gl-v2-field-box, .gl-v2-pl-imp-modal .gl-v2-field-input, .gl-v2-pl-imp-modal .gl-v2-pl-imp-combo { min-height: 48px; }
+    .gl-v2-pl-imp-modal .gl-v2-btn { min-height: 48px; }
+    .gl-v2-pl-imp-tabel .gl-v2-pl-imp-rth, .gl-v2-pl-imp-tabel .gl-v2-pl-imp-rtr, .gl-v2-pl-imp-rtr { --gl-v2-field-h: 48px; min-height: 64px; }
+    .gl-v2-pl-imp-modal .gl-v2-segmented.is-sm { min-height: 44px; }
+}
+
+/* ── 69m Gsm: importeren als volledig scherm met één voetrij (Vorige · Volgende) en de stap als titel ── */
+.gl-v2-pl-imp-van-l { display: none; }
+@media (max-width: 575.98px) {
+    .gl-v2-pl-imp-stappen { display: none; }
+    .gl-v2-pl-imp-balk { padding: 10px 16px; }
+    .gl-v2-pl-imp-van { font-size: 12.5px; }
+    .gl-v2-pl-imp-van-l { display: inline; color: var(--gl-v2-ink); }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer { flex-wrap: wrap; flex-direction: row; align-items: stretch; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer .gl-v2-pl-imp-voet { order: -1; flex: 1 0 100%; margin: 0; font-size: 12px; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer .gl-v2-pl-imp-voet:empty { display: none; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer #gl-v2-pl-imp-annuleer { display: none; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer #gl-v2-pl-imp-ok { flex: 1; width: auto; margin: 0; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer #gl-v2-pl-imp-terug, .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer #gl-v2-pl-imp-nogeen { flex: none; width: auto; margin: 0; order: 1; }
+    .gl-v2-modal-form.gl-v2-pl-imp-modal .modal-footer #gl-v2-pl-imp-ok { order: 2; }
+    .gl-v2-pl-imp-modal .gl-v2-field-box, .gl-v2-pl-imp-modal .gl-v2-field-input, .gl-v2-pl-imp-modal .gl-v2-btn { min-height: 48px; }
+}
+
+/* 69m: op een gsm is afdrukken "Planning als PDF": enkel papier, richting, periode en detail, geen voorbeeld */
+@media (max-width: 575.98px) {
+    .gl-v2-pl-af-rechts, #gl-v2-pl-af-print { display: none; }
+    .gl-v2-modal-form.gl-v2-pl-af-modal .modal-body.gl-v2-pl-af-body { grid-template-columns: minmax(0, 1fr); }
+    .gl-v2-pl-af-links > .gl-v2-pl-af-sec:nth-child(3), .gl-v2-pl-af-rij.is-kolom { display: none; }
+    .gl-v2-pl-af-links > .gl-v2-pl-af-sec:first-child > :not(.gl-v2-pl-af-k):not(:has(#gl-v2-pl-af-l-papier)):not(:has(#gl-v2-pl-af-l-liggend)) { display: none; }
+    .gl-v2-modal-form.gl-v2-pl-af-modal .modal-footer .gl-v2-btn { flex: 1; min-height: 48px; }
+    .gl-v2-modal-form.gl-v2-pl-af-modal .modal-footer .gl-v2-btn-text { flex: none; }
+}
+/* gsm: geen slepen en geen pijltjes in het rijmenu (die zijn voor tablet en computer) */
+@media (max-width: 767.98px) { #gl-v2-pl-menu [data-menu="koppelen"], #gl-v2-pl-menu .gl-v2-pl-menu-pijlen { display: none; } }
+
+/* ── 69j/69k Tablet: de planning zelf. Geen groene rail maar een zwevende + Taak; staand zonder schaal Dag en met minder knoppen ── */
+.gl-v2-pl-fab { display: none; }
+@media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) {
+    body:has(#gl-v2-pl-card) .gl-v2-mobile-quickactions { display: none; }
+    body:has(#gl-v2-pl-card) .gl-v2-content.has-mobile-quickactions { padding-right: 0; padding-bottom: 0; }
+    .gl-v2 .gl-v2-pl-ph-taak { display: none; }
+    .gl-v2-pl-fab { display: inline-flex; position: fixed; right: 24px; bottom: 24px; z-index: 40; height: 52px; padding: 0 22px; border-radius: 26px; font-size: 15px; gap: 8px; box-shadow: 0 10px 28px rgba(0, 59, 32, .32); }
+}
+@media (min-width: 768px) and (max-width: 991.98px) {
+    #gl-v2-pl-card [data-scale="dag"], #gl-v2-pl-card .gl-v2-segmented [data-schaal="dag"] { display: none; }
+}
+
+/* ── 69p Gsm: vier weergaven, kopkaart met tegels, filters, K en schijfmuntje, aannemerkaarten ── */
+@media (max-width: 767.98px) {
+    .gl-v2 .gl-v2-pl-m-seg { grid-template-columns: repeat(4, 1fr); }
+    .gl-v2 .gl-v2-pl-m-seg button { font-size: 12.5px; }
+    .gl-v2 .gl-v2-pl-m-tg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .gl-v2 .gl-v2-pl-m-tg > span { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #EDF1EA; }
+    .gl-v2 .gl-v2-pl-m-tg small { font: 700 9.5px var(--gl-v2-font-sans); letter-spacing: .08em; color: #4A5B48; }
+    .gl-v2 .gl-v2-pl-m-tg b { font: 600 15px var(--gl-v2-font-sans); color: #2C3B2A; font-variant-numeric: tabular-nums; }
+    .gl-v2 .gl-v2-pl-m-tg .is-ok { background: #E4EEDD; }
+    .gl-v2 .gl-v2-pl-m-tg .is-red { background: #F6E3E3; }
+    .gl-v2 .gl-v2-pl-m-geldt { font: 450 12.5px var(--gl-v2-font-sans); color: #4A5B48; }
+    .gl-v2 .gl-v2-pl-m-flt { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .gl-v2 .gl-v2-pl-m-flt button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid rgba(44, 59, 42, .18); background: #fff; font: 500 13px var(--gl-v2-font-sans); color: #2C3B2A; cursor: pointer; }
+    .gl-v2 .gl-v2-pl-m-flt button.is-on { background: var(--gl-v2-primary); border-color: var(--gl-v2-primary); color: #fff; font-weight: 700; }
+    .gl-v2 .gl-v2-pl-m-k { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #F6E3E3; color: #8B2A2A; font: 700 10px var(--gl-v2-font-sans); font-style: normal; }
+    .gl-v2 .gl-v2-pl-m-coin { display: inline-flex; align-items: center; gap: 3px; font: 600 12px var(--gl-v2-font-sans); font-style: normal; color: #8a6a32; }
+    .gl-v2 .gl-v2-pl-m-ag { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+    .gl-v2 .gl-v2-pl-m-ak { flex: none; width: 12px; height: 12px; border-radius: 3px; background: #9AA79A; }
+    .gl-v2 .gl-v2-pl-m-ak.k1 { background: #00532D; } .gl-v2 .gl-v2-pl-m-ak.k2 { background: #C9A96E; } .gl-v2 .gl-v2-pl-m-ak.k3 { background: #5E7FA8; } .gl-v2 .gl-v2-pl-m-ak.k4 { background: #A8665E; }
+    .gl-v2 .gl-v2-pl-m-ak.k5 { background: #7A9E6E; } .gl-v2 .gl-v2-pl-m-ak.k6 { background: #8A6AA8; } .gl-v2 .gl-v2-pl-m-ak.k7 { background: #5EA8A0; } .gl-v2 .gl-v2-pl-m-ak.k8 { background: #A8A05E; }
+    .gl-v2 .gl-v2-pl-m-aann .gl-v2-pl-m-sub { border-top: 1px solid rgba(44, 59, 42, .08); }
+}
+
+/* ── 69q Gsm: selecteren (donkere kop, vinkjes, actiebalk onderaan) en Verschuiven als blad ── */
+.gl-v2-pl-ph-only { display: none; }
+@media (max-width: 767.98px) {
+    .gl-v2-pl-ph-only { display: flex; }
+    .gl-v2 .gl-v2-pl-m-selkop { position: fixed; z-index: 1035; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 10px; background: #1F2D1F; color: #fff; }
+    .gl-v2 .gl-v2-pl-m-selkop .gl-v2-m-rt b { color: #fff; font: 600 17px var(--gl-v2-font-serif); }
+    .gl-v2 .gl-v2-pl-m-selkop .gl-v2-m-rt small { color: rgba(255, 255, 255, .7); font: 450 11.5px var(--gl-v2-font-sans); }
+    .gl-v2 .gl-v2-pl-m-selkop button { border: 0; background: transparent; color: #fff; cursor: pointer; }
+    .gl-v2 .gl-v2-pl-m-selkop [data-pl-selx] { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .35); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+    .gl-v2 .gl-v2-pl-m-selkop .is-alles { margin-left: auto; font: 600 14px var(--gl-v2-font-sans); padding: 8px; }
+    body.gl-v2-pl-msel #gl-v2-pl-m { padding-top: 64px; }
+    body.gl-v2-pl-msel .gl-v2-mobile-quickactions { display: none; }
+    body.gl-v2-pl-msel .gl-v2-content.has-mobile-quickactions { padding-bottom: 96px; }
+    .gl-v2 .gl-v2-pl-m-vk { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid rgba(44, 59, 42, .4); background: #fff; display: inline-flex; align-items: center; justify-content: center; color: transparent; font-size: 14px; }
+    .gl-v2 .gl-v2-pl-m-vk.is-on { background: var(--gl-v2-primary); border-color: var(--gl-v2-primary); color: #fff; }
+    .gl-v2-pl-selbar.is-phone { left: 0; right: 0; bottom: 0; transform: none; width: auto; max-width: none; border-radius: 16px 16px 0 0; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); justify-content: space-around; flex-wrap: nowrap; gap: 0; }
+    .gl-v2-pl-selbar.is-phone .gl-v2-pl-seltel, .gl-v2-pl-selbar.is-phone .gl-v2-pl-selx { display: none; }
+    .gl-v2-pl-selbar.is-phone > button, .gl-v2-pl-selbar.is-phone .gl-v2-pl-selmeerwrap > button { min-width: 0; flex: 1; padding: 6px 2px; }
+    .gl-v2-pl-selbar.is-phone > button[data-sel="schema"], .gl-v2-pl-selbar.is-phone > button[data-sel="inspringen"], .gl-v2-pl-selbar.is-phone > button[data-sel="uitspringen"] { display: none; }
+    .gl-v2-pl-selbar.is-phone .gl-v2-pl-selmeerwrap { flex: 1; display: flex; }
+    /* Verschuiven en de andere selectievensters: blad van onderen */
+    .modal.gl-v2-pl-se-modal .modal-dialog, #gl-v2-pl-se .modal-dialog { margin: 0; min-height: 100%; align-items: flex-end; max-width: none; }
+    #gl-v2-pl-se .modal-content { border-radius: 20px 20px 0 0; }
+    #gl-v2-pl-se .gl-v2-field-box, #gl-v2-pl-se .gl-v2-field-input, #gl-v2-pl-se .gl-v2-btn { min-height: 48px; }
+}
+@media (min-width: 768px) and (max-width: 991.98px) { #gl-v2-pl-card #gl-v2-pl-fs, #gl-v2-pl-card .js-pl-print, #gl-v2-pl-card #gl-v2-pl-basis-set { display: none; } }
+
+/* ── 69q Gsm: taak of fase bewerken als volledig scherm met donkere kop en Bewaar ── */
+.gl-v2-pl-panel-bewaar { display: none; }
+@media (max-width: 767.98px) {
+    .gl-v2 .gl-v2-pl-panel-head { align-items: center; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 12px; background: #00532D; border-bottom: 0; }
+    .gl-v2 .gl-v2-pl-panel-head .gl-v2-stack { order: 2; flex: 1; min-width: 0; gap: 0; }
+    .gl-v2 .gl-v2-pl-panel-head #gl-v2-pl-panel-close { order: 1; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .4); background: transparent; color: #fff; }
+    .gl-v2 .gl-v2-pl-panel-head .gl-v2-pl-panel-kicker { color: rgba(255, 255, 255, .72); }
+    .gl-v2 .gl-v2-pl-panel-head .gl-v2-pl-panel-title { color: #fff; font: 600 16px var(--gl-v2-font-sans); }
+    .gl-v2 .gl-v2-pl-panel-head .gl-v2-pl-panel-sub { display: none; }
+    .gl-v2 .gl-v2-pl-panel-bewaar { display: inline-flex; order: 3; border: 0; background: transparent; color: #fff; font: 700 15px var(--gl-v2-font-sans); padding: 8px 4px; cursor: pointer; }
+}
+/* 69k: staande tablet, Importeren en Sjablonen achter ⋯, kerncijfers zonder Verletdagen */
+.gl-v2-pl-meerbtn { display: none; }
+@media (min-width: 768px) and (max-width: 991.98px) {
+    #gl-v2-pl-tabs .js-pl-import, #gl-v2-pl-tabs [aria-controls="gl-v2-pl-sjmenu"]:not(.gl-v2-pl-meerbtn) { display: none; }
+    #gl-v2-pl-tabs .gl-v2-pl-meerbtn { display: inline-flex; }
+    .gl-v2-pl-kpi > .is-verlet { display: none; }
+}
+
+/* 69p Tijdlijn: Fases of Alle taken, kritieke balken rood, schijfmuntje, werfstart en deadline */
+@media (max-width: 767.98px) {
+    .gl-v2 .gl-v2-pl-m-tlkop { align-items: center; }
+    .gl-v2 .gl-v2-pl-m-tlkop > span { margin-left: auto; font: 450 12px var(--gl-v2-font-sans); color: #4A5B48; }
+    .gl-v2 .gl-v2-pl-m-tn em { font-style: normal; color: #7A8C78; margin-right: 2px; }
+    .gl-v2 .gl-v2-pl-m-tr:not(.is-fase) .gl-v2-pl-m-tn { font-weight: 500; }
+    .gl-v2 .gl-v2-pl-m-tb.is-k { background: #E6B8B2; }
+    .gl-v2 .gl-v2-pl-m-tb.is-k i { background: #8B2A2A; }
+    .gl-v2 .gl-v2-pl-m-tc { position: absolute; right: -8px; top: -3px; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; border: 1.5px solid #C9A96E; color: #6B5226; font: 700 9.5px var(--gl-v2-font-sans); }
+    .gl-v2 .gl-v2-pl-m-tb { overflow: visible; }
+    .gl-v2 .gl-v2-pl-m-tb i { border-radius: 6px; }
+    .gl-v2 .gl-v2-pl-m-werf { position: absolute; top: -30px; bottom: 0; width: 0; border-left: 2px dashed #C9A96E; z-index: 3; pointer-events: none; }
+    .gl-v2 .gl-v2-pl-m-dl { position: absolute; top: -30px; bottom: 0; width: 2px; background: #8B2A2A; z-index: 3; pointer-events: none; }
+    .gl-v2 .gl-v2-pl-m-dl b { position: absolute; bottom: 2px; left: -26px; font: 700 9.5px var(--gl-v2-font-sans); color: #8B2A2A; }
+}
+@media (max-width: 767.98px) {
+    #gl-v2-pl-vg .modal-dialog { margin: 0; min-height: 100%; align-items: flex-end; max-width: none; }
+    #gl-v2-pl-vg .modal-content, #gl-v2-pl-se .modal-content { border-radius: 20px 20px 0 0; }
+    #gl-v2-pl-vg .modal-content::before, #gl-v2-pl-se .modal-content::before { content: ""; display: block; width: 44px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: rgba(44, 59, 42, .22); }
+    #gl-v2-pl-vg .gl-v2-field-box, #gl-v2-pl-vg .gl-v2-field-input, #gl-v2-pl-vg .gl-v2-btn { min-height: 48px; }
+}
+/* 69q: het projectsjabloonscherm op gsm toont geen projecttabs */
+@media (max-width: 767.98px) { body:has(#gl-v2-pl-root.is-pj) .gl-v2-project-menu { display: none; } }
+
+/* 69p Aannemer op gsm: Sturen naar de aannemer en Kiezen bij taken zonder uitvoerder */
+@media (max-width: 767.98px) {
+    .gl-v2 .gl-v2-pl-m-stuur { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 28px); margin: 0 14px 12px; min-height: 44px; border: 1px solid rgba(0, 83, 45, .35); border-radius: 12px; background: #fff; color: var(--gl-v2-primary); font: 600 13.5px var(--gl-v2-font-sans); cursor: pointer; }
+    .gl-v2 .gl-v2-pl-m-srw { display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(44, 59, 42, .05); padding-right: 12px; }
+    .gl-v2 .gl-v2-pl-m-srw .gl-v2-pl-m-sr { border-top: 0; flex: 1; min-width: 0; }
+    .gl-v2 .gl-v2-pl-m-kies { flex: none; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid rgba(44, 59, 42, .22); background: #fff; color: #2C3B2A; font: 600 12.5px var(--gl-v2-font-sans); cursor: pointer; }
+}
+/* 69l: Per aannemer op tablet toont WBS, Taak · fase, Duur en Uitvoerder; start en einde lees je in de grafiek */
+@media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) { .gl-v2-pa-r .gl-v2-pa-d { display: none; } }
+@media (min-width: 992px), (max-width: 767.98px) { #gl-v2-pl-tabs .gl-v2-pl-meerbtn { display: none; } }

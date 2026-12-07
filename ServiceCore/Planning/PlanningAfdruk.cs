@@ -227,7 +227,7 @@ public static class PlanningAfdruk
             if (rijen.Count * RijMinimum <= vrij - gegevens)
                 hoogte = Math.Clamp((vrij - gegevens) / rijen.Count, RijMinimum, o.Detail == "fases" ? RijMaximumFases : RijMaximum);
             else
-                m.Meldingen.Add($"{rijen.Count} regels passen niet leesbaar op één blad; ze zijn over meerdere bladen verdeeld.");
+                m.Meldingen.Add($"{rijen.Count} regels passen niet leesbaar op één blad; ze zijn over meerdere bladen verdeeld." + (o.Detail == "fases" ? "" : " Kies Enkel fases voor één blad."));
         }
         m.RijHoogte = hoogte;
         m.Lettergrootte = hoogte < 4.4f ? 6.2f : 7f;

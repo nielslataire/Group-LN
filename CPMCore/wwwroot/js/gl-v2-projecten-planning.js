@@ -82,8 +82,9 @@
         if (canWriteBasis) html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-add-planning\" title=\"Een nieuwe planning maken\"><i class=\"ph ph-plus\" aria-hidden=\"true\"></i>Planning</button>";
         html += "<span class=\"gl-v2-pl-toolbar-spacer\"></span>";
         if (canWriteBasis) {
-            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-import\" title=\"Een planning importeren uit MS Project (XML)\"><i class=\"ph ph-upload-simple\" aria-hidden=\"true\"></i>Importeren</button>";
-            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" title=\"Een sjabloon toepassen of deze planning bewaren\"><i class=\"ph ph-copy\" aria-hidden=\"true\"></i>Sjablonen<i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i></button>";
+            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-import\" aria-label=\"Importeren\" title=\"Een planning importeren uit MS Project (XML)\"><i class=\"ph ph-upload-simple\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Importeren</span></button>";
+            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Sjablonen\" title=\"Een sjabloon toepassen of deze planning bewaren\"><i class=\"ph ph-copy\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Sjablonen</span><i class=\"ph ph-caret-down gl-v2-pl-lbl\" aria-hidden=\"true\"></i></button>";
+            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger gl-v2-pl-meerbtn\" data-meer=\"1\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Meer\" title=\"Importeren en sjablonen\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>";
             if (state.actiefPlanningId !== GLOBAAL && !aannActief) html += "<button type=\"button\" class=\"gl-v2-icon-btn js-pl-edit-planning\" title=\"Instellen: naam, woningen en startdatum wijzigen, of de planning verwijderen\" aria-label=\"Planning instellen\"><i class=\"ph ph-gear-six\" aria-hidden=\"true\"></i></button>";
         }
         host.innerHTML = html;
@@ -94,7 +95,7 @@
     }
     document.addEventListener("click", function (e) {
         var tr = e.target.closest(".js-gl-v2-menu-trigger[aria-controls=\"gl-v2-pl-sjmenu\"]"); if (!tr) return;
-        var act = actief(), h = sjMenuItem("sj", "ph-copy", "Sjabloon", "Een planningssjabloon toepassen op woningen of gebouwen") + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw");
+        var act = actief(), h = (tr.hasAttribute("data-meer") ? sjMenuItem("import", "ph-upload-simple", "Importeren", "Een planning inlezen uit MS Project (XML)") + "<div class=\"gl-v2-menu-divider\"></div>" : "") + sjMenuItem("sj", "ph-copy", "Sjabloon", "Een planningssjabloon toepassen op woningen of gebouwen") + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw");
         var onder = "";
         if (canSjabloon && act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief) onder += sjMenuItem("bewaar", "ph-floppy-disk", "Als sjabloon bewaren", "Deze planning bewaren als sjabloon");
         if (act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief && cfg.exportUrl) onder += sjMenuItem("excel", "ph-microsoft-excel-logo", "Exporteren naar Excel", "Fases en taken van deze planning, A3 liggend");
@@ -105,7 +106,7 @@
         var b = e.target.closest("[data-menu]"); if (!b) return;
         var a = b.getAttribute("data-menu");
         if (window.GlV2Menu) window.GlV2Menu.closeAll();
-        if (a === "sj") openSjToepas(); else if (a === "pj") openPj(); else if (a === "bewaar") openSjBewaar();
+        if (a === "import") openImport(); else if (a === "sj") openSjToepas(); else if (a === "pj") openPj(); else if (a === "bewaar") openSjBewaar();
         else if (a === "excel") { var ac = actief(); window.location.href = cfg.exportUrl + (ac && !ac.isHoofd && ac.id ? (cfg.exportUrl.indexOf("?") >= 0 ? "&" : "?") + "planningId=" + ac.id : ""); }
     });
     function zetUrl() {
@@ -263,7 +264,7 @@
         if (!taken.length) return "<p class=\"gl-v2-pa-leeg\">De gekozen aannemers hebben nog geen taken met datums.</p>";
         var minN = Math.min.apply(null, taken.map(function (t) { return isoN(t.start); })), maxN = Math.max.apply(null, taken.map(function (t) { return isoN(t.einde); }));
         if (!lane && aann.voorgaand) { /* voorgaande taken van anderen vallen binnen de planning: de as blijft hetzelfde */ }
-        var labelW = lane ? 380 : Math.min(620, Math.max(520, Math.round(host.clientWidth * 0.5))), dagen_ = maxN - minN + 1;
+        var labelW = lane ? 380 : (isTablet() ? 430 : Math.min(620, Math.max(520, Math.round(host.clientWidth * 0.5)))), dagen_ = maxN - minN + 1;
         var px = aann.schaal === "dag" ? 22 : aann.schaal === "week" ? 5 : aann.schaal === "maand" ? 1.6 : Math.max(0.8, (Math.max(520, host.clientWidth - labelW - 44)) / (dagen_ + 14));
         var W = Math.round((dagen_ + 14) * px), x = function (n) { return (n - minN) * px; };
         // as: maanden (en weken zolang ze leesbaar zijn)
@@ -371,10 +372,11 @@
     }
     // ── De planning van een aannemer mailen (59e punt 6) ──
     var mailVraag = 0;
-    function openMail() {
+    function openMail(bedrijfId) {
         var m = modal("gl-v2-pl-am"); if (!m) return;
         var groepen = aannGroepen().filter(function (g) { return g.id !== "0"; }); if (!groepen.length) return;
         var zichtbaar = aannZichtbaar(groepen), eerste = zichtbaar.length === 1 ? zichtbaar[0] : groepen[0];
+        if (bedrijfId) eerste = groepen.filter(function (g) { return g.id === String(bedrijfId); })[0] || eerste;
         setSelect("gl-v2-pl-am-wie", groepen.map(function (g) { return { value: g.id, text: g.naam }; }), eerste.id);
         $("gl-v2-pl-am-voor").checked = true; $("gl-v2-pl-am-vanaf").checked = false;
         mailKies(eerste.id);
@@ -508,7 +510,7 @@
             "<div><span class=\"gl-v2-pl-k\">EINDE</span><b class=\"" + (k.marge != null && k.marge < 0 ? "is-late" : "") + "\">" + fmtFull(k.einde) + "</b></div>" +
             "<div class=\"is-duur\"><span class=\"gl-v2-pl-k\">DUUR</span>" + duur + "</div>" +
             "<div><span class=\"gl-v2-pl-k\">DEADLINE OPLEVERING</span>" + deadline + "</div>" +
-            "<div class=\"" + (k.geenWeerstation ? "is-gold" : "") + "\"><span class=\"gl-v2-pl-k\">VERLETDAGEN</span><b>" + verlet + "</b>" + weer + "</div>" +
+            "<div class=\"is-verlet " + (k.geenWeerstation ? "is-gold" : "") + "\"><span class=\"gl-v2-pl-k\">VERLETDAGEN</span><b>" + verlet + "</b>" + weer + "</div>" +
             basis + "</div>";
     }
     $("gl-v2-pl-kop").addEventListener("click", function (e) {
@@ -646,8 +648,11 @@
         var nr = r.schijven[0].nummer, alles = r.schijven.every(function (s) { return s.allesBereikt; }), laat = !r.afgerond && !!r.einde && r.einde < todayIso();
         return { nr: nr, due: !alles && (r.schijven.some(function (s) { return s.klaarOmTeMarkeren; }) || r.afgerond || laat), done: alles };
     }
+    // Op een tablet met aanraking zijn rijen en knoppen 44 px; lijst en grafiek moeten dezelfde hoogte hebben
+    function rijH() { return window.matchMedia && window.innerWidth >= 768 && window.matchMedia("(pointer: coarse)").matches ? 44 : 32; }
     function renderGantt(vis) {
         var scroller = $("gl-v2-pl-scroll");
+        scroller.style.setProperty("--pl-rh", rijH() + "px");
         var anchor = gantt ? gantt.dateAt(scroller.scrollLeft) : null; // de datum die nu links in beeld staat, zodat zoomen/herladen niet wegspringt
         var rows = vis.map(function (r) {
             return {
@@ -669,7 +674,7 @@
         });
         gantt = window.GlV2Gantt.render($("gl-v2-pl-gantt"), {
             rows: rows, links: links, nonWorking: state.nietWerkdagen || [], today: todayIso(), deadline: (state.kop || {}).deadline || null,
-            scale: ui.scale, fitWidth: Math.max(320, scroller.clientWidth - curListW - 24), showCritical: ui.kritiek, showBase: ui.basis, rowHeight: 32
+            scale: ui.scale, fitWidth: Math.max(320, scroller.clientWidth - curListW - 24), showCritical: ui.kritiek, showBase: ui.basis, rowHeight: rijH()
         }, {
             onOpen: function (key) { selected = key; markSelected(); if (canWrite) openEdit(key); },
             onLink: canWrite ? openKoppeling : null
@@ -997,10 +1002,29 @@
         if (!selBalk) {
             selBalk = document.createElement("div"); selBalk.className = "gl-v2-pl-selbar"; selBalk.setAttribute("role", "toolbar"); selBalk.setAttribute("aria-label", "Acties voor de aangevinkte rijen");
             $("gl-v2-pl-root").appendChild(selBalk);
-            selBalk.addEventListener("click", function (e) { var b = e.target.closest("[data-sel]"); if (b) selActie(b.getAttribute("data-sel")); });
+            selBalk.addEventListener("click", function (e) {
+                var b = e.target.closest("[data-sel]"); if (!b) return;
+                var meer = $("gl-v2-pl-selmeer"), a = b.getAttribute("data-sel");
+                if (a === "meer") { if (meer) meer.hidden = !meer.hidden; return; }
+                if (meer) meer.hidden = true;
+                selActie(a);
+            });
         }
         function groep(label, inhoud) { return "<span class=\"gl-v2-pl-selgroep\"><small>" + label + "</small><span>" + inhoud + "</span></span>"; }
         var nrs = rijen.map(function (r) { return r.wbs; });
+        selBalk.classList.toggle("is-tablet", isTablet() || isPhone()); selBalk.classList.toggle("is-phone", isPhone());
+        if (isTablet() || isPhone()) {
+            var meerKnoppen = "<div class=\"gl-v2-pl-selmeer\" id=\"gl-v2-pl-selmeer\" hidden role=\"menu\"><div class=\"gl-v2-pl-selmeer-pct\" role=\"group\" aria-label=\"Voortgang in procent\"><small>Voortgang</small>" + [0, 25, 50, 75, 100].map(function (p) { return "<button type=\"button\" role=\"menuitem\" data-sel=\"pct-" + p + "\">" + p + " %</button>"; }).join("") + "</div>" +
+                "<button type=\"button\" role=\"menuitem\" class=\"gl-v2-pl-ph-only\" data-sel=\"schema\"><i class=\"ph ph-calendar-check\" aria-hidden=\"true\"></i>Volgens schema</button><button type=\"button\" role=\"menuitem\" class=\"gl-v2-pl-ph-only\" data-sel=\"inspringen\"><i class=\"ph ph-arrow-right\" aria-hidden=\"true\"></i>Inspringen</button><button type=\"button\" role=\"menuitem\" class=\"gl-v2-pl-ph-only\" data-sel=\"uitspringen\"><i class=\"ph ph-arrow-left\" aria-hidden=\"true\"></i>Uitspringen</button><button type=\"button\" role=\"menuitem\" data-sel=\"omhoog\"><i class=\"ph ph-arrow-up\" aria-hidden=\"true\"></i>Omhoog</button><button type=\"button\" role=\"menuitem\" data-sel=\"omlaag\"><i class=\"ph ph-arrow-down\" aria-hidden=\"true\"></i>Omlaag</button>" +
+                (canDelete ? "<button type=\"button\" role=\"menuitem\" class=\"is-danger\" data-sel=\"verwijder\"><i class=\"ph ph-trash\" aria-hidden=\"true\"></i>Verwijderen…</button>" : "") + "</div>";
+            selBalk.innerHTML = "<span class=\"gl-v2-pl-seltel\"><b>" + (n === 1 ? "1 taak" : n + " taken") + "</b></span>" +
+                selKnop("voltooid", "ph-check", "Voltooid") + selKnop("schema", "ph-calendar-check", "Volgens schema") + selKnop("verschuif", "ph-arrows-left-right", "Verschuiven") + selKnop("uitvoerder", "ph-hard-hat", "Uitvoerder") +
+                selKnop("nieuweFase", "ph-stack", "Nieuwe fase") + selKnop("inspringen", "ph-arrow-right", "Inspringen") + selKnop("uitspringen", "ph-arrow-left", "Uitspringen") +
+                "<span class=\"gl-v2-pl-selmeerwrap\">" + selKnop("meer", "ph-dots-three", "Meer") + meerKnoppen + "</span>" +
+                "<button type=\"button\" class=\"gl-v2-pl-selx\" data-sel=\"wis\" aria-label=\"Selectie wissen\" title=\"Selectie wissen\"><i class=\"ph ph-x\" aria-hidden=\"true\"></i></button>";
+            selBalk.hidden = false; $("gl-v2-pl-root").classList.add("heeft-selectie");
+            return;
+        }
         selBalk.innerHTML = "<span class=\"gl-v2-pl-seltel\"><b>" + (n === 1 ? "1 rij" : n + " rijen") + "</b><small title=\"" + esc(nrs.join(" · ")) + "\">" + esc(nrs.slice(0, 4).join(" · ") + (nrs.length > 4 ? " …" : "")) + "</small></span>" +
             groep("Structuur", selKnop("uitspringen", "ph-arrow-left", "Uitspringen", "is-icoon") + selKnop("inspringen", "ph-arrow-right", "Inspringen", "is-icoon") + selKnop("omhoog", "ph-arrow-up", "Omhoog", "is-icoon") + selKnop("omlaag", "ph-arrow-down", "Omlaag", "is-icoon")) +
             groep("Status", selKnop("voltooid", "ph-check", "Voltooid") + selKnop("schema", "ph-calendar-check", "Volgens schema") +
@@ -1198,6 +1222,28 @@
         e.preventDefault();
         openRijMenu(key, e.clientX, e.clientY);
     });
+    // Gsm (69q): "Bewaar" in de donkere kop doet hetzelfde als Opslaan onderaan
+    var bewaarKop = $("gl-v2-pl-panel-bewaar");
+    if (bewaarKop) bewaarKop.addEventListener("click", function () { var o = $("gl-v2-pl-panel-save"); if (o && !o.disabled) o.click(); });
+    var lang = null;
+    function langStop() { if (lang) { window.clearTimeout(lang.timer); lang = null; } }
+    function langKoppel() {
+    scrollEl.addEventListener("pointerdown", function (e) {
+        langStop();
+        if (e.pointerType === "mouse" || !canWrite || (e.button != null && e.button > 0) || !window.GlV2Menu) return;
+        if (e.target.closest("input, textarea, button:not(.gl-v2-gantt-bar), .gl-v2-pl-split, [data-grip], .gl-v2-pl-knoop, .gl-v2-gantt-linkhit")) return;
+        var rij = e.target.closest(".gl-v2-pl-r"), balk = e.target.closest(".gl-v2-gantt-bar"), key = rij ? rij.getAttribute("data-key") : balk ? balk.getAttribute("data-key") : null;
+        if (!key) return;
+        lang = { x: e.clientX, y: e.clientY, timer: window.setTimeout(function () {
+            var l = lang; lang = null; if (!l || !rowByKey(key)) return;
+            if (navigator.vibrate) navigator.vibrate(12);
+            suppressClick = true; window.setTimeout(function () { suppressClick = false; }, 600);   // de loslaat-klik opent niets
+            openRijMenu(key, l.x, l.y);
+        }, 520) };
+    });
+    scrollEl.addEventListener("pointermove", function (e) { if (lang && Math.abs(e.clientX - lang.x) + Math.abs(e.clientY - lang.y) > 10) langStop(); });
+    ["pointerup", "pointercancel", "scroll"].forEach(function (ev) { scrollEl.addEventListener(ev, langStop, { passive: true }); });
+    }
     function openRijMenu(key, x, y) {
         var r = rowByKey(key); if (!r || !window.GlV2Menu) return;
         window.GlV2Menu.closeAll();
@@ -1841,6 +1887,7 @@
         if (!fase) delen.push((!r.afgerond && !r.werkelijkStart ? menuItem("vandaag-gestart", "ph-play", "Vandaag gestart") : "") +
             menuItem("tick", r.afgerond ? "ph-circle" : "ph-check", r.afgerond ? "Niet meer voltooid" : "Markeren als voltooid", false, "Ctrl ↵") +
             (!r.afgerond ? menuItem("volgens-schema", "ph-calendar-check", "Op schema zetten") : ""));
+        if (!fase && isPhone() && canWrite) delen.push(menuItem("selecteren", "ph-check-square", "Selecteren") );
         delen.push(menuItem("edit", "ph-pencil-simple", "Bewerken…", false, "F2") +
             (!fase && r.start ? menuItem("koppelen", "ph-link", "Voorganger trekken") : "") +
             menuItem(fase ? "add-in" : "add-after", "ph-plus", fase ? "Taak toevoegen in de fase" : "Taak eronder toevoegen", false, "Ins") +
@@ -1867,6 +1914,7 @@
         if (window.GlV2Menu) window.GlV2Menu.closeAll();
         var act = b.getAttribute("data-menu");
         if (act === "edit") openEdit(r.sleutel);
+        else if (act === "selecteren") { mSel = true; vinkAan(r.sleutel, true); renderMobile(); }
         else if (act === "koppelen") koppelenVanaf(r.sleutel);
         else if (act === "add-in") openNieuwTaak({ sectieId: r.id });
         else if (act === "add-after") openNieuwTaak({ sectieId: r.ouderFaseId, naId: r.id, naSoort: "taak" });
@@ -2010,9 +2058,11 @@
     // ── Scrollvlak: lijstbreedte, rijmarkering, verschuiven met de muis, volledig scherm ──
     var scrollEl = $("gl-v2-pl-scroll"), listEl = $("gl-v2-pl-list"), card = $("gl-v2-pl-card");
     var curListW = 0, hoverKey = null, pan = null, suppressClick = false;
+    langKoppel();
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     // Op een tablet (ontwerp 59a punt 16) begint de lijst smal, met enkel nummer en taak: zo blijft er plaats voor de grafiek.
     var SMAL = 260;
+    function isPhone() { return window.innerWidth < 768; }
     function isTablet() { return !!window.matchMedia && window.matchMedia("(min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse)").matches; }
     function breedListW() { return clamp(Math.round(scrollEl.clientWidth * 0.65), 480, 640); }
     function defaultListW() { return isTablet() ? SMAL : clamp(Math.round(scrollEl.clientWidth * 0.54), 340, 680); }
@@ -2157,6 +2207,7 @@
 
     function showPanel(kicker, title, sub) {
         $("gl-v2-pl-panel-kicker").textContent = kicker; $("gl-v2-pl-panel-title").textContent = title; $("gl-v2-pl-panel-sub").textContent = sub || "";
+        window.setTimeout(function () { var b = $("gl-v2-pl-panel-bewaar"), o = $("gl-v2-pl-panel-save"); if (b && o) b.textContent = o.textContent.trim() === "Opslaan" ? "Bewaar" : "Voeg toe"; }, 0);
         $("gl-v2-pl-form-error").hidden = true;
         $("gl-v2-pl-backdrop").hidden = false; var p = $("gl-v2-pl-panel"); p.hidden = false; p.setAttribute("aria-hidden", "false");
         window.setTimeout(function () { $("gl-v2-pl-f-naam").focus(); }, 30);
@@ -2211,6 +2262,78 @@
         if (gekozen) cmb.setValue(root, String(gekozen.id), gekozen.naam); else cmb.setValue(root, "", "");
     }
 
+    // ── Eenhedenkiezer (59j, 69c, 69g): per betalingsgroep en verdieping, een vakje per eenheid, bovenaan wat gekozen is en zoeken ──
+    // items: [{ id, naam, groepNaam, typeNaam, verdieping, aan, uit, titel }]. De vakjes blijven in de DOM, ook in een ingeklapte verdieping, zodat de lezers van "input:checked" blijven werken.
+    function ekKort(naam) { var d = String(naam || "").trim().split(/\s+/); return d.length > 1 ? d[d.length - 1] : String(naam || ""); }
+    function ekBouw(host, items, opties) {
+        opties = opties || {};
+        var groepen = eenheidGroepen(items.map(function (i) { return { eenheid: { naam: i.naam, groepNaam: i.groepNaam, typeNaam: i.typeNaam, verdieping: i.verdieping }, item: i }; }));
+        var html = "<div class=\"gl-v2-pl-ek-kop\"><span class=\"gl-v2-pl-ek-samen\" data-ek-samen></span><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-text\" data-ek-wis hidden>Alles wissen</button></div>" +
+            "<div class=\"gl-v2-field-box gl-v2-pl-ek-zoek\"><i class=\"ph ph-magnifying-glass\" aria-hidden=\"true\"></i><input type=\"search\" class=\"gl-v2-field-input\" data-ek-zoek placeholder=\"Zoek eenheid (bv. 2.03, P07)\" aria-label=\"Zoek een eenheid\" autocomplete=\"off\" /></div><div class=\"gl-v2-pl-ek-lijst\">";
+        var top = null;
+        groepen.forEach(function (g, i) {
+            if (g.top !== top) { top = g.top; var n = groepen.filter(function (x) { return x.top === g.top; }).reduce(function (s, x) { return s + x.items.length; }, 0); html += "<div class=\"gl-v2-pl-ek-top\" data-ek-top>" + esc(g.top) + " · " + n + "</div>"; }
+            var open = groepen.length === 1 || g.items.some(function (x) { return x.item.aan; });
+            html += "<div class=\"gl-v2-pl-ek-groep\" data-ek-groep" + (open ? " data-open" : "") + "><div class=\"gl-v2-pl-ek-sub\"><input type=\"checkbox\" data-ek-alles aria-label=\"" + esc(g.sub) + ": alles kiezen\" /><button type=\"button\" data-ek-open aria-expanded=\"" + open + "\"><span>" + esc(g.sub.charAt(0).toUpperCase() + g.sub.slice(1)) + "</span><em data-ek-tel></em><i class=\"ph ph-caret-" + (open ? "down" : "right") + "\" aria-hidden=\"true\"></i></button></div>" +
+                "<div class=\"gl-v2-pl-ek-chips\"" + (open ? "" : " hidden") + ">" + g.items.map(function (x) {
+                    var it = x.item;
+                    return "<label class=\"gl-v2-pl-ek-chip" + (it.uit ? " is-uit" : "") + "\" title=\"" + esc(it.titel || it.naam) + "\" data-zoek=\"" + esc((it.naam + " " + ekKort(it.naam)).toLowerCase()) + "\"><input type=\"checkbox\" value=\"" + it.id + "\"" + (it.aan ? " checked" : "") + (it.uit ? " disabled" : "") + " /><span>" + esc(ekKort(it.naam)) + "</span></label>";
+                }).join("") + "</div></div>";
+        });
+        html += items.length ? "" : "<span class=\"gl-v2-field-help\" style=\"padding:8px 12px\">" + esc(opties.leeg || "Er zijn geen eenheden om te kiezen.") + "</span>";
+        host.innerHTML = html + "</div>";
+        host._ek = { namen: items.reduce(function (o, i) { o[i.id] = i.naam; return o; }, {}), type: opties.eenvoud };
+        if (!host._ekBedraad) {
+            host._ekBedraad = true;
+            host.addEventListener("click", function (e) {
+                var o = e.target.closest("[data-ek-open]");
+                if (o) { var g = o.closest("[data-ek-groep]"), aan = o.getAttribute("aria-expanded") !== "true"; o.setAttribute("aria-expanded", String(aan)); g.querySelector(".gl-v2-pl-ek-chips").hidden = !aan; o.querySelector("i").className = "ph ph-caret-" + (aan ? "down" : "right"); return; }
+                if (e.target.closest("[data-ek-wis]")) {
+                    var eerste = null;
+                    Array.prototype.forEach.call(host.querySelectorAll(".gl-v2-pl-ek-chip input:checked:not(:disabled)"), function (i) { i.checked = false; eerste = eerste || i; });
+                    ekTel(host); if (eerste) eerste.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            });
+            host.addEventListener("change", function (e) {
+                var all = e.target.closest("[data-ek-alles]");
+                if (all) {
+                    var groep = all.closest("[data-ek-groep]"), eerste = null;
+                    Array.prototype.forEach.call(groep.querySelectorAll(".gl-v2-pl-ek-chip:not([hidden]) input:not(:disabled)"), function (i) { if (i.checked !== all.checked) { i.checked = all.checked; eerste = eerste || i; } });
+                    ekTel(host); if (eerste) eerste.dispatchEvent(new Event("change", { bubbles: true })); return;
+                }
+                ekTel(host);
+            });
+            host.addEventListener("input", function (e) {
+                if (!e.target.matches("[data-ek-zoek]")) return;
+                var q = e.target.value.trim().toLowerCase();
+                Array.prototype.forEach.call(host.querySelectorAll("[data-ek-groep]"), function (g) {
+                    var tonen = 0;
+                    Array.prototype.forEach.call(g.querySelectorAll(".gl-v2-pl-ek-chip"), function (c) { var ok = !q || c.getAttribute("data-zoek").indexOf(q) >= 0; c.hidden = !ok; if (ok) tonen++; });
+                    g.hidden = q && !tonen; if (q && tonen) { g.querySelector(".gl-v2-pl-ek-chips").hidden = false; }
+                    else if (!q) g.querySelector(".gl-v2-pl-ek-chips").hidden = g.querySelector("[data-ek-open]").getAttribute("aria-expanded") !== "true";
+                });
+                Array.prototype.forEach.call(host.querySelectorAll("[data-ek-top]"), function (t) { var v = t.nextElementSibling, zichtbaar = false; while (v && !v.hasAttribute("data-ek-top")) { if (!v.hidden) zichtbaar = true; v = v.nextElementSibling; } t.hidden = !zichtbaar; });
+            });
+            host.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches("[data-ek-zoek]")) e.preventDefault(); });
+        }
+        ekTel(host);
+    }
+    // Tellers per verdieping, het groepsvakje en de samenvatting bovenaan
+    function ekTel(host) {
+        var totaal = 0, gekozen = [];
+        Array.prototype.forEach.call(host.querySelectorAll("[data-ek-groep]"), function (g) {
+            var inputs = g.querySelectorAll(".gl-v2-pl-ek-chip input"), n = 0, vrij = 0;
+            Array.prototype.forEach.call(inputs, function (i) { if (i.checked) { n++; gekozen.push(i); } if (!i.disabled) vrij++; });
+            totaal += inputs.length;
+            g.querySelector("[data-ek-tel]").textContent = n + " / " + inputs.length;
+            var all = g.querySelector("[data-ek-alles]"); all.checked = vrij > 0 && n === inputs.length; all.indeterminate = n > 0 && n < inputs.length; all.disabled = vrij === 0;
+        });
+        var s = host.querySelector("[data-ek-samen]"), w = host.querySelector("[data-ek-wis]");
+        if (s) s.innerHTML = gekozen.length ? "<span class=\"gl-v2-pl-u is-totaal\"><b>" + gekozen.length + (gekozen.length === 1 ? " eenheid" : " eenheden") + "</b></span>" : "<span class=\"gl-v2-field-help\">Niets gekozen</span>";
+        if (w) w.hidden = !gekozen.length;
+    }
+    function ekGekozen(host) { return Array.prototype.map.call(host.querySelectorAll(".gl-v2-pl-ek-chip input:checked:not(:disabled)"), function (i) { return parseInt(i.value, 10); }); }
+
     // ── Planning (hoofdplanning of bouwdeel) toevoegen of instellen ──
     function openPlanning(bestaand) {
         if (!canWrite) return;
@@ -2233,17 +2356,14 @@
         $("gl-v2-pl-f-eenheden-help").textContent = hoofd
             ? "Kies voor welke eenheden de hoofdplanning geldt. Zolang je niets kiest, geldt ze voor alle eenheden die geen eigen planning hebben. Eenheden in een andere planning kan je hier niet kiezen."
             : "Optioneel. Kies de woningen of het gebouw waar deze planning voor geldt. Een planning mag meerdere eenheden bundelen; een eenheid zit in hoogstens één planning, ook als de betalingsgroep meerdere eenheden heeft.";
-        $("gl-v2-pl-f-eenheden").innerHTML = (state.eenheden || []).length ? (state.eenheden || []).map(function (e) {
+        ekBouw($("gl-v2-pl-f-eenheden"), (state.eenheden || []).map(function (e) {
             if (hoofd) {
                 var vrijVoorHoofd = e.planningId == null || e.planningId === p.id;
-                var aan = vrijVoorHoofd && (hoofdAlgemeen || eigen.indexOf(e.id) >= 0);
-                return "<label class=\"gl-v2-pl-een" + (vrijVoorHoofd ? "" : " is-uit") + "\"><input type=\"checkbox\" value=\"" + e.id + "\"" + (aan ? " checked" : "") + (vrijVoorHoofd && !hoofdVast ? "" : " disabled") + " /><span>" + esc(e.naam) + "</span>" +
-                    "<small>" + (vrijVoorHoofd ? esc(e.groepNaam || "") : "zit in " + esc(planNaam[e.planningId] || "een andere planning")) + "</small></label>";
+                return { id: e.id, naam: e.naam, groepNaam: e.groepNaam, typeNaam: e.typeNaam, verdieping: e.verdieping, aan: vrijVoorHoofd && (hoofdAlgemeen || eigen.indexOf(e.id) >= 0), uit: !vrijVoorHoofd || hoofdVast, titel: e.naam + (vrijVoorHoofd ? "" : " · zit in " + (planNaam[e.planningId] || "een andere planning")) };
             }
             var inAndere = e.planningId != null && eigen.indexOf(e.id) < 0;
-            return "<label class=\"gl-v2-pl-een" + (inAndere ? " is-uit" : "") + "\"><input type=\"checkbox\" value=\"" + e.id + "\"" + (eigen.indexOf(e.id) >= 0 ? " checked" : "") + (inAndere ? " disabled" : "") + " /><span>" + esc(e.naam) + "</span>" +
-                "<small>" + (inAndere ? "zit in " + esc(planNaam[e.planningId] || "een andere planning") : esc(e.groepNaam || "")) + "</small></label>";
-        }).join("") : "<span class=\"gl-v2-field-help\" style=\"padding:8px 12px\">Dit project heeft nog geen woningen of gebouwen.</span>";
+            return { id: e.id, naam: e.naam, groepNaam: e.groepNaam, typeNaam: e.typeNaam, verdieping: e.verdieping, aan: eigen.indexOf(e.id) >= 0, uit: inAndere, titel: e.naam + (inAndere ? " · zit in " + (planNaam[e.planningId] || "een andere planning") : "") };
+        }), { leeg: "Dit project heeft nog geen woningen of gebouwen." });
         $("gl-v2-pl-wrap-bouwdeel").hidden = false;
         if (hoofd) panel.eenhedenStart = hoofdVast ? null : gekozenEenheden().join(",");
         setDate("gl-v2-pl-f-pstart", p ? p.startDatum : "");
@@ -2252,9 +2372,7 @@
         $("gl-v2-pl-panel-save").querySelector("span").textContent = bestaand ? "Opslaan" : "Planning toevoegen";
         showPanel("PLANNING", bestaand ? p.naam : "Nieuwe planning", bestaand ? (p.isHoofd ? "Hoofdplanning: geldt voor het hele project" : (p.eenhedenTekst ? "Voor " + p.eenhedenTekst : "")) : "Een planning voor een of meer woningen of een gebouw, naast de hoofdplanning");
     }
-    function gekozenEenheden() {
-        return Array.prototype.map.call($("gl-v2-pl-f-eenheden").querySelectorAll("input:checked:not(:disabled)"), function (i) { return parseInt(i.value, 10); });
-    }
+    function gekozenEenheden() { return ekGekozen($("gl-v2-pl-f-eenheden")); }
     function vraagVerwijderPlanning(p) {
         var n = p.aantalTaken || 0;
         var desc = "De planning " + p.naam + (n ? " en haar " + n + (n === 1 ? " taak" : " taken") : "") + " worden verwijderd. Taken in andere plannings die erop wachten verliezen deze voorganger. Dit kan je niet ongedaan maken.";
@@ -3008,11 +3126,11 @@
         else if (window.confirm(desc)) run();
     });
 
-    // ── Planning importeren (MS Project-XML): Bestand · Controle · Opties · Resultaat ──
+    // ── Planning importeren (69c): Bestand · Controle · Uitvoerders · Opties · Resultaat ──
     var imp = null;
     var IMP_STAPPEN = ["Bestand", "Controle", "Uitvoerders", "Opties", "Resultaat"];
     function impReset() {
-        imp = { koppelingen: {}, stap: 0, data: null, filter: "alles", doel: "nieuw", modus: "toevoegen", start: "bestand", naam: "", naamAangepast: false, eenheden: [], eenhedenAangepast: false, resultaat: null, bezig: false };
+        imp = { koppelingen: {}, stap: 0, data: null, filter: "alles", resFilter: "nog", resZoek: "", dicht: {}, doel: "nieuw", modus: "toevoegen", start: "bestand", naam: "", naamAangepast: false, eenheden: [], eenhedenAangepast: false, hoofdWijzig: false, resultaat: null, bezig: false };
     }
     function impFout(t) { var f = $("gl-v2-pl-imp-fout"); f.textContent = t || ""; f.hidden = !t; }
     function impHuidig() { return state.actiefPlanningId === GLOBAAL ? null : actief(); }
@@ -3049,7 +3167,7 @@
             .then(function (d) {
                 $("gl-v2-pl-imp-drop").classList.remove("is-bezig");
                 if (!d.ok) { impFout(d.fout || "Het bestand kon niet gelezen worden."); return; }
-                imp.data = d; imp.stap = 1; imp.filter = "alles"; imp.koppelingen = {}; imp.resGezien = false;
+                imp.data = d; imp.stap = 1; imp.filter = "alles"; imp.dicht = {}; imp.koppelingen = {}; imp.resGezien = false; imp.resFilter = "nog"; imp.resZoek = "";
                 imp.naam = (d.projectnaam || d.bestandsnaam || "").replace(/\.(xml|xlsx|csv|txt)$/i, "").replace(/[:;,]/g, " ").replace(/\s+/g, " ").trim();
                 imp.naamAangepast = false;
                 renderImp();
@@ -3076,17 +3194,29 @@
         });
         return score >= 0.5 ? beste.id : null;
     }
+    function impGekoppeld() { return (imp.data.resources || []).filter(function (r) { return imp.koppelingen[r.naam] != null; }).length; }
+    function impResTeller() {
+        var res = imp.data.resources || [], g = impGekoppeld(), nog = res.length - g;
+        $("gl-v2-pl-imp-res-info").textContent = g + " van " + res.length + " gekoppeld";
+        $("gl-v2-pl-imp-res-balk").style.width = (res.length ? g / res.length * 100 : 0) + "%";
+        var knoppen = [["nog", "Nog te koppelen", nog], ["klaar", "Gekoppeld", g], ["alles", "Alle", res.length]];
+        $("gl-v2-pl-imp-res-filter").innerHTML = knoppen.map(function (k) { return "<button type=\"button\" data-rf=\"" + k[0] + "\" class=\"" + (imp.resFilter === k[0] ? "is-active" : "") + "\" aria-pressed=\"" + (imp.resFilter === k[0]) + "\">" + k[1] + " " + k[2] + "</button>"; }).join("");
+        $("gl-v2-pl-imp-voet").textContent = imp.stap === 2 ? nog + (nog === 1 ? " naam gaat" : " namen gaan") + " naar de notitie" : "";
+    }
     function renderImpRes() {
         var d = imp.data, res = d.resources || [];
         if (!imp.resGezien) {
             imp.resGezien = true;
             res.forEach(function (r) { var id = impSuggestie(r.naam); if (id != null && imp.koppelingen[r.naam] == null) imp.koppelingen[r.naam] = id; });
         }
-        // Enkel aannemers met een contract in dit project; doorzoekbare keuzelijst (gl-v2-combo) per resource.
-        var comboOpties = (d.bedrijven || []).filter(function (b) { return b.inProject; }).map(function (b) { return { id: String(b.id), text: b.naam }; });
+        // Enkel aannemers met een contract in dit project, met hun contractstand; doorzoekbare keuzelijst (gl-v2-combo) per resource.
+        var comboOpties = (d.bedrijven || []).filter(function (b) { return b.inProject; }).map(function (b) {
+            var u = (state.uitvoerders || []).filter(function (x) { return x.id === b.id; })[0];
+            return { id: String(b.id), text: b.naam, sub: u ? (u.contractStatus === "getekend" ? "contract getekend" : "contract niet getekend") : "", group: "Leveranciers van dit project" };
+        }).concat([{ id: "", text: "Niet koppelen", sub: "de naam komt in de notitie van de taak", group: " " }]);
         var optiesJson = esc(JSON.stringify(comboOpties));
         function comboHtml(n, r) {
-            return "<div class=\"gl-v2-combo\" data-gl-v2-combo data-gl-v2-search-select data-options=\"" + optiesJson + "\" data-min-chars=\"0\" data-icon=\"ph-hard-hat\" data-empty-value=\"\" data-allow-new=\"false\" data-list-label=\"AANNEMERS IN DIT PROJECT\">" +
+            return "<div class=\"gl-v2-combo\" data-gl-v2-combo data-gl-v2-search-select data-options=\"" + optiesJson + "\" data-min-chars=\"0\" data-icon=\"ph-hard-hat\" data-empty-value=\"\" data-allow-new=\"false\">" +
                 "<input type=\"hidden\" class=\"gl-v2-pl-imp-rsel\" data-n=\"" + n + "\" data-role=\"id-hidden\" value=\"\" />" +
                 "<div class=\"gl-v2-combo-row\"><div class=\"gl-v2-combo-field\"><i class=\"ph ph-hard-hat gl-v2-combo-lead\" aria-hidden=\"true\"></i>" +
                 "<input type=\"text\" class=\"gl-v2-combo-input\" role=\"combobox\" aria-autocomplete=\"list\" aria-expanded=\"false\" aria-haspopup=\"listbox\" autocomplete=\"off\" placeholder=\"Zoek een aannemer…\" aria-label=\"Aannemer voor " + esc(r.naam) + "\" />" +
@@ -3094,60 +3224,88 @@
                 "<span class=\"gl-v2-combo-spinner\" data-role=\"spinner\" hidden></span><i class=\"ph ph-caret-down gl-v2-combo-caret\" aria-hidden=\"true\"></i></div></div>" +
                 "<div class=\"gl-v2-combo-panel\" data-role=\"panel\" role=\"listbox\"></div></div>";
         }
-        var gekoppeld = res.filter(function (r) { return imp.koppelingen[r.naam] != null; }).length;
-        $("gl-v2-pl-imp-res-info").textContent = gekoppeld + " van " + res.length + " resources gekoppeld";
+        impResTeller();
+        var q = imp.resZoek.trim().toLowerCase();
+        var zicht = res.map(function (r, n) { return { r: r, n: n }; }).filter(function (x) {
+            var gk = imp.koppelingen[x.r.naam] != null;
+            return (imp.resFilter === "alles" || (imp.resFilter === "klaar" ? gk : !gk)) && (!q || x.r.naam.toLowerCase().indexOf(q) >= 0);
+        });
         $("gl-v2-pl-imp-res").innerHTML = "<div class=\"gl-v2-pl-imp-th gl-v2-pl-imp-rth\" role=\"row\"><span>Resource in het bestand</span><span>Taken</span><span>Bedrijf</span></div>" +
-            res.map(function (r, n) {
-                return "<div class=\"gl-v2-pl-imp-tr gl-v2-pl-imp-rtr\" role=\"row\"><span>" + esc(r.naam) + "</span><span class=\"is-mono\">" + r.aantalTaken + "</span>" +
-                    "<span>" + comboHtml(n, r) + "</span></div>";
-            }).join("");
+            (zicht.length ? zicht.map(function (x) {
+                return "<div class=\"gl-v2-pl-imp-tr gl-v2-pl-imp-rtr\" role=\"row\"><span>" + esc(x.r.naam) + "</span><span class=\"is-mono\">" + x.r.aantalTaken + "</span><span>" + comboHtml(x.n, x.r) + "</span></div>";
+            }).join("") : "<div class=\"gl-v2-pl-imp-leeg\">" + (imp.resFilter === "nog" && !q ? "Alles is gekoppeld." : "Geen resources gevonden.") + "</div>");
         // Bedraad de keuzelijsten (ook die van een vorige render) en zet de bestaande/voorgestelde koppelingen.
         var cmb = window.GlV2Combo;
         if (cmb) {
             cmb.init($("gl-v2-pl-imp-res"));
-            res.forEach(function (r, n) {
-                var id = imp.koppelingen[r.naam]; if (id == null) return;
+            zicht.forEach(function (x) {
+                var id = imp.koppelingen[x.r.naam]; if (id == null) return;
                 var b = comboOpties.filter(function (o) { return o.id === String(id); })[0];
-                var hidden = $("gl-v2-pl-imp-res").querySelector(".gl-v2-pl-imp-rsel[data-n=\"" + n + "\"]");
-                if (b && hidden) cmb.setValue(hidden.closest("[data-gl-v2-combo]"), b.id, b.text);
+                var hidden = $("gl-v2-pl-imp-res").querySelector(".gl-v2-pl-imp-rsel[data-n=\"" + x.n + "\"]");
+                if (b && hidden) cmb.setValue(hidden.closest("[data-gl-v2-combo]"), b.id, b.text, b.sub);
             });
         }
     }
 
-    function impKpi(label, n, waarschuwing) { return "<div class=\"gl-v2-pl-imp-kpi" + (waarschuwing ? " is-warn" : "") + "\"><span>" + label + "</span><b>" + n + "</b></div>"; }
-    var IMP_STATUS = { ok: ["ph-check", "In orde"], waarschuwing: ["ph-warning", "Aandachtspunt"], fout: ["ph-x-circle", "Fout"] };
+    function impKpi(label, n, toon) { return "<div class=\"gl-v2-pl-imp-kpi" + (toon ? " is-" + toon : "") + "\"><span>" + label + "</span><b>" + n + "</b></div>"; }
+    var IMP_STATUS = { ok: ["ph-check", "In orde"], waarschuwing: ["ph-warning", "Let op"], fout: ["ph-x-circle", "Fout"] };
+    function impPlanningTellers() {
+        var rijen = state.rijen || [];
+        return { fases: rijen.filter(function (r) { return r.soort === "fase" && r.niveau === 0; }).length, taken: rijen.filter(function (r) { return r.soort === "taak"; }).length };
+    }
 
     function renderImp() {
-        var s = imp.stap, d = imp.data;
+        var s = imp.stap, d = imp.data, huidig = impHuidig(), hoofd = !!(huidig && huidig.isHoofd);
         $("gl-v2-pl-imp-stappen").innerHTML = IMP_STAPPEN.map(function (l, k) {
-            return "<li class=\"" + (k < s ? "is-klaar" : k === s ? "is-actief" : "") + "\"" + (k === s ? " aria-current=\"step\"" : "") + "><i>" + (k + 1) + "</i>" + l + "</li>";
+            var klaar = k < s || (k === 2 && s > 2 && !impHeeftRes());
+            return "<li class=\"" + (klaar ? "is-klaar" : k === s ? "is-actief" : "") + "\"" + (k === s ? " aria-current=\"step\"" : "") + "><i>" + (klaar ? "<span class=\"ph ph-check\" aria-hidden=\"true\"></span>" : k + 1) + "</i>" + l + "</li>";
         }).join("");
-        document.querySelectorAll("#gl-v2-pl-imp .gl-v2-pl-imp-stap").forEach(function (el) { el.hidden = parseInt(el.getAttribute("data-stap"), 10) !== s; });
+        $("gl-v2-pl-imp-van").innerHTML = "Stap " + (s + 1) + " van 5<span class=\"gl-v2-pl-imp-van-l\"> · " + esc(IMP_STAPPEN[s]) + "</span>";
+        document.querySelectorAll("#gl-v2-pl-imp .gl-v2-pl-imp-stap[data-stap]").forEach(function (el) { el.hidden = parseInt(el.getAttribute("data-stap"), 10) !== s; });
         $("gl-v2-pl-imp-terug").hidden = s === 0 || s === 4;
         $("gl-v2-pl-imp-annuleer").hidden = s === 4;
         $("gl-v2-pl-imp-nogeen").hidden = s !== 4;
+        $("gl-v2-pl-imp-voet").textContent = "";
         var ok = $("gl-v2-pl-imp-ok");
         // De generieke "bezig"-knopstaat van de modal-formulieren mag deze knop nooit vergrendeld achterlaten.
         ok.classList.remove("is-loading"); if (ok.dataset) delete ok.dataset.glV2Loading;
-        ok.hidden = s === 0;
-        ok.disabled = imp.bezig;
-        ok.textContent = s === 3 ? "Importeren" : s === 4 ? "Planning openen" : "Volgende →";
+        var vervangt = s === 3 && imp.doel === "huidig" && imp.modus === "vervangen";
+        ok.classList.toggle("is-gevaar", vervangt);
+        ok.disabled = imp.bezig || s === 0;
+        ok.innerHTML = s === 3 ? (vervangt ? "Vervangen en importeren" : "Importeren") : s === 4 ? "<i class=\"ph ph-caret-right\" aria-hidden=\"true\"></i>Naar de planning" : "Volgende";
 
         if (s === 1 && d) {
-            $("gl-v2-pl-imp-bestand").innerHTML = "<span class=\"gl-v2-pl-imp-ty\">XML</span><div><b>" + esc(d.bestandsnaam) + "</b><small>MS Project-XML · " + d.rijen.length + " regels gevonden</small></div><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-text\" id=\"gl-v2-pl-imp-ander\">Ander bestand</button>";
-            $("gl-v2-pl-imp-kpis").innerHTML = impKpi("Taken", d.aantalTaken) + impKpi("Fases", d.aantalFases) + impKpi("Mijlpalen", d.aantalMijlpalen) + impKpi("Afhankelijkheden", d.aantalAfhankelijkheden) + impKpi("Aandachtspunten", d.aantalAandachtspunten, d.aantalAandachtspunten > 0);
-            $("gl-v2-pl-imp-filter").innerHTML = "<button type=\"button\" data-f=\"alles\" class=\"" + (imp.filter === "alles" ? "is-active" : "") + "\" aria-pressed=\"" + (imp.filter === "alles") + "\">Alles</button>" +
-                "<button type=\"button\" data-f=\"let\" class=\"" + (imp.filter === "let" ? "is-active" : "") + "\" aria-pressed=\"" + (imp.filter === "let") + "\">Aandachtspunten (" + d.aantalAandachtspunten + ")</button>";
-            var rijen = d.rijen.filter(function (r) { return imp.filter === "alles" || r.status !== "ok"; });
-            var toon = rijen.slice(0, 200);
+            $("gl-v2-pl-imp-bestand").innerHTML = "<span class=\"gl-v2-pl-imp-ty\">XML</span><div><b>" + esc(d.bestandsnaam) + "</b><small>MS Project-XML · " + d.rijen.length + " regels gevonden</small></div><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-text\" id=\"gl-v2-pl-imp-ander\"><i class=\"ph ph-folder-open\" aria-hidden=\"true\"></i>Ander bestand</button>";
+            var fouten = d.rijen.filter(function (r) { return r.status === "fout"; }).length, let_ = d.aantalAandachtspunten - fouten;
+            $("gl-v2-pl-imp-kpis").innerHTML = impKpi("Fases", d.aantalFases) + impKpi("Taken", d.aantalTaken) + impKpi("Mijlpalen", d.aantalMijlpalen) + impKpi("Afhankelijkheden", d.aantalAfhankelijkheden) + impKpi("Aandachtspunten", d.aantalAandachtspunten, d.aantalAandachtspunten > 0 ? "warn" : "ok");
+            $("gl-v2-pl-imp-status").innerHTML = d.aantalAandachtspunten === 0
+                ? "<div class=\"gl-v2-notice gl-v2-notice-compact is-success\"><i class=\"ph ph-check\" aria-hidden=\"true\"></i><span><b>Alles kan mee.</b> Geen regels met een fout of iets om na te kijken.</span></div>"
+                : "<div class=\"gl-v2-notice gl-v2-notice-compact is-warning\"><i class=\"ph ph-warning\" aria-hidden=\"true\"></i><span><b>" + d.aantalAandachtspunten + (d.aantalAandachtspunten === 1 ? " regel" : " regels") + " om na te kijken.</b> " + (fouten ? fouten + (fouten === 1 ? " fout" : " fouten") + (let_ ? " en " : "") : "") + (let_ ? let_ + " keer let op. " : "") + "Wat niet kan, wordt weggelaten; de rest gaat mee.</span></div>";
+            $("gl-v2-pl-imp-filter").innerHTML = "<button type=\"button\" data-f=\"alles\" class=\"" + (imp.filter === "alles" ? "is-active" : "") + "\" aria-pressed=\"" + (imp.filter === "alles") + "\">Alle " + d.rijen.length + "</button>" +
+                "<button type=\"button\" data-f=\"let\" class=\"" + (imp.filter === "let" ? "is-active" : "") + "\" aria-pressed=\"" + (imp.filter === "let") + "\">Aandachtspunten " + d.aantalAandachtspunten + "</button>";
+            var alleenLet = imp.filter !== "alles", heeftFases = d.rijen.some(function (r) { return r.soort === "fase"; });
+            $("gl-v2-pl-imp-inklap").hidden = alleenLet || !heeftFases;
+            var anyOpen = d.rijen.some(function (r) { return r.soort === "fase" && !imp.dicht[r.wbs]; });
+            $("gl-v2-pl-imp-inklap").querySelector("span").textContent = anyOpen ? "Fases inklappen" : "Alles uitklappen";
+            var rijen = [], skip = null;
+            d.rijen.forEach(function (r) {
+                if (alleenLet) { if (r.status !== "ok") rijen.push(r); return; }
+                if (skip !== null) { if (r.niveau > skip) return; skip = null; }
+                rijen.push(r);
+                if (r.soort === "fase" && imp.dicht[r.wbs]) skip = r.niveau;
+            });
+            var toon = rijen.slice(0, 300), metMelding = toon.some(function (r) { return r.melding; });
             $("gl-v2-pl-imp-filter-info").textContent = rijen.length > toon.length ? "Voorbeeld van de eerste " + toon.length + " van " + rijen.length + " regels" : "";
             var uidWbs = {}; d.rijen.forEach(function (r) { uidWbs[r.uid] = r.wbs; });
-            $("gl-v2-pl-imp-tabel").innerHTML = "<div class=\"gl-v2-pl-imp-th\" role=\"row\"><span>Status</span><span>WBS</span><span>Taak</span><span>Soort</span><span>Duur</span><span>Voorgangers</span><span>Melding</span></div>" +
+            $("gl-v2-pl-imp-tabel").classList.toggle("heeft-melding", metMelding);
+            $("gl-v2-pl-imp-tabel").innerHTML = "<div class=\"gl-v2-pl-imp-th\" role=\"row\"><span></span><span>WBS</span><span>Taak</span><span>Soort</span><span class=\"is-rechts\">Duur</span><span>Voorgangers</span>" + (metMelding ? "<span>Melding</span>" : "") + "</div>" +
                 (toon.length ? toon.map(function (r) {
                     var st = IMP_STATUS[r.status] || IMP_STATUS.ok;
                     var vg = (r.voorgangers || []).map(function (v) { return (uidWbs[v.uid] || v.uid) + (v.type === "FS" ? "" : v.type) + (v.wacht ? (v.wacht > 0 ? "+" : "−") + Math.abs(v.wacht) + "d" : ""); }).join("; ");
-                    return "<div class=\"gl-v2-pl-imp-tr is-" + r.status + (r.soort === "fase" ? " is-fase" : "") + "\" role=\"row\"><span><span class=\"gl-v2-pl-imp-chip\"><i class=\"ph " + st[0] + "\" aria-hidden=\"true\"></i>" + st[1] + "</span></span><span class=\"is-mono\">" + esc(r.wbs) + "</span>" +
-                        "<span><span style=\"padding-left:" + Math.max(0, r.niveau - 1) * 14 + "px\">" + esc(r.naam) + "</span></span><span>" + r.soort + "</span><span class=\"is-mono\">" + (r.soort === "fase" ? "" : r.duur + " d") + "</span><span class=\"is-mono\">" + esc(vg) + "</span><span class=\"is-melding\">" + esc(r.melding || "") + "</span></div>";
+                    var stip = r.status === "ok" ? "<span class=\"gl-v2-pl-imp-stip\" title=\"In orde\"></span>" : "<span class=\"gl-v2-pl-imp-chip\"><i class=\"ph " + st[0] + "\" aria-hidden=\"true\"></i>" + st[1] + "</span>";
+                    var naam = (r.soort === "fase" && !alleenLet ? "<button type=\"button\" class=\"gl-v2-pl-caret\" data-fase=\"" + esc(r.wbs) + "\" aria-expanded=\"" + !imp.dicht[r.wbs] + "\" aria-label=\"" + (imp.dicht[r.wbs] ? "Uitklappen" : "Inklappen") + "\"><i class=\"ph ph-caret-" + (imp.dicht[r.wbs] ? "right" : "down") + "\" aria-hidden=\"true\"></i></button>" : "") + esc(r.naam);
+                    return "<div class=\"gl-v2-pl-imp-tr is-" + r.status + (r.soort === "fase" ? " is-fase" : "") + "\" role=\"row\"><span>" + stip + "</span><span class=\"is-mono\">" + esc(r.wbs) + "</span>" +
+                        "<span class=\"gl-v2-pl-imp-nm\" style=\"padding-left:" + (alleenLet ? 0 : Math.max(0, r.niveau - 1) * 16) + "px\">" + naam + "</span><span>" + r.soort + "</span><span class=\"is-mono is-rechts\">" + (r.soort === "fase" ? "" : r.duur + " d") + "</span><span class=\"is-mono\">" + esc(vg) + "</span>" + (metMelding ? "<span class=\"is-melding\">" + esc(r.melding || "") + "</span>" : "") + "</div>";
                 }).join("") : "<div class=\"gl-v2-pl-imp-leeg\">Geen regels met een aandachtspunt.</div>");
         }
 
@@ -3160,22 +3318,37 @@
             $("gl-v2-pl-imp-s-geen").hidden = nieuw;
             if (nieuw && imp.start === "geen") { imp.start = "bestand"; zetRadio("gl-v2-pl-imp-start", "bestand"); }
             $("gl-v2-pl-imp-naam").value = imp.naam;
-            var hu = impHuidig();
-            var vrij = (state.eenheden || []).filter(function (e) { return e.planningId == null || (!nieuw && hu && e.planningId === hu.id); });
-            if (!nieuw && hu && !imp.eenhedenAangepast) imp.eenheden = (hu.eenheidIds || []).slice();
-            $("gl-v2-pl-imp-eenheden").innerHTML = vrij.length ? vrij.map(function (e) {
-                return "<label class=\"gl-v2-pl-een\"><input type=\"checkbox\" value=\"" + e.id + "\"" + (imp.eenheden.indexOf(e.id) >= 0 ? " checked" : "") + " /><span>" + esc(e.naam) + "</span><small>" + esc(e.groepNaam || "") + "</small></label>";
-            }).join("") : "<span class=\"gl-v2-field-help\" style=\"padding:8px 12px\">Alle woningen en gebouwen zitten al in een planning.</span>";
-            $("gl-v2-pl-imp-s-bestand-info").textContent = d.projectStart ? "Het project in het bestand start op " + fmtFull(d.projectStart) + "." : "Het bestand heeft geen startdatum; de planning start dan op de aanvangsdatum van het project.";
+            var vrij = (state.eenheden || []).filter(function (e) { return e.planningId == null || (!nieuw && huidig && e.planningId === huidig.id); });
+            if (!nieuw && huidig && !imp.eenhedenAangepast) imp.eenheden = (huidig.eenheidIds || []).slice();
+            var algemeneHoofd = !nieuw && hoofd && !(huidig.eenheidIds || []).length;
+            // Een hoofdplanning geldt voor alle eenheden zonder eigen planning: dat laten we staan tenzij je op Wijzigen klikt
+            $("gl-v2-pl-imp-w-hoofd").hidden = !algemeneHoofd || imp.hoofdWijzig;
+            $("gl-v2-pl-imp-w-eenheden").hidden = algemeneHoofd && !imp.hoofdWijzig;
+            $("gl-v2-pl-imp-w-hoofd-tekst").textContent = "De hoofdplanning geldt voor alle eenheden zonder eigen planning (" + (state.eenheden || []).filter(function (e) { return e.planningId == null; }).length + ").";
+            ekBouw($("gl-v2-pl-imp-eenheden"), vrij.map(function (e) { return { id: e.id, naam: e.naam, groepNaam: e.groepNaam, typeNaam: e.typeNaam, verdieping: e.verdieping, aan: imp.eenheden.indexOf(e.id) >= 0 }; }), { leeg: "Alle woningen en gebouwen zitten al in een planning." });
+            var gekNamen = imp.eenheden.map(function (id) { var e = (state.eenheden || []).filter(function (x) { return x.id === id; })[0]; return e ? ekKort(e.naam) : ""; }).filter(Boolean);
+            $("gl-v2-pl-imp-een-help").innerHTML = "Alleen eenheden zonder andere planning staan in de lijst." + (gekNamen.length ? " Gekozen: <b>" + esc(gekNamen.slice(0, 6).join(", ")) + (gekNamen.length > 6 ? " en " + (gekNamen.length - 6) + " andere" : "") + "</b>" : "");
+            $("gl-v2-pl-imp-s-bestand-info").textContent = d.projectStart ? "De planning start op " + fmtFull(d.projectStart) + "." : "Het bestand heeft geen startdatum; de planning start dan op de aanvangsdatum van het project.";
+            $("gl-v2-pl-imp-s-geen-info").textContent = huidig && (state.kop || {}).start ? "De planning blijft starten op " + fmtFull((state.kop || {}).start) + "." : "De startdatum van de planning blijft zoals ze is.";
             $("gl-v2-pl-imp-o-datum").hidden = imp.start !== "nieuw";
+            var t = impPlanningTellers();
+            $("gl-v2-pl-imp-vervang-tekst").innerHTML = "<b>" + t.fases + (t.fases === 1 ? " fase" : " fases") + " en " + t.taken + (t.taken === 1 ? " taak" : " taken") + "</b> van " + (hoofd ? "de hoofdplanning" : esc(huidig ? huidig.naam : "deze planning")) + " verdwijnen, met hun voortgang en koppelingen aan schijven. Dit kan je niet ongedaan maken. Leg eventueel eerst een kopie vast met <b>Sjablonen › Als sjabloon bewaren</b>.";
+            $("gl-v2-pl-imp-vervang-melding").hidden = imp.modus !== "vervangen";
+            $("gl-v2-pl-imp-k-huidig").classList.toggle("is-hoofd", hoofd);
         }
 
         if (s === 4 && imp.resultaat) {
             var r = imp.resultaat;
-            $("gl-v2-pl-imp-resultaat").innerHTML = "<div class=\"gl-v2-pl-imp-ok\"><i class=\"ph ph-check-circle ph-fill\" aria-hidden=\"true\"></i><div><b>" + esc(r.titel) + "</b><span>" + esc(r.tekst) + "</span></div></div>" +
-                (r.waarschuwingen.length ? "<div class=\"gl-v2-notice gl-v2-notice-compact is-warning\"><span class=\"gl-v2-notice-icon\"><i class=\"ph ph-warning\" aria-hidden=\"true\"></i></span><span class=\"gl-v2-notice-text\">" + esc(r.waarschuwingen.join(" ")) + "</span></div>" : "") +
-                "<p class=\"gl-v2-pl-sj-uitleg\">Controleer de duur en de voorgangers: de datums zijn doorgerekend met de werkkalender van dit project, dus ze kunnen afwijken van die in MS Project.</p>";
+            var kpis = impKpi("Fases", d.aantalFases) + impKpi("Taken", d.aantalTaken + d.aantalMijlpalen) + impKpi("Afhankelijkheden", d.aantalAfhankelijkheden) + (impHeeftRes() ? impKpi("Met uitvoerder", r.metUitvoerder) + impKpi("Naam in notitie", r.inNotitie) : "");
+            var nogTeDoen = impHeeftRes() ? Math.max(0, d.aantalTaken - r.metUitvoerder) : 0;
+            var verlof = (state.kop || {}).verlofOntbreektVanaf;
+            $("gl-v2-pl-imp-resultaat").innerHTML = "<div class=\"gl-v2-pl-imp-ok\"><span class=\"gl-v2-pl-imp-okicoon\"><i class=\"ph ph-check\" aria-hidden=\"true\"></i></span><div><b>" + esc(r.titel) + "</b><span>" + esc(r.tekst) + "</span></div></div>" +
+                "<div class=\"gl-v2-pl-imp-kpis is-vijf\">" + kpis + "</div>" +
+                (nogTeDoen ? "<div class=\"gl-v2-notice gl-v2-notice-compact is-warning\"><i class=\"ph ph-warning\" aria-hidden=\"true\"></i><span><b>Nog te doen:</b> " + nogTeDoen + (nogTeDoen === 1 ? " taak heeft" : " taken hebben") + " nog geen uitvoerder. Je kan ze later koppelen in <b>Per aannemer › Geen uitvoerder › Toewijzen</b>.</span></div>" : "") +
+                (r.waarschuwingen.length ? "<div class=\"gl-v2-notice gl-v2-notice-compact is-warning\"><i class=\"ph ph-warning\" aria-hidden=\"true\"></i><span>" + esc(r.waarschuwingen.join(" ")) + "</span></div>" : "") +
+                (verlof ? "<div class=\"gl-v2-notice gl-v2-notice-compact is-info\"><i class=\"ph ph-info\" aria-hidden=\"true\"></i><span>Geen feestdagen en bouwverlof voor " + verlof + ": einde en deadline kunnen te vroeg staan. Vul ze in bij <b>Instellingen › Verlofdagen</b>.</span></div>" : "");
         }
+        ok.disabled = imp.bezig || s === 0 || (s === 3 && imp.doel === "nieuw" && false);
     }
 
     function impVolgende() {
@@ -3207,9 +3380,13 @@
                     imp.bezig = false;
                     var n = d.aantalTaken + d.aantalMijlpalen;
                     var plan = (res.staat.planningen || []).filter(function (p) { return p.id === res.staat.actiefPlanningId; })[0];
+                    var res2 = d.resources || [], metU = 0, inNot = 0;
+                    res2.forEach(function (x) { if (imp.koppelingen[x.naam] != null) metU += x.aantalTaken; else inNot += x.aantalTaken; });
+                    var namen = imp.eenheden.map(function (id) { var e = (state.eenheden || []).filter(function (x) { return x.id === id; })[0]; return e ? e.naam : ""; }).filter(Boolean);
                     imp.resultaat = {
-                        titel: n + (n === 1 ? " taak" : " taken") + " en " + d.aantalFases + (d.aantalFases === 1 ? " fase" : " fases") + " geïmporteerd",
-                        tekst: (plan ? "In de planning " + plan.naam + ". " : "") + d.aantalAfhankelijkheden + (d.aantalAfhankelijkheden === 1 ? " voorganger" : " voorgangers") + " overgenomen.",
+                        titel: "Planning “" + (plan ? plan.naam : (opdracht.naam || "")) + "” is geïmporteerd",
+                        tekst: (nieuw && namen.length ? "Geldt voor " + namen.slice(0, 3).join(", ") + (namen.length > 3 ? " en " + (namen.length - 3) + " andere" : "") + " · " : "") + (res.staat.kop && res.staat.kop.start ? "start " + fmtFull(res.staat.kop.start) : n + (n === 1 ? " taak" : " taken") + " geïmporteerd"),
+                        metUitvoerder: metU, inNotitie: inNot,
                         waarschuwingen: res.waarschuwingen || []
                     };
                     imp.stap = 4; renderImp();
@@ -3236,31 +3413,44 @@
         $("gl-v2-pl-imp-ok").addEventListener("click", function () { if (!imp.bezig) impVolgende(); });
         $("gl-v2-pl-imp-terug").addEventListener("click", function () { impFout(""); imp.stap = imp.stap === 3 && !impHeeftRes() ? 1 : Math.max(0, imp.stap - 1); if (imp.stap === 0) { imp.data = null; file.value = ""; } renderImp(); });
         $("gl-v2-pl-imp-nogeen").addEventListener("click", function () { var h = imp.doel; impReset(); imp.doel = h; file.value = ""; renderImp(); });
+        $("gl-v2-pl-imp-inklap").addEventListener("click", function () {
+            var fases = imp.data.rijen.filter(function (r) { return r.soort === "fase"; }), anyOpen = fases.some(function (r) { return !imp.dicht[r.wbs]; });
+            fases.forEach(function (r) { if (anyOpen) imp.dicht[r.wbs] = true; else delete imp.dicht[r.wbs]; });
+            renderImp();
+        });
+        $("gl-v2-pl-imp-w-wijzig").addEventListener("click", function () { imp.hoofdWijzig = true; renderImp(); });
+        $("gl-v2-pl-imp-res-zoek").addEventListener("input", function (e) { imp.resZoek = e.target.value; renderImpRes(); });
+        $("gl-v2-pl-imp-res-zoek").addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
         el.addEventListener("click", function (e) {
             if (e.target.closest("#gl-v2-pl-imp-ander")) { imp.stap = 0; imp.data = null; file.value = ""; renderImp(); return; }
             var f = e.target.closest("#gl-v2-pl-imp-filter [data-f]");
-            if (f) { imp.filter = f.getAttribute("data-f"); renderImp(); }
+            if (f) { imp.filter = f.getAttribute("data-f"); renderImp(); return; }
+            var rf = e.target.closest("#gl-v2-pl-imp-res-filter [data-rf]");
+            if (rf) { imp.resFilter = rf.getAttribute("data-rf"); renderImpRes(); return; }
+            var fs = e.target.closest("[data-fase]");
+            if (fs) { var w = fs.getAttribute("data-fase"); if (imp.dicht[w]) delete imp.dicht[w]; else imp.dicht[w] = true; renderImp(); }
         });
         el.addEventListener("change", function (e) {
             var t = e.target;
             if (t.classList && t.classList.contains("gl-v2-pl-imp-rsel")) {
                 var rr = (imp.data.resources || [])[parseInt(t.getAttribute("data-n"), 10)];
                 if (rr) { if (t.value) imp.koppelingen[rr.naam] = parseInt(t.value, 10); else delete imp.koppelingen[rr.naam]; }
-                var gk = (imp.data.resources || []).filter(function (x) { return imp.koppelingen[x.naam] != null; }).length;
-                $("gl-v2-pl-imp-res-info").textContent = gk + " van " + imp.data.resources.length + " resources gekoppeld";
+                impResTeller();   // de rij blijft staan tot je het filter of de zoekterm wijzigt
                 return;
             }
-            if (t.name === "gl-v2-pl-imp-doel") { imp.doel = t.value; renderImp(); }
-            else if (t.name === "gl-v2-pl-imp-modus") imp.modus = t.value;
+            if (t.name === "gl-v2-pl-imp-doel") { imp.doel = t.value; imp.eenhedenAangepast = false; renderImp(); }
+            else if (t.name === "gl-v2-pl-imp-modus") { imp.modus = t.value; renderImp(); }
             else if (t.name === "gl-v2-pl-imp-start") { imp.start = t.value; $("gl-v2-pl-imp-o-datum").hidden = imp.start !== "nieuw"; }
             else if (t.closest("#gl-v2-pl-imp-eenheden")) {
                 imp.eenhedenAangepast = true;
-                imp.eenheden = Array.prototype.map.call($("gl-v2-pl-imp-eenheden").querySelectorAll("input:checked"), function (i) { return parseInt(i.value, 10); });
+                imp.eenheden = ekGekozen($("gl-v2-pl-imp-eenheden"));
                 // Eén woning gekozen en de naam nog niet aangepast: de planning krijgt de naam van die woning.
                 if (!imp.naamAangepast && imp.eenheden.length === 1) {
                     var een = (state.eenheden || []).filter(function (x) { return x.id === imp.eenheden[0]; })[0];
                     if (een) { imp.naam = een.naam; $("gl-v2-pl-imp-naam").value = imp.naam; }
                 }
+                var gk = imp.eenheden.map(function (id) { var e = (state.eenheden || []).filter(function (x) { return x.id === id; })[0]; return e ? ekKort(e.naam) : ""; }).filter(Boolean);
+                $("gl-v2-pl-imp-een-help").innerHTML = "Alleen eenheden zonder andere planning staan in de lijst." + (gk.length ? " Gekozen: <b>" + esc(gk.slice(0, 6).join(", ")) + (gk.length > 6 ? " en " + (gk.length - 6) + " andere" : "") + "</b>" : "");
             }
         });
         $("gl-v2-pl-imp-naam").addEventListener("input", function (e) { imp.naam = e.target.value; imp.naamAangepast = true; });
@@ -3991,7 +4181,7 @@
         var pct = totaal > 0 ? Math.min(100, Math.round(klaar / totaal * 1000) / 10) : 0;
         var verlet = k.verletMeetellen === false ? "verlet uitgezet" : mNr(k.verletDagen || 0, "verletdag", "verletdagen");
         var regels = "";
-        if (k.deadline) regels += "<span class=\"" + (k.marge != null && k.marge < 0 ? "is-red" : "") + "\">Deadline " + fmtFull(k.deadline) + (k.marge != null ? " · " + (k.marge < 0 ? dagen(-k.marge) + " te laat" : dagen(k.marge) + " marge") : "") + "</span>";
+        // deadline en marge staan nu in de tegels hierboven
         if (k.basisOp) regels += "<span>Basisplanning " + esc(k.basisOp) + (k.basisAfwijking ? " · " + (k.basisAfwijking > 0 ? "+" : "−") + Math.abs(k.basisAfwijking) + " d" : "") + "</span>";
         var ontbreekt = "";
         if (canWriteBasis && cfg.projectEditUrl) {
@@ -4000,9 +4190,15 @@
             else if (!k.deadline) ontbreekt += "<a href=\"" + esc(cfg.projectEditUrl) + "\">" + vlag + "Deadline oplevering instellen</a>";
             if (k.geenWeerstation) ontbreekt += "<a href=\"" + esc(cfg.projectEditUrl) + "\"><i class=\"ph ph-cloud-rain\" aria-hidden=\"true\"></i>Weerstation kiezen</a>";
         }
-        return "<section class=\"gl-v2-m-card gl-v2-pl-m-sum\"><div class=\"gl-v2-pl-m-sh\"><b>Bouwplanning</b><span>" + fmtFull(k.start) + " → " + fmtFull(k.einde) + "</span></div>" +
-            "<div><span class=\"gl-v2-pl-m-bar\" role=\"img\" aria-label=\"" + klaar + " van " + totaal + " werkdagen voorbij\"><i style=\"width:" + pct + "%\"></i><b style=\"left:" + pct + "%\"></b></span>" +
-            "<div class=\"gl-v2-pl-m-pl\"><span><b>" + klaar + "</b> van " + totaal + " werkdagen</span><span>nog <b>" + Math.max(0, totaal - klaar) + "</b> · " + verlet + "</span></div></div>" +
+        var wachtWeken = k.start && today < k.start ? Math.max(1, Math.ceil((isoN(k.start) - isoN(today)) / 7)) : 0;
+        var pl = actief(), geldt = pl && !pl.global ? (pl.eenhedenTekst ? "Geldt voor " + pl.eenhedenTekst : (pl.isHoofd ? "Geldt voor het hele project" : "")) : "";
+        var tegels = "<div class=\"gl-v2-pl-m-tg\"><span><small>DUUR</small><b>" + totaal + " wd</b></span>" +
+            (k.deadline ? "<span><small>DEADLINE</small><b>" + mDMY(k.deadline) + "</b></span>" : "") +
+            (k.marge != null ? "<span class=\"" + (k.marge < 0 ? "is-red" : "is-ok") + "\"><small>MARGE</small><b>" + (k.marge < 0 ? "−" : "") + Math.abs(k.marge) + " wd</b></span>" : "") + "</div>";
+        var geldtRegel = (geldt || wachtWeken) ? "<div class=\"gl-v2-pl-m-geldt\">" + [geldt, wachtWeken ? "de werf start over " + wachtWeken + (wachtWeken === 1 ? " week" : " weken") : ""].filter(Boolean).join(" · ") + "</div>" : "";
+        return "<section class=\"gl-v2-m-card gl-v2-pl-m-sum\"><div class=\"gl-v2-pl-m-sh\"><b>Bouwplanning</b><span>" + fmtFull(k.start) + " → " + fmtFull(k.einde) + "</span></div>" + tegels +
+            (wachtWeken ? "" : "<div><span class=\"gl-v2-pl-m-bar\" role=\"img\" aria-label=\"" + klaar + " van " + totaal + " werkdagen voorbij\"><i style=\"width:" + pct + "%\"></i><b style=\"left:" + pct + "%\"></b></span>" +
+            "<div class=\"gl-v2-pl-m-pl\"><span><b>" + klaar + "</b> van " + totaal + " werkdagen</span><span>nog <b>" + Math.max(0, totaal - klaar) + "</b> · " + verlet + "</span></div></div>") + geldtRegel +
             (regels ? "<div class=\"gl-v2-pl-m-regels\">" + regels + "</div>" : "") +
             (ontbreekt ? "<div class=\"gl-v2-pl-m-miss\">" + ontbreekt + "</div>" : "") + "</section>";
     }
@@ -4065,27 +4261,37 @@
         return open;
     }
     function mIsOpen(sleutel, def) { return Object.prototype.hasOwnProperty.call(ui.mopen, sleutel) ? !!ui.mopen[sleutel] : !!def[sleutel]; }
+    function mFilterOk(r) { var f = ui.mfilter || "alle"; return f === "kritiek" ? !!r.kritiek : f === "schijf" ? !!(r.schijven && r.schijven.length) : true; }
     function mListHtml() {
-        var today = todayIso(), def = mDefaultOpen(), fases = state.rijen.filter(function (r) { return r.soort === "fase"; });
+        var today = todayIso(), def = mDefaultOpen(), alleFases = state.rijen.filter(function (r) { return r.soort === "fase"; });
+        var nTaken = 0, nKrit = 0, nSchijf = 0;
+        state.rijen.forEach(function (r) { if (r.soort !== "taak") return; nTaken++; if (r.kritiek) nKrit++; if (r.schijven && r.schijven.length) nSchijf++; });
+        var filter = ui.mfilter || "alle";
+        var fases = filter === "alle" ? alleFases : alleFases.filter(function (f) { return state.rijen.some(function (r) { return r.soort === "taak" && r.ouderFaseId === f.id && mFilterOk(r); }); });
         var kinderen = {}, aantalTaken = 0;
         state.rijen.forEach(function (r) { if (r.soort === "taak") { aantalTaken++; (kinderen[r.ouderFaseId] = kinderen[r.ouderFaseId] || []).push(r); } });
         var anyOpen = fases.some(function (f) { return mIsOpen(f.sleutel, def); });
-        var h = "<div class=\"gl-v2-m-countline\"><span>" + mNr(fases.length, "fase", "fases") + " · " + mNr(aantalTaken, "taak", "taken") + "</span><button type=\"button\" class=\"gl-v2-m-link\" data-pl-allopen=\"" + (anyOpen ? "0" : "1") + "\">" + (anyOpen ? "Alles inklappen" : "Alles uitklappen") + "</button></div>";
+        var chips = "<div class=\"gl-v2-pl-m-flt\" role=\"group\" aria-label=\"Filter\">" + [["alle", "Alle " + nTaken], ["kritiek", "Kritiek pad " + nKrit], ["schijf", "Met schijf " + nSchijf]].map(function (c) {
+            return "<button type=\"button\" data-pl-filter=\"" + c[0] + "\" class=\"" + (filter === c[0] ? "is-on" : "") + "\" aria-pressed=\"" + (filter === c[0] ? "true" : "false") + "\">" + c[1] + "</button>";
+        }).join("") + "</div>";
+        var h = chips + "<div class=\"gl-v2-m-countline\"><span>" + mNr(fases.length, "fase", "fases") + " · " + mNr(aantalTaken, "taak", "taken") + "</span><button type=\"button\" class=\"gl-v2-m-link\" data-pl-allopen=\"" + (anyOpen ? "0" : "1") + "\">" + (anyOpen ? "Alles inklappen" : "Alles uitklappen") + "</button></div>";
         h += "<section class=\"gl-v2-m-card gl-v2-pl-m-fl\">" + fases.map(function (f) {
             var open = mIsOpen(f.sleutel, def), pct = Math.round(f.voortgang || 0), sub = "";
             if (open) {
-                var lijst = kinderen[f.id] || [];
+                var lijst = (kinderen[f.id] || []).filter(mFilterOk);
                 sub = "<div class=\"gl-v2-pl-m-sub\">" + (lijst.length ? lijst.map(function (r) {
                     var soort = r.afgerond ? "ok" : mTeLaat(r, today) ? "late" : (r.start <= today && r.einde >= today ? "tod" : "");
                     var chip = !r.afgerond && soort === "late" ? "<i class=\"gl-v2-m-chip is-red\">te laat</i>" : (!r.afgerond && soort === "tod" ? "<i class=\"gl-v2-m-chip is-gold\">vandaag</i>" : "");
+                    if (r.schijven && r.schijven.length) chip = "<i class=\"gl-v2-pl-m-coin\" title=\"Schijf\"><i class=\"ph ph-seal\" aria-hidden=\"true\"></i>" + r.schijven.length + "</i>" + chip;
+                    if (r.kritiek) chip += "<i class=\"gl-v2-pl-m-k\" title=\"Kritiek pad\">K</i>";
                     return "<button type=\"button\" class=\"gl-v2-pl-m-sr is-" + (soort || "open") + " js-gl-v2-menu-trigger\" data-pl-open=\"" + esc(r.sleutel) + "\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-m-task\">" +
-                        "<span class=\"gl-v2-pl-m-sc\">" + (r.afgerond ? "<i class=\"ph ph-check\" aria-hidden=\"true\"></i>" : "") + "</span><span class=\"gl-v2-pl-m-sn\">" + esc(r.wbs) + "</span>" +
+                        (mSel ? "<span class=\"gl-v2-pl-m-vk" + (gekozen[r.sleutel] ? " is-on" : "") + "\"><i class=\"ph ph-check\" aria-hidden=\"true\"></i></span>" : "<span class=\"gl-v2-pl-m-sc\">" + (r.afgerond ? "<i class=\"ph ph-check\" aria-hidden=\"true\"></i>" : "") + "</span>") + "<span class=\"gl-v2-pl-m-sn\">" + esc(r.wbs) + "</span>" +
                         "<span class=\"gl-v2-m-rt\"><b>" + esc(r.naam) + "</b><small>" + (r.isMijlpaal ? mDM(r.start) + " · mijlpaal" : mDM(r.start) + " → " + mDM(r.einde)) + "</small></span>" + chip + "</button>";
                 }).join("") : "<p class=\"gl-v2-pl-m-geen\">Nog geen taken in deze fase.</p>") +
                     (canWrite ? "<button type=\"button\" class=\"gl-v2-m-link gl-v2-pl-m-addin\" data-pl-addin=\"" + f.id + "\"><i class=\"ph ph-plus\" aria-hidden=\"true\"></i>Taak in deze fase</button>" : "") + "</div>";
             }
             return "<button type=\"button\" class=\"gl-v2-pl-m-ph" + (open ? " is-open" : "") + "\" data-pl-fase=\"" + esc(f.sleutel) + "\" aria-expanded=\"" + (open ? "true" : "false") + "\">" +
-                "<span class=\"gl-v2-pl-m-pn\">" + esc(f.wbs) + "</span><span class=\"gl-v2-m-rt\"><b>" + esc(f.naam) + "</b><small>" + mDMY(f.start) + " → " + mDMY(f.einde) + "</small></span>" +
+                "<span class=\"gl-v2-pl-m-pn\">" + esc(f.wbs) + "</span><span class=\"gl-v2-m-rt\"><b>" + esc(f.naam) + (f.kritiek ? " <i class=\"gl-v2-pl-m-k\" title=\"Kritiek pad\">K</i>" : "") + "</b><small>" + mDMY(f.start) + " → " + mDMY(f.einde) + "</small></span>" +
                 "<span class=\"gl-v2-pl-m-pp\"><b>" + pct + " %</b><span class=\"gl-v2-pl-m-mini\"><i style=\"width:" + pct + "%\"></i></span></span><i class=\"ph ph-caret-" + (open ? "up" : "down") + "\" aria-hidden=\"true\"></i></button>" + sub;
         }).join("") + "</section>";
         return h;
@@ -4102,16 +4308,53 @@
         function pos(iso) { var d = mDate(iso), mi = (d.getUTCFullYear() - y0) * 12 + d.getUTCMonth() - m0, dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); return (mi + (d.getUTCDate() - 1) / dim) * MW; }
         var breedte = aantal * MW + 16, kop = "";
         for (var i = 0; i < aantal; i++) { var mm = (m0 + i) % 12, jj = y0 + Math.floor((m0 + i) / 12); kop += "<span style=\"width:" + MW + "px\"" + (mm === 0 ? " class=\"is-y\"" : "") + " title=\"" + M_MNDL[mm] + " " + jj + "\">" + M_MND[mm] + "</span>"; }
-        var rijen = fases.map(function (f) {
-            var l = pos(f.start), w = Math.max(6, pos(nIso(isoN(f.einde) + 1)) - l), pct = Math.round(f.voortgang || 0);
-            return "<button type=\"button\" class=\"gl-v2-pl-m-tr\" data-pl-tl=\"" + esc(f.sleutel) + "\" aria-label=\"" + esc(f.naam) + ", " + mDMY(f.start) + " tot " + mDMY(f.einde) + ", " + pct + " procent klaar\">" +
-                "<span class=\"gl-v2-pl-m-tn\">" + esc(f.naam.replace(/^\s*\d+(\.\d+)*\s*[-–.]?\s*/, "")) + "</span><span class=\"gl-v2-pl-m-tb\" style=\"left:" + l.toFixed(1) + "px;width:" + w.toFixed(1) + "px\"><i style=\"width:" + pct + "%\"></i></span></button>";
+        var modus = ui.mtl === "taken" ? "taken" : "fases";
+        var bron = modus === "taken" ? state.rijen.filter(function (r) { return r.start && r.einde && !r.isMijlpaal; }) : fases;
+        var rijen = bron.map(function (f) {
+            var l = pos(f.start), w = Math.max(6, pos(nIso(isoN(f.einde) + 1)) - l), pct = Math.round(f.voortgang || 0), nS = (f.schijven || []).length;
+            return "<button type=\"button\" class=\"gl-v2-pl-m-tr" + (f.soort === "fase" ? " is-fase" : "") + "\" data-pl-tl=\"" + esc(f.sleutel) + "\" aria-label=\"" + esc(f.naam) + ", " + mDMY(f.start) + " tot " + mDMY(f.einde) + ", " + pct + " procent klaar\">" +
+                "<span class=\"gl-v2-pl-m-tn\"><em>" + esc(f.wbs) + "</em> " + esc(f.naam) + "</span><span class=\"gl-v2-pl-m-tb" + (f.kritiek ? " is-k" : "") + "\" style=\"left:" + l.toFixed(1) + "px;width:" + w.toFixed(1) + "px\"><i style=\"width:" + pct + "%\"></i>" + (nS ? "<b class=\"gl-v2-pl-m-tc\">" + nS + "</b>" : "") + "</span></button>";
         }).join("");
+        var kTl = state.kop || {}, lijnen = "";
+        if (today < min) lijnen += "<span class=\"gl-v2-pl-m-werf\" style=\"left:" + pos(min).toFixed(1) + "px\"></span>";
+        if (kTl.deadline && kTl.deadline >= min && kTl.deadline <= max) lijnen += "<span class=\"gl-v2-pl-m-dl\" style=\"left:" + pos(kTl.deadline).toFixed(1) + "px\"><b>deadline</b></span>";
+        var tlKop = "<div class=\"gl-v2-pl-m-flt gl-v2-pl-m-tlkop\" role=\"group\" aria-label=\"Tijdlijn\">" + [["fases", "Fases"], ["taken", "Alle taken"]].map(function (c) {
+            return "<button type=\"button\" data-pl-tlm=\"" + c[0] + "\" class=\"" + (modus === c[0] ? "is-on" : "") + "\" aria-pressed=\"" + (modus === c[0] ? "true" : "false") + "\">" + c[1] + "</button>";
+        }).join("") + "<span>" + M_MND[a.getUTCMonth()] + " " + y0 + " – " + M_MND[b.getUTCMonth()] + " " + b.getUTCFullYear() + "</span></div>";
         var tx = today >= min && today <= max ? pos(today) : null;
-        return "<section class=\"gl-v2-m-card gl-v2-pl-m-tl\"><div class=\"gl-v2-pl-m-tlsc\"><div class=\"gl-v2-pl-m-tlin\" style=\"width:" + breedte + "px\"><div class=\"gl-v2-pl-m-tlh\">" + kop + "</div>" +
-            "<div class=\"gl-v2-pl-m-tlrows\">" + rijen + (tx != null ? "<span class=\"gl-v2-pl-m-today\" style=\"left:" + tx.toFixed(1) + "px\"><b>vandaag</b></span>" : "") + "</div></div></div>" +
+        return tlKop + "<section class=\"gl-v2-m-card gl-v2-pl-m-tl\"><div class=\"gl-v2-pl-m-tlsc\"><div class=\"gl-v2-pl-m-tlin\" style=\"width:" + breedte + "px\"><div class=\"gl-v2-pl-m-tlh\">" + kop + "</div>" +
+            "<div class=\"gl-v2-pl-m-tlrows\">" + rijen + lijnen + (tx != null ? "<span class=\"gl-v2-pl-m-today\" style=\"left:" + tx.toFixed(1) + "px\"><b>vandaag</b></span>" : "") + "</div></div></div>" +
             "<div class=\"gl-v2-pl-m-tlg\"><span><i class=\"a\"></i>klaar</span><span><i class=\"b\"></i>gepland</span><span><i class=\"t\"></i>vandaag</span><span class=\"is-hint\"><i class=\"ph ph-hand-swipe-left\" aria-hidden=\"true\"></i>veeg voor de rest</span></div></section>" +
             "<div class=\"gl-v2-m-info\"><i class=\"ph ph-info\" aria-hidden=\"true\"></i><span>Fases slepen, verbinden en de basisplanning vastleggen doe je op tablet of computer. Op gsm: kijken, klaar markeren en verschuiven.</span></div>";
+    }
+
+    // ── Aannemer (69p): een kaart per uitvoerder met zijn taken; de gegevens komen uit het globale overzicht ──
+    var mAannBezig = false;
+    function mAannLaad() {
+        if (mAannBezig) return; mAannBezig = true;
+        fetch(cfg.staatUrl + (cfg.staatUrl.indexOf("?") < 0 ? "?" : "&") + "planningId=" + GLOBAAL, { credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+            .then(function (r) { if (!r.ok) throw new Error("Het overzicht kon niet geladen worden."); return r.json(); })
+            .then(function (d) { aannData = d; mAannBezig = false; renderMobile(); })
+            .catch(function (e) { mAannBezig = false; toast("danger", "Laden mislukt", e.message || "Controleer je verbinding en probeer opnieuw."); });
+    }
+    function mAannHtml() {
+        if (!aannData) { mAannLaad(); return "<section class=\"gl-v2-m-card gl-v2-pl-m-leeg\"><b>Aannemers laden …</b></section>"; }
+        var groepen = aannGroepen();
+        if (!groepen.length) return "<section class=\"gl-v2-m-card gl-v2-pl-m-leeg\"><b>Nog geen taken</b></section>";
+        return groepen.map(function (g) {
+            var zonder = g.id === "0", toon = zonder ? g.taken.slice(0, 3) : g.taken;
+            var kop = "<div class=\"gl-v2-pl-m-ag\"><i class=\"gl-v2-pl-m-ak k" + g.k + "\"></i><span class=\"gl-v2-m-rt\"><b>" + esc(g.naam) + "</b><small>" + mNr(g.taken.length, "taak", "taken") + " · " + mDMY(g.start) + " – " + mDMY(g.einde) + "</small></span>" +
+                (g.contract && !zonder ? "<span class=\"gl-v2-m-chip " + (g.contract === "getekend" ? "is-ok" : "is-gold") + "\">" + (g.contract === "getekend" ? "contract" : g.contract === "niet getekend" ? "niet getekend" : "geen contract") + "</span>" : "") + "</div>" +
+                (!zonder && canWriteBasis && cfg.aannemerMailUrl ? "<button type=\"button\" class=\"gl-v2-pl-m-stuur\" data-m-stuur=\"" + esc(g.id) + "\"><i class=\"ph ph-paper-plane-tilt\" aria-hidden=\"true\"></i>Sturen naar " + esc(g.naam) + "</button>" : "");
+            var rijen = toon.map(function (t) {
+                var hoofd = "<button type=\"button\" class=\"gl-v2-pl-m-sr is-open js-gl-v2-menu-trigger\" data-pl-open=\"" + esc(t.sleutel) + "\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-m-task\">" +
+                    "<span class=\"gl-v2-pl-m-sn\">" + esc(t.wbs) + "</span><span class=\"gl-v2-m-rt\"><b>" + esc(t.naam) + "</b><small>" + (t.fase ? esc(t.fase) + " · " : "") + mDM(t.start) + " → " + mDM(t.einde) + "</small></span></button>";
+                if (!(zonder && canWriteBasis)) return hoofd;
+                return "<div class=\"gl-v2-pl-m-srw\">" + hoofd + "<button type=\"button\" class=\"gl-v2-pl-m-kies js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-aannmenu\" data-aann-taak=\"" + esc(t.sleutel) + "\">Kiezen</button></div>";
+            }).join("");
+            var meer = g.taken.length > toon.length ? "<p class=\"gl-v2-pl-m-geen\">Nog " + (g.taken.length - toon.length) + " taken</p>" : "";
+            return "<section class=\"gl-v2-m-card gl-v2-pl-m-aann\">" + kop + "<div class=\"gl-v2-pl-m-sub\">" + rijen + meer + "</div></section>";
+        }).join("");
     }
 
     // ── Planningskeuze (blad), Sjablonen (blad) ──
@@ -4152,13 +4395,22 @@
         var h = "<div class=\"gl-v2-m-tool gl-v2-pl-m-tool\"><button type=\"button\" class=\"gl-v2-pl-m-pick js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-m-pick\">" +
             "<i class=\"ph ph-stack\" aria-hidden=\"true\"></i><span><b>" + esc(naam) + "</b><small>" + sub + "</small></span><i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i></button>";
         if (heeft && !aannActief) {
-            h += "<div class=\"gl-v2-pl-m-seg\" role=\"group\" aria-label=\"Weergave\">" + [["week", "Week"], ["lijst", "Lijst"], ["tijdlijn", "Tijdlijn"]].map(function (v) {
+            h += "<div class=\"gl-v2-pl-m-seg\" role=\"group\" aria-label=\"Weergave\">" + [["week", "Week"], ["lijst", "Lijst"], ["tijdlijn", "Tijdlijn"], ["aann", "Aannemer"]].map(function (v) {
                 return "<button type=\"button\" data-pl-view=\"" + v[0] + "\" class=\"" + (ui.mview === v[0] ? "is-on" : "") + "\" aria-pressed=\"" + (ui.mview === v[0] ? "true" : "false") + "\">" + v[1] + "</button>";
             }).join("") + "</div>";
         }
         h += "</div>";
-        if (heeft && !aannActief) h += "<div class=\"gl-v2-m-stack\">" + (ui.mview === "lijst" ? mListHtml() : ui.mview === "tijdlijn" ? mTimelineHtml() : mWeekHtml()) + "</div>";
+        if (heeft && !aannActief) h += "<div class=\"gl-v2-m-stack\">" + (ui.mview === "lijst" ? mListHtml() : ui.mview === "tijdlijn" ? mTimelineHtml() : ui.mview === "aann" ? mAannHtml() : mWeekHtml()) + "</div>";
+        if (mSel) {
+            var gk = gekozenRijen(), nrs2 = gk.map(function (r) { return r.wbs; });
+            h = "<div class=\"gl-v2-pl-m-selkop\"><button type=\"button\" data-pl-selx aria-label=\"Selecteren stoppen\"><i class=\"ph ph-x\" aria-hidden=\"true\"></i></button><span class=\"gl-v2-m-rt\"><b>" + (gk.length ? gk.length + " geselecteerd" : "Kies taken") + "</b><small>" + esc(nrs2.slice(0, 5).join(" · ")) + (nrs2.length > 5 ? " …" : "") + "</small></span><button type=\"button\" class=\"is-alles\" data-pl-selalles>Alles</button></div>" + h;
+        }
+        document.body.classList.toggle("gl-v2-pl-msel", mSel);
+        // de meldingen horen op gsm onder de kopkaart van Week; voor de herbouw gaan ze terug naar hun plek
+        var meld = $("gl-v2-pl-notices"), meldThuis = $("gl-v2-pl-changebar");
+        if (meld && meldThuis && meld.parentNode !== meldThuis.parentNode) meldThuis.parentNode.insertBefore(meld, meldThuis);
         host.innerHTML = h;
+        if (meld && ui.mview === "week" && window.innerWidth < 768) { var som = host.querySelector(".gl-v2-pl-m-sum"); if (som && som.parentNode) som.parentNode.insertBefore(meld, som.nextSibling); }
         mPickBlad(); mSjBlad();
         var tl = host.querySelector(".gl-v2-pl-m-tlsc");
         if (tl) {
@@ -4215,9 +4467,51 @@
     }
 
     var mHost = $("gl-v2-pl-m");
+    // Lang drukken op een taak of fase (69m): hetzelfde menu als het rechtsklikmenu, als blad van onder met de voortgang bovenaan
+    var mLang = null, mNaLang = false, mSel = false;
+    function mSelStop() { mSel = false; wisSelectie(); renderMobile(); }
+    function mLangStop() { if (mLang) { window.clearTimeout(mLang.timer); mLang = null; } }
+    if (mHost) {
+        mHost.addEventListener("pointerdown", function (e) {
+            mLangStop();
+            if (e.pointerType === "mouse" || !canWrite || (e.button != null && e.button > 0)) return;
+            var knop = e.target.closest("[data-pl-open], [data-pl-fase]"); if (!knop) return;
+            var key = knop.getAttribute("data-pl-open") || knop.getAttribute("data-pl-fase");
+            if (!key || !rowByKey(key)) return;
+            mLang = { x: e.clientX, y: e.clientY, timer: window.setTimeout(function () {
+                var l = mLang; mLang = null; if (!l) return;
+                if (navigator.vibrate) navigator.vibrate(12);
+                mNaLang = true; window.setTimeout(function () { mNaLang = false; }, 600);
+                openRijMenu(key, l.x, l.y);
+            }, 520) };
+        });
+        mHost.addEventListener("pointermove", function (e) { if (mLang && Math.abs(e.clientX - mLang.x) + Math.abs(e.clientY - mLang.y) > 10) mLangStop(); });
+        ["pointerup", "pointercancel", "scroll"].forEach(function (ev) { mHost.addEventListener(ev, mLangStop, { passive: true }); });
+        mHost.addEventListener("click", function (e) {
+            if (mNaLang) { e.stopPropagation(); e.preventDefault(); mNaLang = false; return; }
+            if (!mSel) return;
+            var t = e.target.closest("[data-pl-selx], [data-pl-selalles], [data-pl-open]"); if (!t) return;
+            e.stopPropagation(); e.preventDefault();
+            if (t.hasAttribute("data-pl-selx")) { mSelStop(); return; }
+            if (t.hasAttribute("data-pl-selalles")) {
+                var aan = gekozenRijen().filter(function (r) { return r.soort === "taak"; }).length === 0;
+                state.rijen.forEach(function (r) { if (r.soort === "taak" && mFilterOk(r)) { if (aan) gekozen[r.sleutel] = true; else delete gekozen[r.sleutel]; } });
+                toonSelectie(); renderMobile(); return;
+            }
+            var k = t.getAttribute("data-pl-open"); vinkAan(k, !gekozen[k]); renderMobile();
+        }, true);
+        mHost.addEventListener("contextmenu", function (e) { if (e.target.closest("[data-pl-open], [data-pl-fase]")) e.preventDefault(); });
+    }
     if (mHost) mHost.addEventListener("click", function (e) {
         var t;
-        if ((t = e.target.closest("[data-pl-view]"))) { ui.mview = t.getAttribute("data-pl-view"); saveUi(); mTlInit = false; renderMobile(); window.scrollTo({ top: 0 }); return; }
+        if ((t = e.target.closest("[data-m-stuur]"))) { openMail(t.getAttribute("data-m-stuur")); return; }
+        if ((t = e.target.closest("[data-pl-tlm]"))) { ui.mtl = t.getAttribute("data-pl-tlm"); saveUi(); mTlInit = false; renderMobile(); return; }
+        if ((t = e.target.closest("[data-pl-filter]"))) { ui.mfilter = t.getAttribute("data-pl-filter"); saveUi(); renderMobile(); return; }
+        if ((t = e.target.closest("[data-pl-view]"))) {
+            ui.mview = t.getAttribute("data-pl-view"); saveUi(); mTlInit = false; renderMobile(); window.scrollTo({ top: 0 });
+            if (ui.mview === "aann" && !aannData) mAannLaad();
+            return;
+        }
         if ((t = e.target.closest("[data-pl-tick]"))) { var rt = rowByKey(t.getAttribute("data-pl-tick")); if (rt && canWrite) mTikKlaar(rt); return; }
         if ((t = e.target.closest("[data-pl-markeer]"))) { schijfMarkeer(parseInt(t.getAttribute("data-pl-markeer"), 10), false); return; }
         if ((t = e.target.closest("[data-pl-open]"))) { mShift = 0; mTaakBlad(t.getAttribute("data-pl-open")); return; }   // de schaduwknop-klasse opent het blad (shell)

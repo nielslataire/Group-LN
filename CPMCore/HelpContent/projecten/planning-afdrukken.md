@@ -6,7 +6,7 @@ treeOrder: 16
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-12-04
+updated: 2026-12-07
 newsTag: Nieuw
 screens: planning-index
 related: planning-lezen-en-opvolgen, planning-per-aannemer, planning-per-bouwdeel
@@ -40,10 +40,10 @@ faq:
 2. Klik boven de Gantt op het printericoon **Afdrukken**. Op een gsm kies je **Meer › Afdrukken**.
 
    ![Het venster Planning afdrukken met links de instellingen en rechts het voorbeeld](/img/help/projecten/planning-afdrukken/1-venster.png)
-3. Kies bij **Pagina** het **Papier**, de **Richting**, de **Schaal** en de **Marges** (Normaal, Smal of Eigen).
-4. Kies bij **Inhoud** de **Periode** (Hele project, 3 maanden of Eigen met twee datums), het **Detail** (Alle taken of Enkel fases, met de mijlpalen) en de kolommen naast de taaknaam. De kolom **Afw.** komt vanzelf mee met de basisplanning.
+3. De instellingen staan in drie groepen: **Pagina**, **Inhoud** en **Tonen**. Kies bij **Pagina** het **Papier**, de **Richting**, de **Schaal** en de **Marges** (Normaal, Smal of Eigen).
+4. Kies bij **Inhoud** de **Periode** (Hele project, 3 maanden of Eigen met twee datums), het **Detail** (Alle taken of Enkel fases, met de mijlpalen) en de kolommen naast de taaknaam. Elke kolom is een knop met een vinkje als ze aan staat. De kolom **Afw.** komt vanzelf mee met de basisplanning.
 5. Zet bij **Tonen** aan of uit wat op het blad moet: kerngegevens, legende, voorgangerpijlen, voortgang, kritiek pad, basisplanning (met de kolom afwijking), verlof en verlet, vandaag, deadline en de uitvoerder bij de balk.
-6. Blader rechts door de bladen. Terwijl het voorbeeld gemaakt wordt, zie je een animatie in dat kader. Met **Vergroten** bekijk je een blad op ware grootte.
+6. Blader rechts door de bladen. Terwijl het voorbeeld gemaakt wordt, zie je een animatie in dat kader. Met **Vergroten** bekijk je een blad op ware grootte. Passen er te veel regels op één blad, dan staat boven het voorbeeld een melding met een voorstel, bijvoorbeeld **Enkel fases** kiezen voor één blad. Onderaan links staat wat je koos, zoals "A3 liggend · 2 bladen".
 7. Klik op **Download PDF** om het bestand te bewaren. Je ziet de voortgang en daarna **De PDF is gedownload**, met **Opnieuw downloaden** en **Terug naar de afdruk**. Met **Afdrukken** open je de PDF om ze van daaruit naar de printer te sturen.
 
 ![Een afgedrukte planning op A3 liggend](/img/help/projecten/planning-afdrukken/2-blad.png)

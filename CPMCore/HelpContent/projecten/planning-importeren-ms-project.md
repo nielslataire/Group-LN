@@ -6,8 +6,8 @@ treeOrder: 12
 role: Projectleider
 device: Desktop
 minutes: 6
-updated: 2026-11-19
-newsTag: Nieuw
+updated: 2026-12-07
+newsTag: Bijgewerkt
 screens: planning-index
 related: planning-per-aannemer, planning-per-bouwdeel, planning-sjablonen, planning-opbouwen, voorgangers-en-wachttijd-invullen
 synonyms: importeren, import, ms project, project xml, xml, mpp, planning overnemen, bestaande planning, aannemer planning, gantt importeren
@@ -36,13 +36,16 @@ faq:
 ## Een planning importeren
 
 1. Klik naast de tabs op **Importeren**.
-2. Sleep het XML-bestand in het venster, of klik op **Bestand kiezen**.
+2. Sleep het bestand in het venster, of klik op **Bestand kiezen**. **Volgende** blijft grijs tot er een bestand is. Bovenaan zie je in welke van de vijf stappen je zit: **Bestand**, **Controle**, **Uitvoerders**, **Opties** en **Resultaat**.
 3. CPM leest het bestand en toont het voorbeeld.
-4. Controleer het voorbeeld. Bovenaan staat hoeveel taken, fases, mijlpalen en afhankelijkheden CPM vond. Bij **Aandachtspunten** zie je wat CPM moest aanpassen. Met de knop **Aandachtspunten** toon je alleen die regels.
+4. Controleer het voorbeeld. Bovenaan staat hoeveel fases, taken, mijlpalen en afhankelijkheden CPM vond. Is er niets om na te kijken, dan staat er één groene regel **Alles kan mee**. Anders staat er hoeveel regels je moet nakijken; alleen die regels krijgen een label **Let op** of **Fout**. Onder **Wat we niet overnemen** klap je open wat CPM weglaat. Met **Fases inklappen** maak je de lijst korter.
 5. Heeft het bestand resources (meestal aannemers), klik dan op **Volgende** en koppel ze aan een bedrijf uit je project (zie hieronder). Zonder resources sla je deze stap over.
 6. Klik op **Volgende** en kies waar de planning terechtkomt.
 7. Kies de startdatum.
-8. Klik op **Importeren**.
+8. Klik op **Importeren**. Kies je bij een bestaande planning **Vervangen**, dan heet de knop **Vervangen en importeren** en is ze rood.
+9. Het scherm **Resultaat** toont wat er gemaakt is en wat je nog moet doen. Klik op **Naar de planning**, of op **Nog een bestand**.
+
+Op een tablet die rechtop staat, opent het importvenster als een blad van onderen. De velden zijn groter, zodat je ze makkelijk aantikt.
 
 ![Het voorbeeld van de import met aandachtspunten](/img/help/projecten/planning-importeren-ms-project/2-controle.png)
 
@@ -52,9 +55,9 @@ Naast MS Project-XML kan je ook een Excel-bestand (.xlsx) of een CSV-bestand (.c
 
 ## Uitvoerders koppelen
 
-Heeft je MS Project-bestand resources, dan toont CPM ze in een lijst met het aantal taken per resource.
+Heeft je MS Project-bestand resources, dan toont CPM bovenaan hoeveel er al gekoppeld zijn, met een balk, en toont het standaard enkel wat nog te koppelen is. Met **Gekoppeld** en **Alle** bekijk je de rest; zoeken kan op de naam van de resource.
 
-- Kies bij elke resource de **aannemer** die erbij hoort. Je kiest enkel uit aannemers met een contract in dit project; tik in het veld om te zoeken op naam.
+- Kies bij elke resource de **aannemer**. Je kiest enkel uit de leveranciers van dit project, met hun contractstand erbij; tik in het veld om te zoeken op naam. Kies je **Niet koppelen**, dan komt de naam in de notitie van de taak. Onderaan staat hoeveel namen naar de notitie gaan.
 - CPM stelt zelf een koppeling voor op basis van de naam, bijvoorbeeld "Dakw. Demeyer" aan Demeyer Dakwerken. Controleer die voorstellen.
 - Een resource die je niet koppelt, komt als tekst in de notitie van de taak ("Uitvoerder (uit MS Project): …"). Je koppelt ze later zelf, zodra de aannemer is aangesteld.
 - Het bedrijf staat daarna als **Uitvoerder** bij de taak. Taken zonder eigen uitvoerder nemen die van hun fase over.
@@ -62,16 +65,16 @@ Heeft je MS Project-bestand resources, dan toont CPM ze in een lijst met het aan
 
 ## Waar komt de planning terecht?
 
-- **Nieuwe planning.** Geef de planning een naam en kies eventueel de woningen of gebouwen waar ze voor geldt. Dit is de standaard. Heb je maar één woning gekozen, dan neemt CPM haar naam over.
-- **Deze planning.** De import komt achteraan in de planning die je nu bekijkt, of vervangt haar fases en taken. Bij **Vervangen** vraagt CPM eerst om bevestiging, want je kunt dit niet ongedaan maken.
+- **Nieuwe planning.** Geef de planning een naam en kies eventueel de woningen of gebouwen waar ze voor geldt. De eenheden staan per betalingsgroep en verdieping: klik op een verdieping om haar eenheden te zien, of vink de hele verdieping aan. Dit is de standaard. Heb je maar één woning gekozen, dan neemt CPM haar naam over.
+- **In de hoofdplanning** (of **In** de naam van de planning die je bekijkt). De import komt achteraan, of vervangt de fases en taken. Kies je **Vervangen**, dan toont een rode melding hoeveel fases en taken verdwijnen; je kan dit niet ongedaan maken. Voor de hoofdplanning staat **Geldt voor: blijft zoals het is**; met **Wijzigen** kies je zelf eenheden.
 
 ![De opties van de import](/img/help/projecten/planning-importeren-ms-project/3-opties.png)
 
 ## Welke startdatum?
 
 - **Zoals in het bestand.** De planning start op de startdatum van het project in MS Project.
-- **Nieuwe startdatum.** Alle taken schuiven mee. Vastgepinde taken blijven staan. CPM past de werkkalender van het project toe.
-- **De planning niet aanraken.** Alleen bij een bestaande planning: haar startdatum blijft zoals ze is.
+- **Nieuwe startdatum.** Alle taken schuiven mee. Vastgepinde taken blijven staan. CPM past de werkkalender van het project toe. Het datumveld staat in de keuzekaart zelf.
+- **Startdatum behouden.** Alleen bij een bestaande planning: haar startdatum blijft zoals ze is.
 
 ## Wat CPM overneemt
 

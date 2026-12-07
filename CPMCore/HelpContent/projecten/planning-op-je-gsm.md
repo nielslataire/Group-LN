@@ -6,7 +6,7 @@ treeOrder: 15
 role: Projectleider
 device: Gsm
 minutes: 4
-updated: 2026-11-20
+updated: 2026-12-07
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, planning-bijhouden-tijdens-de-bouw, planning-lezen-en-opvolgen, planning-per-aannemer, werken-op-je-gsm
@@ -88,6 +88,32 @@ Tik op een taak in de Week of de Lijst. Onderaan opent een blad met:
 - **Taak bewerken** voor de naam, de duur, de aannemer en de beperkingen.
 
 Zonder schrijfrecht zie je enkel de gegevens van de taak.
+
+## Kopkaart, meldingen en filters
+
+In **Week** staat bovenaan de kopkaart met de tegels **Duur**, **Deadline** en **Marge**, en eronder de regel "Geldt voor … · de werf start over 17 weken" zolang de werf niet begonnen is. De meldingen met hun knop staan onder de kopkaart. In **Lijst** kies je **Alle**, **Kritiek pad** of **Met schijf**; een rode K staat bij taken en fases op het kritieke pad en een muntje met een cijfer bij taken met een schijf.
+
+In **Tijdlijn** wissel je tussen **Fases** en **Alle taken**. Rode balken liggen op het kritieke pad, een gouden streep is de start van de werf en een rode streep de deadline.
+
+## Lang drukken op een taak of fase
+
+Houd een taak of fase ingedrukt om het menu te openen als blad van onderen. Bovenaan zet je de voortgang op 0, 25, 50, 75 of 100. Daaronder staan **Vandaag gestart**, **Markeren als voltooid**, **Bewerken…** en **Verwijderen…**. Slepen en voorgangers trekken kan alleen op een tablet of computer.
+
+## Meerdere taken tegelijk aanpassen
+
+Kies in het lang-drukmenu **Selecteren**. Bovenaan staat een donkere balk met het aantal en **Alles**; vink de taken aan die je wil aanpassen. Onderaan staan **Voltooid**, **Verschuiven**, **Uitvoerder**, **Nieuwe fase** en **Meer** (voortgang, volgens schema, in- en uitspringen, omhoog, omlaag, verwijderen). Met het kruisje stop je het selecteren.
+
+## Een taak of fase bewerken
+
+**Bewerken** opent op volledig scherm. Bovenaan staan het kruisje en **Bewaar** (bij een nieuwe fase **Voeg toe**); onderaan staan **Verwijderen**, **Annuleren** en **Opslaan**.
+
+## Aannemer
+
+Naast Week, Lijst en Tijdlijn staat **Aannemer**: een kaart per uitvoerder met zijn taken, en onderaan de taken zonder uitvoerder.
+
+## Importeren en afdrukken
+
+**Importeren** opent op volledig scherm. Bovenaan staat "Stap 3 van 5 · Uitvoerders" en onderaan staan **Vorige** en **Volgende**. Afdrukken heet op een gsm **Planning als PDF**: kies papier, richting, periode en detail, en tik op **Download PDF** of **Delen…** om de PDF door te sturen. Kolommen, schaal en marges stel je in op een tablet of computer.
 
 ## De groene actiebalk
 
