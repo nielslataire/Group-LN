@@ -28,6 +28,7 @@
     var HEAD_H = 48;
     var NEAR = 90; // vandaag/deadline tellen enkel mee in het bereik als ze hoogstens zoveel dagen buiten de planning vallen
 
+    function fromN(n) { var d = new Date(n * DAY), z = function (v) { return (v < 10 ? "0" : "") + v; }; return d.getUTCFullYear() + "-" + z(d.getUTCMonth() + 1) + "-" + z(d.getUTCDate()); }
     function toN(iso) { var p = String(iso).split("-"); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / DAY); }
     function toD(n) { return new Date(n * DAY); }
     function dow(n) { return (toD(n).getUTCDay() + 6) % 7; } // 0 = maandag
@@ -50,9 +51,11 @@
         function span(iso) { if (!iso) return; var n = toN(iso); if (n < lo) lo = n; if (n > hi) hi = n; }
         rows.forEach(function (r) { span(r.start); span(r.end); if (model.showBase) { span(r.baseStart); span(r.baseEnd); } });
         var haveRange = isFinite(lo);
+        var werfN = haveRange ? lo : null;   // eerste dag van de planning (voor de lijn "werf start" als vandaag er ver voor ligt)
         function near(iso) { if (!iso) return false; if (!haveRange) return true; var n = toN(iso); return n >= lo - NEAR && n <= hi + NEAR; }
         var todayN = near(model.today) ? toN(model.today) : null;
         var deadN = near(model.deadline) ? toN(model.deadline) : null;
+        var werfVoor = todayN == null && haveRange && model.today && toN(model.today) < werfN;
         if (todayN != null) { if (todayN < lo) lo = todayN; if (todayN > hi) hi = todayN; }
         if (deadN != null) { if (deadN < lo) lo = deadN; if (deadN > hi) hi = deadN; }
         if (!isFinite(lo)) { lo = toN(model.today || "2026-01-01"); hi = lo + 60; }
@@ -223,6 +226,11 @@
         if (todayN != null) {
             marks += "<span class=\"gl-v2-gantt-today\" style=\"left:" + r1(x(todayN) + px / 2) + "px\"></span>";
             flags += "<b class=\"gl-v2-gantt-flag is-today\" style=\"left:" + r1(x(todayN) + px / 2) + "px\">vandaag</b>";
+        }
+        if (werfVoor) {
+            var dmy = function (iso) { var p = String(iso).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; };
+            marks += "<span class=\"gl-v2-gantt-werf\" style=\"left:" + r1(x(werfN)) + "px\"></span>";
+            flags += "<b class=\"gl-v2-gantt-flag is-werf\" style=\"left:" + r1(x(werfN)) + "px\">werf start " + dmy(fromN(werfN)) + " · vandaag " + dmy(model.today) + "</b>";
         }
         if (deadN != null) {
             marks += "<span class=\"gl-v2-gantt-deadline\" style=\"left:" + r1(x(deadN) + px) + "px\"></span>";

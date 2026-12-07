@@ -83,10 +83,15 @@
         $("gl-v2-pl-af-vorige").disabled = !heeft || blad === 0;
         $("gl-v2-pl-af-volgende").disabled = !heeft || blad >= bladen.length - 1;
     }
-    function teller(totaal) { $("gl-v2-pl-af-teller").textContent = bladen.length ? "Blad " + (blad + 1) + " van " + totaal : "Voorbeeld"; }
+    function teller(totaal) {
+        $("gl-v2-pl-af-teller").textContent = bladen.length ? "Blad " + (blad + 1) + " van " + totaal : "Voorbeeld";
+        var staand = keuze("liggend") === "false";
+        $("gl-v2-pl-af-voet").textContent = keuze("papier") + (staand ? " staand" : " liggend") + (totaal ? " · " + totaal + (totaal === 1 ? " blad" : " bladen") : "");
+    }
     var totaalBladen = 0;
 
     function links() {
+        teller(totaalBladen);
         var p = parameters(), pdf = $("gl-v2-pl-af-pdf"), print = $("gl-v2-pl-af-print");
         p.set("download", "true"); pdf.href = url(cfg.afdrukUrl, p);
         p.set("download", "false"); print.href = url(cfg.afdrukUrl, p);
@@ -171,6 +176,22 @@
             });
     }
     modalEl.addEventListener("hidden.bs.modal", function () { dlSluit(); laadUit(); });
+    // Op een gsm heet dit "Planning als PDF" en kan je de PDF delen (Web Share met een bestand); zonder die mogelijkheid blijft enkel het downloaden
+    var delenKnop = $("gl-v2-pl-af-delen");
+    function gsm() { return !!window.matchMedia && window.matchMedia("(max-width: 575.98px)").matches; }
+    modalEl.addEventListener("show.bs.modal", function () {
+        var titel = $("gl-v2-pl-af-titel"); if (titel) titel.textContent = gsm() ? "Planning als PDF" : "Planning afdrukken";
+        delenKnop.hidden = !(gsm() && navigator.share && navigator.canShare);
+    });
+    delenKnop.addEventListener("click", function () {
+        var p = parameters(); p.set("download", "true");
+        var oud = delenKnop.innerHTML; delenKnop.disabled = true; delenKnop.textContent = "Even geduld …";
+        fetch(url(cfg.afdrukUrl, p), { credentials: "same-origin" })
+            .then(function (r) { var type = r.headers.get("content-type") || ""; if (!r.ok || type.indexOf("pdf") < 0) throw new Error(r.status); var naam = bestandsnaam(r.headers.get("content-disposition")); return r.blob().then(function (b) { return new File([b], naam, { type: "application/pdf" }); }); })
+            .then(function (file) { if (!navigator.canShare({ files: [file] })) throw new Error("niet deelbaar"); return navigator.share({ files: [file], title: file.name }); })
+            .catch(function (e) { if (e && e.name === "AbortError") return; $("gl-v2-pl-af-pdf").click(); })
+            .then(function () { delenKnop.disabled = false; delenKnop.innerHTML = oud; });
+    });
     $("gl-v2-pl-af-pdf").addEventListener("click", function (e) {
         if (!scherm || !window.fetch) return;                 // zonder onderdelen: de gewone downloadlink
         e.preventDefault(); e.stopPropagation();

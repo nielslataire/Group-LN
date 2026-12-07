@@ -18,8 +18,8 @@
     ViewData["GlV2FullHeightBody"] = true;
     ViewData["BackUrl"] = pjScherm ? planningUrl : Url.Action("Detail", "Projecten", new { projectid = Model.ProjectId });
     // Gsm (64p): kicker "Project · planning" boven de projectnaam; de snelactiebalk heeft zijn eigen Meer-blad
-    ViewData["TitleMobile"] = Model.ProjectName;
-    ViewData["TopbarKicker"] = "Project · planning";
+    ViewData["TitleMobile"] = pjScherm ? "Projectsjabloon" : Model.ProjectName;
+    ViewData["TopbarKicker"] = pjScherm ? Model.ProjectName : "Project · planning";
     ViewData["BadgesDesktopOnly"] = true;
     ViewData["QuickActionsMoreTitle"] = "planning";
     // Het eigen scherm Projectsjabloon heeft zijn eigen vaste voetbalk: geen snelactiebalk eronder of ernaast
@@ -52,11 +52,11 @@
     }
     else if (Model.CanWrite)
     {
-        <button type="button" class="gl-v2-btn gl-v2-btn-secondary js-pl-add-fase">
-            <i class="ph ph-stack-plus" aria-hidden="true"></i><span>Fase</span>
+        <button type="button" class="gl-v2-btn gl-v2-btn-secondary js-pl-add-fase" aria-label="Fase toevoegen" title="Een fase toevoegen">
+            <i class="ph ph-stack-plus" aria-hidden="true"></i><span class="gl-v2-pl-lbl">Fase</span>
         </button>
-        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pl-add-taak">
-            <i class="ph ph-plus" aria-hidden="true"></i><span>Taak toevoegen</span>
+        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pl-add-taak gl-v2-pl-ph-taak">
+            <i class="ph ph-plus" aria-hidden="true"></i><span class="gl-v2-pl-lang">Taak toevoegen</span><span class="gl-v2-pl-kort">Taak</span>
         </button>
     }
 }
@@ -158,6 +158,12 @@
     @* Gsm (64p–64r): Week · Lijst · Tijdlijn, gevuld door gl-v2-projecten-planning.js; op desktop en tablet onzichtbaar *@
     <div class="gl-v2-pl-m gl-v2-m-only" id="gl-v2-pl-m" hidden></div>
 
+    @* Tablet (69j/69k): zwevende hoofdactie rechtsonder in plaats van de groene rail; op computer en gsm onzichtbaar *@
+    @if (Model.CanWrite && !pjScherm)
+    {
+        <button type="button" class="gl-v2-btn gl-v2-btn-primary gl-v2-pl-fab js-pl-add-taak" aria-label="Taak toevoegen"><i class="ph ph-plus" aria-hidden="true"></i>Taak</button>
+    }
+
     @* Lijst en Gantt *@
     @* Per aannemer: alle taken van één uitvoerder uit alle plannings (enkel lezen, gevuld door JS) *@
     <div class="gl-v2-pl-aann" id="gl-v2-pl-aann" hidden></div>
@@ -222,6 +228,7 @@
                 <span class="gl-v2-pl-panel-sub" id="gl-v2-pl-panel-sub"></span>
             </div>
             <button type="button" class="gl-v2-icon-btn" id="gl-v2-pl-panel-close" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button>
+            <button type="button" class="gl-v2-pl-panel-bewaar" id="gl-v2-pl-panel-bewaar">Bewaar</button>
         </header>
         <form class="gl-v2-pl-panel-body" id="gl-v2-pl-form" novalidate autocomplete="off">
             <div class="gl-v2-notice gl-v2-notice-compact is-danger" id="gl-v2-pl-form-error" role="alert" hidden>
@@ -323,7 +330,7 @@
             <div class="gl-v2-pl-only-planning" hidden>
                 <div class="gl-v2-field" id="gl-v2-pl-wrap-bouwdeel">
                     <span class="gl-v2-field-label" id="gl-v2-pl-f-eenheden-label">Woningen en gebouwen</span>
-                    <div class="gl-v2-pl-eenheden" id="gl-v2-pl-f-eenheden" role="group" aria-labelledby="gl-v2-pl-f-eenheden-label"></div>
+                    <div class="gl-v2-pl-ek" id="gl-v2-pl-f-eenheden" role="group" aria-labelledby="gl-v2-pl-f-eenheden-label"></div>
                     <span class="gl-v2-field-help" id="gl-v2-pl-f-eenheden-help">Optioneel. Kies de woningen of het gebouw waar deze planning voor geldt. Een planning mag meerdere eenheden bundelen; een eenheid zit in hoogstens één planning, ook als de betalingsgroep meerdere eenheden heeft.</span>
                 </div>
                 @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-f-pstart", "startDatum", "Startdatum van de planning (optioneel)"))
@@ -431,7 +438,7 @@
 
     @* Een pijl in de grafiek aangeklikt: soort en wachttijd, of het verband weghalen (TYPE 2 formulier-modal) *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-sj-modal" id="gl-v2-pl-vg" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-vg-titel">
-        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-dialog modal-dialog-centered">
             <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
                 <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-vg-titel">Voorganger</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body gl-v2-pl-vg-body">
@@ -515,7 +522,7 @@
 
     @* Invoer voor een actie op de aangevinkte rijen (TYPE 2 formulier-modal) *@
     <div class="modal fade gl-v2-modal-form" id="gl-v2-pl-se" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-se-titel">
-        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-dialog modal-dialog-centered">
             <form class="modal-content" data-eigen-bezig novalidate autocomplete="off">
                 <div class="modal-header gl-v2-pl-pj-kop-rij"><div><h2 class="modal-title" id="gl-v2-pl-se-titel"></h2><span class="gl-v2-pl-pj-sub" id="gl-v2-pl-se-zin"></span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
                 <div class="modal-body gl-v2-pl-se-body">
@@ -623,7 +630,7 @@
                                 @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-af-tot", "tot", "Tot en met"))
                             </div>
                             <div class="gl-v2-pl-af-rij"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-detail">Detail</span><div class="gl-v2-segmented is-sm" role="group" aria-labelledby="gl-v2-pl-af-l-detail" data-keuze="detail"><button type="button" data-v="alles" class="is-active" aria-pressed="true">Alle taken</button><button type="button" data-v="fases" class="" aria-pressed="false">Enkel fases</button></div></div>
-                            <div class="gl-v2-pl-af-rij is-kolom"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-kol">Kolommen naast de taaknaam</span><div class="gl-v2-pl-af-chips" role="group" aria-labelledby="gl-v2-pl-af-l-kol" id="gl-v2-pl-af-kolommen"><button type="button" class="gl-v2-pl-toggle" data-kol="wbs" aria-pressed="true">WBS</button><button type="button" class="gl-v2-pl-toggle" data-kol="duur" aria-pressed="true">Duur</button><button type="button" class="gl-v2-pl-toggle" data-kol="start" aria-pressed="true">Start</button><button type="button" class="gl-v2-pl-toggle" data-kol="einde" aria-pressed="true">Einde</button><button type="button" class="gl-v2-pl-toggle" data-kol="pct" aria-pressed="true">%</button><button type="button" class="gl-v2-pl-toggle" data-kol="voorg" aria-pressed="false">Voorgangers</button><button type="button" class="gl-v2-pl-toggle" data-kol="uitvoerder" aria-pressed="false">Uitvoerder</button></div></div>
+                            <div class="gl-v2-pl-af-rij is-kolom"><span class="gl-v2-pl-af-label" id="gl-v2-pl-af-l-kol">Kolommen naast de taaknaam</span><div class="gl-v2-pl-af-chips" role="group" aria-labelledby="gl-v2-pl-af-l-kol" id="gl-v2-pl-af-kolommen"><button type="button" class="gl-v2-pl-toggle" data-kol="wbs" aria-pressed="true"><i class="ph ph-check" aria-hidden="true"></i>WBS</button><button type="button" class="gl-v2-pl-toggle" data-kol="duur" aria-pressed="true"><i class="ph ph-check" aria-hidden="true"></i>Duur</button><button type="button" class="gl-v2-pl-toggle" data-kol="start" aria-pressed="true"><i class="ph ph-check" aria-hidden="true"></i>Start</button><button type="button" class="gl-v2-pl-toggle" data-kol="einde" aria-pressed="true"><i class="ph ph-check" aria-hidden="true"></i>Einde</button><button type="button" class="gl-v2-pl-toggle" data-kol="pct" aria-pressed="true"><i class="ph ph-check" aria-hidden="true"></i>%</button><button type="button" class="gl-v2-pl-toggle" data-kol="voorg" aria-pressed="false"><i class="ph ph-check" aria-hidden="true"></i>Voorgangers</button><button type="button" class="gl-v2-pl-toggle" data-kol="uitvoerder" aria-pressed="false"><i class="ph ph-check" aria-hidden="true"></i>Uitvoerder</button></div></div>
                         </section>
                         <section class="gl-v2-pl-af-sec">
                             <span class="gl-v2-pl-af-k">Tonen</span>
@@ -647,7 +654,7 @@
                             <span id="gl-v2-pl-af-teller" role="status">Voorbeeld</span>
                             <button type="button" class="gl-v2-icon-btn" id="gl-v2-pl-af-volgende" aria-label="Volgend blad"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
                             <span class="gl-v2-pl-toolbar-spacer"></span>
-                            <button type="button" class="gl-v2-pl-toggle" id="gl-v2-pl-af-zoom" aria-pressed="false"><i class="ph ph-magnifying-glass-plus" aria-hidden="true"></i>Vergroten</button>
+                            <button type="button" class="gl-v2-btn gl-v2-btn-secondary gl-v2-pl-af-zoom" id="gl-v2-pl-af-zoom" aria-pressed="false"><i class="ph ph-magnifying-glass-plus" aria-hidden="true"></i>Vergroten</button>
                         </div>
                         <div class="gl-v2-notice gl-v2-notice-compact is-warning" id="gl-v2-pl-af-melding" role="status" hidden><i class="ph ph-info" aria-hidden="true"></i><span id="gl-v2-pl-af-melding-tekst"></span></div>
                         <div class="gl-v2-pl-af-kader">
@@ -663,100 +670,118 @@
                 @* Voortgangsscherm tijdens het downloaden: ligt over de instellingen en het voorbeeld *@
                 <section class="gl-v2-vsprep gl-v2-pl-af-download" id="gl-v2-pl-af-download" role="status" hidden></section>
                 <div class="modal-footer">
+                    <span class="gl-v2-pl-af-voet" id="gl-v2-pl-af-voet" role="status"></span>
                     <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal">Sluiten</button>
                     <a class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-af-print" target="_blank" rel="noopener" href="#"><i class="ph ph-printer" aria-hidden="true"></i>Afdrukken</a>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-secondary gl-v2-pl-af-delen" id="gl-v2-pl-af-delen" hidden><i class="ph ph-share-network" aria-hidden="true"></i>Delen…</button>
                     <a class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-af-pdf" href="#" download><i class="ph ph-download-simple" aria-hidden="true"></i>Download PDF</a>
                 </div>
             </div>
         </div>
     </div>
 
-    @* Planning importeren uit MS Project-XML (design-handoff 59b): Bestand · Controle · Opties · Resultaat *@
+    @* Planning importeren (design-handoff 69c): vijf stappen · Bestand, Controle, Uitvoerders, Opties, Resultaat *@
     <div class="modal fade gl-v2-modal-form gl-v2-pl-imp-modal" id="gl-v2-pl-imp" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-imp-titel">
-        <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-lg-down">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
             <form class="modal-content" novalidate autocomplete="off">
-                <div class="modal-header"><h2 class="modal-title" id="gl-v2-pl-imp-titel">Planning importeren</h2><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
-                <ol class="gl-v2-pl-imp-stappen" id="gl-v2-pl-imp-stappen" aria-label="Stappen"></ol>
+                <div class="modal-header gl-v2-pl-pj-kop-rij"><div><h2 class="modal-title" id="gl-v2-pl-imp-titel">Planning importeren</h2><span class="gl-v2-pl-pj-sub">@Model.ProjectName</span></div><button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="gl-v2-pl-imp-balk"><ol class="gl-v2-pl-imp-stappen" id="gl-v2-pl-imp-stappen" aria-label="Stappen"></ol><span class="gl-v2-pl-imp-van" id="gl-v2-pl-imp-van"></span></div>
                 <div class="modal-body">
                     @* 1 Bestand *@
                     <div class="gl-v2-pl-imp-stap" data-stap="0">
                         <div class="gl-v2-pl-imp-drop" id="gl-v2-pl-imp-drop">
-                            <i class="ph ph-upload-simple" aria-hidden="true"></i>
+                            <span class="gl-v2-pl-imp-dropicoon"><i class="ph ph-upload-simple" aria-hidden="true"></i></span>
                             <b>Sleep je bestand hierheen</b>
-                            <span>MS Project-XML (.xml), Excel (.xlsx) of CSV (.csv) · max. 10 MB</span>
-                            <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-imp-kies">Bestand kiezen</button>
+                            <span>of kies het op je computer · max. 10 MB</span>
+                            <span class="gl-v2-pl-imp-soorten"><em>MS Project-XML <code>.xml</code></em><em>Excel <code>.xlsx</code></em><em>CSV <code>.csv</code></em></span>
+                            <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-imp-kies"><i class="ph ph-folder-open" aria-hidden="true"></i>Bestand kiezen</button>
                             <input type="file" id="gl-v2-pl-imp-file" accept=".xml,.xlsx,.csv,.txt,text/xml,application/xml,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
                         </div>
-                        <div class="gl-v2-notice gl-v2-notice-compact is-info"><span class="gl-v2-notice-icon"><i class="ph ph-info" aria-hidden="true"></i></span><span class="gl-v2-notice-text"><b>Een .mpp-bestand?</b> Dat kan niet rechtstreeks. Open het in MS Project, kies <b>Bestand › Opslaan als</b> en dan <b>XML-indeling (*.xml)</b>, en kies dat bestand hier. Taken, duur, voorgangers en fases gaan mee.</span></div>
+                        <div class="gl-v2-notice gl-v2-notice-compact is-info"><i class="ph ph-info" aria-hidden="true"></i><span><b>Een .mpp-bestand?</b> Dat kan niet rechtstreeks. Open het in MS Project, kies <b>Bestand › Opslaan als</b> en dan <b>XML-indeling (*.xml)</b>, en kies dat bestand hier. Taken, duur, voorgangers en fases gaan mee.</span></div>
                     </div>
                     @* 2 Controle *@
                     <div class="gl-v2-pl-imp-stap" data-stap="1" hidden>
                         <div class="gl-v2-pl-imp-bestand" id="gl-v2-pl-imp-bestand"></div>
                         <div class="gl-v2-pl-imp-kpis" id="gl-v2-pl-imp-kpis"></div>
-                        <div class="gl-v2-notice gl-v2-notice-compact is-warning"><span class="gl-v2-notice-icon"><i class="ph ph-warning" aria-hidden="true"></i></span><span class="gl-v2-notice-text"><b>Wat we niet overnemen:</b> resources en kosten worden genegeerd, duren in uren worden afgerond naar werkdagen, “zo laat mogelijk” wordt “zo vroeg mogelijk”, en voorgangers die niet bestaan of een kring zouden maken worden weggelaten. Beperkingen, deadlines, basisplanning, werkelijke data en voortgang gaan wel mee.</span></div>
+                        <div id="gl-v2-pl-imp-status"></div>
+                        <details class="gl-v2-pl-imp-niet">
+                            <summary>Wat we niet overnemen</summary>
+                            <ul>
+                                <li>resources en kosten (resources koppel je in de volgende stap)</li>
+                                <li>duren in uren worden afgerond naar werkdagen</li>
+                                <li>“zo laat mogelijk” wordt “zo vroeg mogelijk”</li>
+                                <li>voorgangers die niet bestaan of een kring zouden maken</li>
+                            </ul>
+                            <p>Gaan wel mee: beperkingen, deadlines, basisplanning, werkelijke data en voortgang.</p>
+                        </details>
                         <div class="gl-v2-pl-imp-filter">
                             <div class="gl-v2-segmented is-sm" id="gl-v2-pl-imp-filter" role="group" aria-label="Filter"></div>
                             <span class="gl-v2-field-help" id="gl-v2-pl-imp-filter-info"></span>
+                            <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-imp-inklap"><i class="ph ph-stack" aria-hidden="true"></i><span>Fases inklappen</span></button>
                         </div>
                         <div class="gl-v2-pl-imp-tabel" id="gl-v2-pl-imp-tabel" role="table" aria-label="Voorbeeld van het bestand"></div>
                     </div>
                     @* 3 Uitvoerders koppelen (enkel als het bestand resources heeft) *@
                     <div class="gl-v2-pl-imp-stap" data-stap="2" hidden>
-                        <div class="gl-v2-notice gl-v2-notice-compact is-info"><span class="gl-v2-notice-icon"><i class="ph ph-info" aria-hidden="true"></i></span><span class="gl-v2-notice-text">Het bestand heeft <b>resources</b> (meestal aannemers). Koppel ze aan een bedrijf uit je project, dan staat dat bedrijf als <b>uitvoerder</b> bij de taak. CPM stelt een koppeling voor op basis van de naam. Een naam die je niet koppelt, komt als tekst in de notitie van de taak, zodat je later nog kunt koppelen.</span></div>
-                        <div class="gl-v2-pl-imp-filter"><span class="gl-v2-field-help" id="gl-v2-pl-imp-res-info"></span></div>
+                        <div class="gl-v2-notice gl-v2-notice-compact is-info"><i class="ph ph-info" aria-hidden="true"></i><span>De resources in je bestand zijn meestal aannemers. Koppel ze aan een bedrijf, dan staat dat bedrijf als <b>uitvoerder</b> bij de taak. CPM stelt een koppeling voor op basis van de naam. Wat je niet koppelt, komt als tekst in de notitie van de taak.</span></div>
+                        <div class="gl-v2-pl-imp-voortgang"><b id="gl-v2-pl-imp-res-info"></b><span class="gl-v2-pl-imp-pb" aria-hidden="true"><i id="gl-v2-pl-imp-res-balk"></i></span><div class="gl-v2-segmented is-sm" id="gl-v2-pl-imp-res-filter" role="group" aria-label="Filter"></div></div>
+                        <div class="gl-v2-field-box gl-v2-pl-imp-zoek"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" class="gl-v2-field-input" id="gl-v2-pl-imp-res-zoek" placeholder="Zoek een resource" aria-label="Zoek een resource" autocomplete="off" /></div>
                         <div class="gl-v2-pl-imp-tabel" id="gl-v2-pl-imp-res" role="table" aria-label="Resources koppelen aan bedrijven"></div>
                     </div>
                     @* 4 Opties *@
                     <div class="gl-v2-pl-imp-stap" data-stap="3" hidden>
-                        <div class="gl-v2-field gl-v2-field-full">
+                        <div class="gl-v2-field">
                             <span class="gl-v2-field-label">Waar komt de planning terecht?</span>
                             <div class="gl-v2-pl-imp-kaarten" role="radiogroup" aria-label="Doelplanning">
                                 <label class="gl-v2-pl-imp-kaart" id="gl-v2-pl-imp-k-nieuw"><input type="radio" name="gl-v2-pl-imp-doel" value="nieuw" checked /><span><b>Nieuwe planning</b><small>Een eigen planning voor één of meer woningen of een gebouw.</small></span></label>
-                                <label class="gl-v2-pl-imp-kaart" id="gl-v2-pl-imp-k-huidig"><input type="radio" name="gl-v2-pl-imp-doel" value="huidig" /><span><b id="gl-v2-pl-imp-k-huidig-naam">Deze planning</b><small>Achteraan toevoegen, of de huidige fases en taken vervangen.</small></span></label>
+                                <label class="gl-v2-pl-imp-kaart" id="gl-v2-pl-imp-k-huidig"><input type="radio" name="gl-v2-pl-imp-doel" value="huidig" /><span><b id="gl-v2-pl-imp-k-huidig-naam">In de hoofdplanning</b><small>Achteraan toevoegen, of de huidige fases en taken vervangen.</small></span></label>
                             </div>
                         </div>
-                        <div id="gl-v2-pl-imp-o-nieuw">
-                            <div class="gl-v2-field gl-v2-field-full"><label class="gl-v2-field-label" for="gl-v2-pl-imp-naam">Naam van de planning</label><div class="gl-v2-field-box"><input class="gl-v2-field-input" id="gl-v2-pl-imp-naam" maxlength="200" /></div></div>
+                        <div id="gl-v2-pl-imp-o-nieuw" class="gl-v2-pl-imp-stap">
+                            <div class="gl-v2-field"><label class="gl-v2-field-label" for="gl-v2-pl-imp-naam">Naam van de planning</label><div class="gl-v2-field-box"><input class="gl-v2-field-input" id="gl-v2-pl-imp-naam" maxlength="200" /></div></div>
                         </div>
-                        <div class="gl-v2-field gl-v2-field-full">
-                            <span class="gl-v2-field-label" id="gl-v2-pl-imp-een-label">Woningen en gebouwen</span>
-                            <div class="gl-v2-pl-eenheden" id="gl-v2-pl-imp-eenheden" role="group" aria-labelledby="gl-v2-pl-imp-een-label"></div>
-                            <span class="gl-v2-field-help">Optioneel. Voor welke eenheden geldt deze planning? Leeg bij een bestaande planning laat de eenheden zoals ze zijn. Alleen eenheden zonder andere planning staan in de lijst.</span>
-                        </div>
-                        <div id="gl-v2-pl-imp-o-huidig" hidden>
-                            <div class="gl-v2-field gl-v2-field-full">
-                                <span class="gl-v2-field-label">Wat met de huidige planning?</span>
-                                <div class="gl-v2-pl-imp-kaarten" role="radiogroup" aria-label="Modus">
+                        <div id="gl-v2-pl-imp-o-huidig" class="gl-v2-pl-imp-stap" hidden>
+                            <div class="gl-v2-field">
+                                <span class="gl-v2-field-label" id="gl-v2-pl-imp-modus-label">Wat met de huidige planning?</span>
+                                <div class="gl-v2-pl-imp-kaarten" role="radiogroup" aria-labelledby="gl-v2-pl-imp-modus-label">
                                     <label class="gl-v2-pl-imp-kaart"><input type="radio" name="gl-v2-pl-imp-modus" value="toevoegen" checked /><span><b>Toevoegen</b><small>De geïmporteerde fases komen achteraan; wat er staat blijft.</small></span></label>
-                                    <label class="gl-v2-pl-imp-kaart"><input type="radio" name="gl-v2-pl-imp-modus" value="vervangen" /><span><b>Vervangen</b><small>De huidige fases en taken verdwijnen. Dit kan je niet ongedaan maken.</small></span></label>
+                                    <label class="gl-v2-pl-imp-kaart is-gevaar"><input type="radio" name="gl-v2-pl-imp-modus" value="vervangen" /><span><b>Vervangen</b><small>De huidige fases en taken verdwijnen.</small></span></label>
                                 </div>
                             </div>
+                            <div class="gl-v2-notice gl-v2-notice-compact is-danger" id="gl-v2-pl-imp-vervang-melding" role="alert" hidden><i class="ph ph-warning" aria-hidden="true"></i><span id="gl-v2-pl-imp-vervang-tekst"></span></div>
                         </div>
-                        <div class="gl-v2-field gl-v2-field-full">
-                            <span class="gl-v2-field-label">Startdatum</span>
-                            <div class="gl-v2-pl-imp-kaarten" role="radiogroup" aria-label="Startdatum">
+                        <div class="gl-v2-field" id="gl-v2-pl-imp-w-eenheden">
+                            <span class="gl-v2-field-label" id="gl-v2-pl-imp-een-label">Woningen en gebouwen <small class="gl-v2-pl-sj-optioneel">optioneel</small></span>
+                            <div class="gl-v2-pl-ek" id="gl-v2-pl-imp-eenheden" role="group" aria-labelledby="gl-v2-pl-imp-een-label"></div>
+                            <span class="gl-v2-field-help" id="gl-v2-pl-imp-een-help">Alleen eenheden zonder andere planning staan in de lijst.</span>
+                        </div>
+                        <div class="gl-v2-pl-imp-geldt" id="gl-v2-pl-imp-w-hoofd" hidden>
+                            <span><b>Geldt voor: blijft zoals het is</b><small id="gl-v2-pl-imp-w-hoofd-tekst"></small></span>
+                            <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-imp-w-wijzig">Wijzigen</button>
+                        </div>
+                        <div class="gl-v2-field">
+                            <span class="gl-v2-field-label" id="gl-v2-pl-imp-start-label">Startdatum</span>
+                            <div class="gl-v2-pl-imp-kaarten is-start" role="radiogroup" aria-labelledby="gl-v2-pl-imp-start-label">
                                 <label class="gl-v2-pl-imp-kaart" id="gl-v2-pl-imp-s-bestand"><input type="radio" name="gl-v2-pl-imp-start" value="bestand" checked /><span><b>Zoals in het bestand</b><small id="gl-v2-pl-imp-s-bestand-info"></small></span></label>
-                                <label class="gl-v2-pl-imp-kaart"><input type="radio" name="gl-v2-pl-imp-start" value="nieuw" /><span><b>Nieuwe startdatum</b><small>Alle taken schuiven mee; vastgepinde taken blijven staan. De werkkalender van het project (feestdagen, bouwverlof) wordt toegepast.</small></span></label>
-                                <label class="gl-v2-pl-imp-kaart" id="gl-v2-pl-imp-s-geen" hidden><input type="radio" name="gl-v2-pl-imp-start" value="geen" /><span><b>De planning niet aanraken</b><small>De startdatum van de planning blijft zoals ze is.</small></span></label>
+                                <label class="gl-v2-pl-imp-kaart"><input type="radio" name="gl-v2-pl-imp-start" value="nieuw" /><span><b>Nieuwe startdatum</b><small>Alles schuift mee; vastgepinde taken blijven staan. De werkkalender van het project wordt toegepast.</small>
+                                    <span id="gl-v2-pl-imp-o-datum" class="gl-v2-pl-imp-datum" hidden>@await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-imp-startdatum", "importStart", ""))</span></span></label>
+                                <label class="gl-v2-pl-imp-kaart" id="gl-v2-pl-imp-s-geen" hidden><input type="radio" name="gl-v2-pl-imp-start" value="geen" /><span><b>Startdatum behouden</b><small id="gl-v2-pl-imp-s-geen-info">De planning blijft starten zoals ze start.</small></span></label>
                             </div>
                         </div>
-                        <div id="gl-v2-pl-imp-o-datum" hidden>
-                            @await Html.PartialAsync("GlV2/_DateField", Date("gl-v2-pl-imp-startdatum", "importStart", "Nieuwe startdatum"))
-                        </div>
                     </div>
-                    @* 4 Resultaat *@
+                    @* 5 Resultaat *@
                     <div class="gl-v2-pl-imp-stap" data-stap="4" hidden>
                         <div class="gl-v2-pl-imp-resultaat" id="gl-v2-pl-imp-resultaat"></div>
                     </div>
-                    <span class="gl-v2-field-help gl-v2-field-full gl-v2-pl-sj-fout" id="gl-v2-pl-imp-fout" role="alert" hidden></span>
+                    <span class="gl-v2-field-help gl-v2-pl-sj-fout" id="gl-v2-pl-imp-fout" role="alert" hidden></span>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="gl-v2-btn gl-v2-btn-text" id="gl-v2-pl-imp-terug" hidden>← Vorige</button>
-                    <span class="gl-v2-pl-panel-foot-spacer"></span>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-imp-terug" hidden><i class="ph ph-caret-left" aria-hidden="true"></i>Vorige</button>
+                    <span class="gl-v2-pl-imp-voet" id="gl-v2-pl-imp-voet"></span>
                     <button type="button" class="gl-v2-btn gl-v2-btn-text" data-bs-dismiss="modal" id="gl-v2-pl-imp-annuleer">Annuleren</button>
                     <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="gl-v2-pl-imp-nogeen" hidden>Nog een bestand</button>
                     @* type=button: de generieke "bezig"-knopstaat van gl-v2-modal-form zou een submit-knop na de eerste klik vergrendelen; de stappen sturen zelf *@
-                    <button type="button" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-imp-ok" hidden>Volgende →</button>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-primary" id="gl-v2-pl-imp-ok" disabled>Volgende</button>
                 </div>
             </form>
         </div>

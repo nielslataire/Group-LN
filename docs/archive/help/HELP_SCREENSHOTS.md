@@ -289,3 +289,8 @@ Nog open voor planning: planning-sjablonen/1-toepassen (venster Sjabloon toepass
 | planning-sjablonen | 1 | CPMCore/wwwroot/img/help/projecten/planning-sjablonen/1-toepassen.png | Projecten › Planning › Sjablonen › Sjabloon | opnieuw nemen: tabel per verdieping | echte namen vervangen |
 | projectsjabloon-toepassen | 1 | CPMCore/wwwroot/img/help/projecten/projectsjabloon-toepassen/1-toepassen.png | Projecten › Planning › Sjablonen › Projectsjabloon | opnieuw nemen: eigen scherm | echte namen vervangen |
 | projectsjabloon-toepassen | 9 | CPMCore/wwwroot/img/help/projecten/projectsjabloon-toepassen/9-aanpassen.png | zelfde scherm, stap 5 na een AI-voorstel | opnieuw nemen (echte AI-aanroep of nagebootst) | echte namen vervangen |
+| planning-importeren-ms-project | 2 | CPMCore/wwwroot/img/help/projecten/planning-importeren-ms-project/2-controle.png | Projecten › Planning › Importeren, stap Controle | opnieuw nemen (69c) | echte namen vervangen |
+| planning-importeren-ms-project | 3 | CPMCore/wwwroot/img/help/projecten/planning-importeren-ms-project/3-opties.png | Projecten › Planning › Importeren, stap Opties | opnieuw nemen (69c) | echte namen vervangen |
+| planning-afdrukken | 1 | CPMCore/wwwroot/img/help/projecten/planning-afdrukken/1-instellingen.png | Projecten › Planning › Afdrukken | opnieuw nemen (69f) | echte namen vervangen |
+| planning-navigeren | tablet | CPMCore/wwwroot/img/help/projecten/planning-navigeren/tablet.png | Planning op een tablet (1180×820) | nieuw (69j/69k) | echte namen vervangen |
+| planning-op-je-gsm | lang | CPMCore/wwwroot/img/help/projecten/planning-op-je-gsm/lang-drukken.png | Gsm: menu na lang drukken (390×844) | nieuw (69m) | echte namen vervangen |

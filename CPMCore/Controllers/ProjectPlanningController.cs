@@ -70,6 +70,8 @@ public class ProjectPlanningController : BaseController
         {
             var project = (MvcBreadcrumbNode)ViewData["BreadcrumbNode"]!;
             ViewData["BreadcrumbNode"] = new MvcBreadcrumbNode("Index", "ProjectPlanning", "Planning") { Parent = project, RouteValues = new { projectId } };
+            // De kruimel stopt bij "Planning" (de paginatitel is al "Projectsjabloon toepassen"): die laatste kruimel moet klikbaar zijn
+            ViewData["BreadcrumbLastIsLink"] = true;
             SetPageHeader("ph ph-buildings", "Projectsjabloon toepassen");
         }
         var staat = await _planning.Laad(projectId, planningId);

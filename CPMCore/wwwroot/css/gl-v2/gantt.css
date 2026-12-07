@@ -119,3 +119,6 @@
 @media (prefers-reduced-motion: no-preference) {
     .gl-v2 .gl-v2-gantt-bar { transition: box-shadow .15s ease, filter .12s ease; }
 }
+.gl-v2 .gl-v2-gantt-werf { position: absolute; top: 0; bottom: 0; width: 0; z-index: 5; pointer-events: none; border-left: 2px dashed var(--gl-v2-gold, #C9A96E); }
+.gl-v2 .gl-v2-gantt-flag.is-werf { color: #6B5120; background: #F3E8CC; box-shadow: 0 0 0 1px rgba(201, 169, 110, .6); white-space: nowrap; }
+.gl-v2 .gl-v2-gantt-flag.is-werf { transform: translateX(4px); }

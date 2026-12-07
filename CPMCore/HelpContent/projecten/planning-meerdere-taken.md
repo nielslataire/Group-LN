@@ -6,7 +6,7 @@ treeOrder: 5
 role: Projectleider
 device: Desktop · tablet
 minutes: 3
-updated: 2026-12-04
+updated: 2026-12-07
 newsTag: Nieuw
 screens: planning-index
 related: planning-opbouwen, planning-grafiek-slepen, planning-bijhouden-tijdens-de-bouw, planning-per-aannemer, planning-problemen-oplossen
@@ -33,6 +33,10 @@ faq:
 3. Vink nog rijen aan.
 
 Houd **Shift** ingedrukt en vink een tweede rij aan om alles ertussen mee te nemen. Het vakje bovenaan naast **WBS** vinkt alle zichtbare rijen aan. Met **Esc** of het kruisje in de balk wis je de selectie.
+
+## Op een tablet
+
+Onderaan staat een balk met knoppen met een icoon en een naam: **Voltooid**, **Volgens schema**, **Verschuiven**, **Uitvoerder**, **Nieuwe fase**, **Inspringen** en **Uitspringen**. Achter **Meer** staan de voortgang in procent, **Omhoog**, **Omlaag** en **Verwijderen…**.
 
 ## Een handeling kiezen
 

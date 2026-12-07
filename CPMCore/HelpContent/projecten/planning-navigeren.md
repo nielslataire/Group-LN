@@ -6,7 +6,7 @@ treeOrder: 8
 role: Projectleider
 device: Desktop · tablet
 minutes: 4
-updated: 2026-12-04
+updated: 2026-12-07
 newsTag: Nieuw
 screens: planning-index
 related: planning-handleiding, planning-grafiek-slepen, planning-lezen-en-opvolgen, planning-opbouwen, planning-op-je-gsm
@@ -63,7 +63,9 @@ Klik op het pijltje voor een fase om haar taken te verbergen. **Fases inklappen*
 
 ## Op een tablet
 
-Op een tablet begint de lijst smal, met enkel het nummer en de taaknaam. Zo blijft er plaats voor de grafiek.
+Op een tablet begint de lijst smal, met enkel het nummer, de taaknaam en de duur. Zo blijft er plaats voor de grafiek. Rijen en knoppen zijn groter, zodat je ze met je vinger raakt. **Importeren** en **Sjablonen** zijn iconen, en **Taak** is de hoofdknop; een fase maak je met het icoon ernaast. De kerncijfers staan in één rij. Het zijpaneel van een taak is 400 breed en ligt over de grafiek.
+
+Druk lang op een rij of een balk om het menu te openen, dat je op een computer met de rechtermuisknop opent. Zet je meerdere rijen aan met de vakjes, dan staat onderaan een balk met knoppen met icoon en naam. Wat daar niet past, zoals de voortgang in procent, omhoog, omlaag en verwijderen, staat achter **Meer**.
 
 1. Tik op **Lijst uitklappen** om de duur en de data te zien.
 2. Tik op **Lijst inklappen** om terug te gaan.
