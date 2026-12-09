@@ -321,6 +321,43 @@ public partial class ProjectsIssuesController
         return Json(new { ok = true, id, saved, warning = warn });
     }
 
+    /// <summary>Enkel de pin van een punt verplaatsen (lang indrukken en slepen op het plan). Plan en pagina blijven, alleen x/y veranderen.</summary>
+    [HttpPost("MovePinV2/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MovePinV2(int projectId, int id, decimal planX, decimal planY, int? planPage)
+    {
+        if (planX is < 0 or > 1 || planY is < 0 or > 1) return Json(new { ok = false, error = "Ongeldige positie." });
+        var issue = await _service.GetById(projectId, id);
+        if (issue == null) return Json(new { ok = false, error = "Punt niet gevonden." });
+        if (issue.PlanDocumentId == null) return Json(new { ok = false, error = "Dit punt staat niet op een plan." });
+        var dto = new ConstructionIssueUpsertBO
+        {
+            Title = issue.Title,
+            Description = issue.Description,
+            LocationText = issue.LocationText,
+            CategoryId = issue.CategoryId,
+            BuildingPart = issue.BuildingPart,
+            RoomOrZone = issue.RoomOrZone,
+            UnitId = issue.UnitId,
+            IssueType = issue.IssueType,
+            IssuePhase = issue.IssuePhase,
+            Priority = issue.Priority,
+            Status = issue.Status,
+            ResponsiblePartyType = issue.ResponsiblePartyType,
+            ResponsiblePartyId = issue.ResponsiblePartyId,
+            ResponsibleOtherName = issue.ResponsibleOtherName,
+            ResponsibleOtherEmail = issue.ResponsibleOtherEmail,
+            DueDate = issue.DueDate,
+            PlannedDate = issue.PlannedDate,
+            PlanDocumentId = issue.PlanDocumentId,
+            PlanPageNumber = planPage ?? issue.PlanPageNumber,
+            PlanXNormalized = planX,
+            PlanYNormalized = planY,
+        };
+        await _service.Update(projectId, id, dto, User.FindFirst(CpmClaims.UserId)?.Value);
+        return Json(new { ok = true, id });
+    }
+
     // ── Plannen (40b): per eenheid + algemene plannen van het project ─────────────────────────────────────
 
     /// <summary>Enkel uitvoeringsplannen (UnitExecutionPlan); een algemeen plan heeft geen eenheid.</summary>
