@@ -32,12 +32,29 @@
     function updateHead() {
         var p = planByKey(activeKey);
         $("#pp-title").textContent = p ? planTitle(p) : "Op plan";
+        var tl = $("#pp-list-toggle-label"); if (tl) tl.textContent = p ? planTitle(p) : "Plan kiezen";
         var onPage = pinsOf(activeKey).filter(function (x) { return (x.page || 1) === currentPage; }).length;
         $("#pp-sub").textContent = p ? (totalPages ? "pagina " + currentPage + " van " + totalPages + " · " : "") + onPage + (onPage === 1 ? " punt" : " punten") : "Kies een plan links.";
     }
     function viewerPins() {
-        return pinsOf(activeKey).map(function (p) { return { id: p.id, page: p.page, x: p.x, y: p.y, status: p.status, label: p.nr + " · " + p.title, selected: activePin && activePin.id === p.id }; });
+        return pinsOf(activeKey).map(function (p) { return { id: p.id, page: p.page, x: p.x, y: p.y, status: p.status, label: p.nr + " · " + p.title, selected: activePin && activePin.id === p.id, movable: !!data.canWrite && !p.closed }; });
     }
+    // lang indrukken en slepen: enkel de pin verschuift (plan en pagina blijven), opslaan meteen
+    function movePin(viewPin, page, x, y) {
+        var pin = pins.filter(function (p) { return p.id === viewPin.id; })[0]; if (!pin) return null;
+        var tpl = root.dataset.movePinUrl, tokenEl = document.querySelector("#pp-status-form input[name=__RequestVerificationToken]");
+        if (!tpl || !tokenEl) return null;
+        var fd = new FormData(); fd.append("planX", x); fd.append("planY", y); fd.append("planPage", page); fd.append("__RequestVerificationToken", tokenEl.value);
+        return fetch(tpl.replace(/\/0(\?.*)?$/, "/" + pin.id), { method: "POST", body: fd, credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { if (j && j.ok) { pin.x = x; pin.y = y; return { ok: true }; } toast((j && j.error) || "Verplaatsen mislukt."); return { ok: false }; })
+            .catch(function () { toast("Verplaatsen mislukt. Controleer je verbinding."); return { ok: false }; });
+    }
+    function toast(msg) {
+        var t = document.createElement("div"); t.className = "gl-v2-pp-toast"; t.setAttribute("role", "status"); t.textContent = msg;
+        document.body.appendChild(t); setTimeout(function () { t.classList.add("is-out"); }, 2600); setTimeout(function () { t.remove(); }, 3100);
+    }
+
     function selectPlan(key, startPage) {
         activeKey = key; activePin = null; currentPage = startPage || 1;
         renderList(); renderDetail();
@@ -50,6 +67,7 @@
                     viewer.setMarker({ page: page, x: x, y: y });
                     window.PuntPanel.open("new", 0, { unitId: pl.unitId == null ? 0 : pl.unitId, planKey: pl.key, page: page, x: x, y: y });
                 } : null,
+                onMove: data.canWrite ? movePin : null,
                 onPage: function (page, total) { currentPage = page; totalPages = total; updateHead(); }
             });
         }
@@ -84,7 +102,11 @@
     }
 
     // ── events ──
-    $("#pp-list").addEventListener("click", function (e) { var b = e.target.closest(".gl-v2-pp-item"); if (b) selectPlan(b.dataset.key, 1); });
+    function setListOpen(open) { root.classList.toggle("is-list-open", !!open); var t = $("#pp-list-toggle"); if (t) t.setAttribute("aria-expanded", open ? "true" : "false"); }
+    var listToggle = $("#pp-list-toggle"); if (listToggle) listToggle.addEventListener("click", function () { setListOpen(!root.classList.contains("is-list-open")); });
+    var listBack = $("#pp-list-backdrop"); if (listBack) listBack.addEventListener("click", function () { setListOpen(false); });
+    var listClose = $("#pp-list-close"); if (listClose) listClose.addEventListener("click", function () { setListOpen(false); });
+    $("#pp-list").addEventListener("click", function (e) { var b = e.target.closest(".gl-v2-pp-item"); if (b) { selectPlan(b.dataset.key, 1); setListOpen(false); } });
     $("#pp-search").addEventListener("input", renderList);
     $("#pp-detail").addEventListener("click", function (e) {
         var b = e.target.closest(".js-pp-status"); if (!b || !activePin) return;
