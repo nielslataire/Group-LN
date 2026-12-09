@@ -6,14 +6,34 @@
 .gl-v2-pv-btn:hover:not(:disabled) { background: var(--gl-v2-hover-tint); border-color: var(--gl-v2-primary); color: var(--gl-v2-primary); }
 .gl-v2-pv-btn:disabled { opacity: .4; cursor: default; }
 .gl-v2-pv-page, .gl-v2-pv-zoom { font: 600 11.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted-soft); min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
-.gl-v2-pv-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; }
-.gl-v2-pv-stage { position: relative; margin: auto; flex: none; background: #fff; box-shadow: 0 0 0 1px rgba(44, 59, 42, .08); }
+.gl-v2-pv-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.gl-v2-pv-stage { position: relative; margin: auto; flex: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: #fff; box-shadow: 0 0 0 1px rgba(44, 59, 42, .08); }
 .gl-v2-pv-canvas { display: block; }
 .gl-v2-pv-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; font: 450 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
 .gl-v2-pv-msg[hidden] { display: none; }
 .gl-v2-pv-pins { position: absolute; inset: 0; pointer-events: none; }
 .gl-v2-pv-pin, .gl-v2-pv-marker { position: absolute; width: 18px; height: 18px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(18, 28, 18, .45); padding: 0; pointer-events: auto; background: var(--gl-v2-muted); }
-.gl-v2-pv-pin { cursor: pointer; }
+.gl-v2-pv-pin { cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* raakzone van 44 px rond elke pin, ook als de pin zelf kleiner is (vinger) */
+.gl-v2-pv-pin::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%; }
+.gl-v2-pv-pin.is-movable { touch-action: none; }   /* lang indrukken + slepen mag de pagina niet scrollen */
+.gl-v2-pv-pin.is-dragging { width: 34px; height: 34px; z-index: 3; cursor: grabbing; box-shadow: 0 0 0 4px rgba(255, 255, 255, .85), 0 6px 16px rgba(18, 28, 18, .55); transition: none; }
+.gl-v2-pv-pin.is-saving { opacity: .6; }
+/* vingers: grotere pins en knoppen (gsm 28 px, iPad 36 px) */
+@media (pointer: coarse) {
+    .gl-v2-pv-pin, .gl-v2-pv-marker { width: 28px; height: 28px; border-width: 3px; }
+    .gl-v2-pv-pin.is-selected { width: 34px; height: 34px; }
+    .gl-v2-pv-marker { width: 30px; height: 30px; }
+    .gl-v2-pv-pin.is-dragging { width: 40px; height: 40px; }
+    .gl-v2-pv-btn { width: 40px; height: 40px; }
+    .gl-v2-pv-bar { padding: 6px 10px; gap: 8px; }
+}
+@media (pointer: coarse) and (min-width: 768px) {
+    .gl-v2-pv-pin, .gl-v2-pv-marker { width: 36px; height: 36px; }
+    .gl-v2-pv-pin.is-selected { width: 42px; height: 42px; }
+    .gl-v2-pv-marker { width: 38px; height: 38px; }
+    .gl-v2-pv-pin.is-dragging { width: 46px; height: 46px; }
+}
 .gl-v2-pv-pin.is-selected { width: 24px; height: 24px; box-shadow: 0 0 0 3px var(--gl-v2-primary), 0 2px 6px rgba(18, 28, 18, .5); z-index: 2; }
 .gl-v2-pv-marker { background: var(--gl-v2-primary); width: 22px; height: 22px; pointer-events: none; animation: gl-v2-pv-pop .2s ease-out; }
 @keyframes gl-v2-pv-pop { from { transform: translate(-50%, -50%) scale(.4); } to { transform: translate(-50%, -50%) scale(1); } }
