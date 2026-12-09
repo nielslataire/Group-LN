@@ -49,3 +49,37 @@ Schattingen zijn ruw. D en E vallen samen met OFFLINE fase 1 en 2 uit FEATURES.m
 
 ## Open voor later
 Wijzigen en status offline met conflictregels (OFFLINE fase 3), verslagen offline, Capacitor/geofencing.
+
+---
+
+## START HIER: overdracht naar een andere pc (09/12/2026)
+
+**Branch:** `fix-inhoudingsplicht-naam` op origin bevat alles (planning, promobadge, aktefacturen, Punten werf fase A). `punten-werf-a` is erin samengevoegd. Niets staat in `master`: eerst de migraties draaien, dan pas samenvoegen (een deploy met code die nog niet bestaande kolommen verwacht, breekt de site).
+
+**Issues** in `nielslataire/Group-LN`: parent #17, sub-issues #18 (A), #19 (B), #20 (C), #21 (D0 proef, mens), #22 (D), #23 (E), #24 (P). Blokkeringen: B na A, C na B, D na B en D0, E na D, P na A.
+
+**Stand**
+| Fase | Stand |
+|---|---|
+| A (#18) | **Gebouwd en gebuild, niet getest op toestel.** Zie hieronder. |
+| B (#19) | Volgende stap. |
+| C, D0, D, E, P | Open. D0 is een taak voor Niels (proef 2 dagen PWA-opslag op iPhone en iPad). |
+
+**Wat fase A bevat** (`gl-v2-punt-planviewer.js/.css`, `gl-v2-projecten-punten-plan.js/.css`, `PlanV2.cshtml`, `ProjectIssuesController.V2.cs`)
+- Pinch-zoom met twee vingers (CSS-schaal tijdens het gebaar, één herrender bij loslaten, focuspunt blijft onder de vingers).
+- Resolutiegrens op het canvas: `MAX_SIDE = 4096`, `MAX_PIXELS = 12e6` bovenaan de viewer. Bijstellen na meting op het zwaarste plan.
+- Pins 28 px (gsm) / 36 px (iPad) met raakzone van 44 px (`pointer: coarse`).
+- Pin verslepen met lang indrukken (420 ms), op touch 56 px boven de vinger. Opslaan via `POST Projects/{id}/Issues/MovePinV2/{id}` (enkel x, y, pagina). Afgesloten punten zijn niet verplaatsbaar.
+- Gsm (< 768 px): plan vult het scherm, plannenlijst in een bottom sheet (`#pp-list-toggle`).
+
+**Bewust niet gebouwd:** dubbeltik-zoom (botst met tik = pin plaatsen; zou elke plaatsing 250 ms vertragen). Zoomen kan met pinch en knoppen.
+
+**Eerst te doen op de andere pc**
+1. `git pull` en `git switch fix-inhoudingsplicht-naam`.
+2. Migraties draaien (nog niet gedaan): `_migrations/183_PlanningVersie.sql`, `184_ProjectWebsitePromo.sql`, `185_AkteFacturen_LineType.sql` (bekijk eerst de SELECT in 185).
+3. App starten op https en fase A testen op iPad en iPhone: pinch, pin slepen, plannenlijst op smal scherm, zwaar A0-plan.
+4. Daarna fase B (#19): bottom sheet, reeksmodus, titelchips, laatst gebruikte aannemer en lot.
+
+**Werkafspraken:** zie PUNTEN_VOORTGANG.md (Dutch UI, gl-v2 klassenprefix, page-CSS laadt vóór shell.css, `[hidden]` guarden, schemawijzigingen als hand-gedraaide idempotente SQL). Build: `dotnet build CPMCore/CPMCore.csproj`, enkel `error CS|RZ` tellen. Claude-memory staat lokaal en gaat niet mee: dit document is de bron.
+
+**Niet gecommit:** `WWWCOPRO/App_Data/app-error.txt` (runtime-log).
