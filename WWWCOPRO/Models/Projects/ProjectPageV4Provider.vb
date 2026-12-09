@@ -238,7 +238,7 @@ Public Class ProjectPageV4Provider
                                  web.GuideItems.Count > 0 OrElse web.Pois.Count > 0 OrElse web.TravelTimes.Count > 0 OrElse web.LocationLat.HasValue
         End If
 
-        Dim visibleFlags As New Dictionary(Of String, Boolean) From {{"story", storyHasContent}, {"architecture", archHasContent}, {"comfort", comfortHasContent}, {"faq", hasWeb AndAlso web.FaqItems.Count > 0}, {"location", locationHasContent}, {"homes", True}, {"documents", True}, {"buy", True}}
+        Dim visibleFlags As New Dictionary(Of String, Boolean) From {{"story", storyHasContent}, {"architecture", archHasContent}, {"comfort", comfortHasContent}, {"faq", hasWeb AndAlso web.FaqItems.Count > 0}, {"location", locationHasContent}, {"homes", True}, {"promo", True}, {"documents", True}, {"buy", True}}
         Dim order As New List(Of String)
         If hasWeb AndAlso Not String.IsNullOrWhiteSpace(web.BlocksJson) Then
             Try
@@ -254,9 +254,13 @@ Public Class ProjectPageV4Provider
             End Try
         End If
         For Each k In m.BlockOrder
-            If Not order.Contains(k) Then order.Add(k)
+            If order.Contains(k) Then Continue For
+            ' het uitlegblok van de promobadge hoort vlak na de woningen, ook in een eerder bewaarde volgorde
+            Dim homesAt As Integer = If(k = "promo", order.IndexOf("homes"), -1)
+            If homesAt >= 0 Then order.Insert(homesAt + 1, k) Else order.Add(k)
         Next
         m.BlockOrder = order
+        m.PromoBlockVisible = visibleFlags("promo")
 
         m.Story.Visible = visibleFlags("story") AndAlso storyHasContent
         m.Architecture.Visible = visibleFlags("architecture") AndAlso archHasContent

@@ -48,7 +48,7 @@ CPM geeft elke fase en taak een vaste code, afgeleid van de naam, bijvoorbeeld R
 
 ## Een sjabloon toepassen
 
-1. Klik rechtsboven op **Sjablonen** en kies **Sjabloon**.
+1. Klik rechtsboven op **Sjablonen** en kies **Sjabloon toepassen**.
 2. Kies het sjabloon.
 3. Vink de woningen of plannings aan. Vrije eenheden staan per verdieping; met het vakje in de kop kies je de hele verdieping. Een woning zonder planning staat er als "nieuwe planning" bij en krijgt een eigen planning. Wil je meerdere woningen in één planning, maak die dan eerst met **Planning** aan en kies daar de eenheden. Heeft een planning al taken, dan staat er "vervangt" met het aantal taken bij. Kies je die, dan vraagt CPM eerst om bevestiging.
 4. Bij elke aangevinkte rij staat haar volgnummer. Wissel de volgorde met de pijltjes. Die volgorde bepaalt de estafette.
@@ -120,7 +120,7 @@ Rechts naast de blokken zie je meteen wat je sjabloon oplevert. Bij elke taak st
 
 ## Een sjabloon verwijderen
 
-Kies het sjabloon bij **Sjabloon** op de planningpagina en klik op **Sjabloon verwijderen**, of gebruik **⋯** in Instellingen › Sjablonen › Planning. CPM vraagt eerst om bevestiging. Een sjabloon dat al in een project gebruikt is, kan niet verwijderd worden. Zet het dan op inactief.
+Kies het sjabloon bij **Sjabloon toepassen** op de planningpagina en klik op **Sjabloon verwijderen**, of gebruik **⋯** in Instellingen › Sjablonen › Planning. CPM vraagt eerst om bevestiging. Een sjabloon dat al in een project gebruikt is, kan niet verwijderd worden. Zet het dan op inactief.
 
 ## Let op
 

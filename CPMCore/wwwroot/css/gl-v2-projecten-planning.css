@@ -1541,3 +1541,103 @@ body.gl-v2-pl-is-dragging[data-pl-drag="koppel"], body.gl-v2-pl-is-dragging[data
 /* 69l: Per aannemer op tablet toont WBS, Taak · fase, Duur en Uitvoerder; start en einde lees je in de grafiek */
 @media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) { .gl-v2-pa-r .gl-v2-pa-d { display: none; } }
 @media (min-width: 992px), (max-width: 767.98px) { #gl-v2-pl-tabs .gl-v2-pl-meerbtn { display: none; } }
+/* Vorige versies (69r, migratie 183). Computer: venster · tablet: blad van onderen · gsm: eigen scherm. */
+@media (min-width: 768px) { .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-dialog { width: 720px; max-width: calc(100vw - 32px); } }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .modal-content { max-height: 860px; }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .modal-header { align-items: flex-start; gap: 12px; }
+.gl-v2-pl-vs-kop { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-sub { margin: 2px 0 0; font: 450 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted, #5a6b58); }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-kick, .gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-terug, .gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-grab { display: none; }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .modal-body { display: flex; flex-direction: column; gap: 14px; }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .modal-body > * { min-width: 0; }
+.gl-v2-pl-vs-intro { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #F7F9F5; font: 450 12.5px/1.55 var(--gl-v2-font-sans); color: #4A5B48; }
+.gl-v2-pl-vs-intro i { font-size: 16px; color: #5a6b58; margin-top: 1px; flex: none; }
+.gl-v2-pl-vs-cnt { display: flex; align-items: center; gap: 10px; font: 500 12px var(--gl-v2-font-sans); color: #4A5B48; }
+.gl-v2-pl-vs-cnt[hidden] { display: none; }
+.gl-v2-pl-vs-cnt b { color: #2C3B2A; font-weight: 600; white-space: nowrap; }
+.gl-v2-pl-vs-cnt-uitleg { color: #7a8a78; }
+.gl-v2-pl-vs-prog { height: 6px; border-radius: 3px; background: #EDEFEB; overflow: hidden; flex: 1; max-width: 160px; }
+.gl-v2-pl-vs-prog i { display: block; height: 100%; background: #00532D; border-radius: 3px; }
+.gl-v2-pl-vs-lijst { display: flex; flex-direction: column; margin: 0 -8px; }
+.gl-v2-pl-vs-nu, .gl-v2-pl-vs-rij { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; }
+.gl-v2-pl-vs-nu { background: #E9F1E4; box-shadow: inset 0 0 0 1px rgba(0, 83, 45, .15); }
+.gl-v2-pl-vs-nu .gl-v2-pl-vs-t { color: #00532D; }
+.gl-v2-pl-vs-rij + .gl-v2-pl-vs-rij { margin-top: 2px; }
+.gl-v2-pl-vs-rij:hover { background: #F7F9F5; }
+.gl-v2-pl-vs-rij.is-open { background: #FBF6EC; }
+.gl-v2-pl-vs-dag { position: sticky; top: 0; z-index: 1; padding: 14px 4px 6px; background: var(--gl-v2-surface, #fff); font: 700 10px var(--gl-v2-font-sans); letter-spacing: .11em; text-transform: uppercase; color: #5a6b58; }
+.gl-v2-pl-vs-t { font: 600 14px var(--gl-v2-font-sans); color: #2C3B2A; font-variant-numeric: tabular-nums; }
+.gl-v2-pl-vs-t .is-kort, .gl-v2-pl-vs-terugzet .is-kort { display: none; }
+.gl-v2-pl-vs-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gl-v2-pl-vs-m b { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 600 13px var(--gl-v2-font-sans); color: #2C3B2A; }
+.gl-v2-pl-vs-m small { font: 450 12px var(--gl-v2-font-sans); color: #5a6b58; }
+.gl-v2-pl-vs-voor { font-weight: 450; color: #5a6b58; }
+.gl-v2-pl-vs-av { width: 22px; height: 22px; border-radius: 11px; background: #00532D; color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 600 9px var(--gl-v2-font-sans); flex: none; }
+.gl-v2-pl-vs-d { font: 600 11.5px var(--gl-v2-font-sans); }
+.gl-v2-pl-vs-d.is-g { color: #2F6038; }
+.gl-v2-pl-vs-d.is-r { color: #8B2A2A; }
+.gl-v2-pl-vs-d.is-n { color: #7a8a78; }
+.gl-v2-pl-vs-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font: 600 11px var(--gl-v2-font-sans); white-space: nowrap; }
+.gl-v2-pl-vs-chip.is-g { background: #E4EEDD; color: #2F6038; }
+.gl-v2-pl-vs-chip.is-gold { background: #F6EEDC; color: #6B5226; }
+.gl-v2 .gl-v2-btn.gl-v2-pl-vs-terugzet { border-color: #7A9E6E; color: #00532D; }
+.gl-v2-pl-vs-cf { margin: 4px 0 6px 98px; padding: 12px 14px; border-radius: 12px; background: #FBF6EC; box-shadow: inset 0 0 0 1px #EBDDBE; display: flex; flex-direction: column; gap: 10px; font: 450 12.5px/1.55 var(--gl-v2-font-sans); color: #6B5226; }
+.gl-v2-pl-vs-cf-bt { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.gl-v2-pl-vs-rij:has(.gl-v2-pl-vs-weg) { grid-template-columns: 86px minmax(0, 1fr) auto auto; }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-weg { color: #8B2A2A; }
+.gl-v2-pl-vs-meer { display: flex; justify-content: center; padding: 10px; }
+.gl-v2-pl-vs-leeg { margin: 0; padding: 16px 12px; font-size: 13px; color: #5a6b58; }
+.gl-v2-modal-form.gl-v2-pl-vs-modal .modal-footer { display: flex; align-items: center; gap: 10px; background: #FAFBF8; }
+.gl-v2-pl-vs-sum { font: 450 12.5px var(--gl-v2-font-sans); color: #4A5B48; }
+.gl-v2-pl-vs-sp { flex: 1; }
+/* tablet: blad van onderen */
+@media (min-width: 768px) and (max-width: 1199.98px), (min-width: 768px) and (pointer: coarse) {
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-dialog { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; max-width: none; width: 100%; height: calc(100% - 140px); min-height: 0; align-items: stretch; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal.fade .modal-dialog { transform: translateY(100%); transition: transform .25s ease-out; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal.show .modal-dialog { transform: none; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-content { height: 100%; max-height: none; border-radius: 22px 22px 0 0; border: 0; box-shadow: 0 -20px 50px -20px rgba(0, 0, 0, .4); }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: #C9D1C5; align-self: center; margin: 8px 0 0; flex: none; }
+    .gl-v2-pl-vs-intro, .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-footer { display: none; }
+    .gl-v2-pl-vs-rij { padding: 14px 12px; }
+}
+/* gsm: eigen scherm met Terug, kopje "Planning", lijst per dag en "Terug" per versie (bevestigen in een blad) */
+@media (max-width: 767.98px) {
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-content { background: #F2F5EF; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-header { align-items: center; background: #fff; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-terug { display: inline-flex; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-modal-close, .gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-sub, .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-footer, .gl-v2-pl-vs-cnt-uitleg { display: none; }
+    .gl-v2-pl-vs-kop { align-items: center; text-align: center; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .gl-v2-pl-vs-kick { display: block; font: 600 10px var(--gl-v2-font-sans); letter-spacing: .1em; text-transform: uppercase; color: #5a6b58; }
+    .gl-v2-modal-form.gl-v2-pl-vs-modal .modal-title { font-size: 17px; }
+    .gl-v2-pl-vs-intro { background: #F7F9F5; }
+    .gl-v2-pl-vs-lijst { margin: 0; }
+    .gl-v2-pl-vs-nu { grid-template-columns: 46px minmax(0, 1fr); background: #E9F1E4; }
+    .gl-v2-pl-vs-nu .gl-v2-pl-vs-chip { display: none; }
+    .gl-v2-pl-vs-dag { position: static; background: transparent; padding: 16px 4px 6px; }
+    .gl-v2-pl-vs-rij:has(.gl-v2-pl-vs-weg) { grid-template-columns: 46px minmax(0, 1fr) auto auto; }
+    .gl-v2-pl-vs-rij { grid-template-columns: 46px minmax(0, 1fr) auto; min-height: 72px; padding: 10px 14px; border-radius: 0; background: #fff; border-top: 1px solid rgba(44, 59, 42, .06); }
+    .gl-v2-pl-vs-rij + .gl-v2-pl-vs-rij { margin-top: 0; }
+    .gl-v2-pl-vs-dag + .gl-v2-pl-vs-rij { border-radius: 14px 14px 0 0; border-top: 0; }
+    .gl-v2-pl-vs-t { font-size: 15px; }
+    .gl-v2-pl-vs-t .is-lang, .gl-v2-pl-vs-terugzet .is-lang, .gl-v2-pl-vs-av, .gl-v2-pl-vs-voor { display: none; }
+    .gl-v2-pl-vs-t .is-kort, .gl-v2-pl-vs-terugzet .is-kort { display: inline; }
+    .gl-v2-pl-vs-m b { font-weight: 500; font-size: 14px; }
+    .gl-v2 .gl-v2-btn.gl-v2-pl-vs-terugzet { height: 40px; background: #fff; }
+}
+
+/* Exporteren: icoonknop met keuzelijst naast Sjablonen; op staande tablet zit exporteren achter ⋯ */
+.gl-v2 .gl-v2-btn.gl-v2-pl-exbtn { gap: 4px; padding-left: 10px; padding-right: 8px; }
+.gl-v2-pl-exbtn-caret { font-size: 12px; }
+@media (min-width: 768px) and (max-width: 991.98px) { #gl-v2-pl-tabs .gl-v2-pl-exbtn { display: none; } }
+@media (min-width: 768px) { #gl-v2-pl-exmenu { width: 290px; } #gl-v2-pl-exmenu .gl-v2-menu-item-label { white-space: nowrap; } }
+
+/* ⋯ naast de titel (69r) */
+.gl-v2-pl-kbd { margin-left: auto; padding: 1px 7px; border-radius: 9px; background: #EDEFEB; color: #4A5B48; font: 600 11px var(--gl-v2-font-sans); box-shadow: none; }
+.gl-v2-pl-kbd[hidden] { display: none; }
+#gl-v2-pl-kopmenu { width: 250px; }
+#gl-v2-pl-kopmenu .gl-v2-menu-item-text { flex: 1; }
+/* Menu Sjablonen: breder dan het gedeelde menu (224px), zodat elke titel op één lijn staat; de ondertitel mag afbreken. Enkel vanaf tablet: op de gsm is het een onderblad. */
+@media (min-width: 768px) {
+    #gl-v2-pl-sjmenu { width: 290px; }
+    #gl-v2-pl-sjmenu .gl-v2-menu-item-label { white-space: nowrap; }
+}

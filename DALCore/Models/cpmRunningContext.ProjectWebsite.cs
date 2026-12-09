@@ -16,6 +16,7 @@ public partial class cpmRunningContext
     public virtual DbSet<ProjectWebsiteGuideItem> ProjectWebsiteGuideItem { get; set; }
     public virtual DbSet<ProjectWebsitePoi> ProjectWebsitePoi { get; set; }
     public virtual DbSet<ProjectWebsiteTravel> ProjectWebsiteTravel { get; set; }
+    public virtual DbSet<ProjectWebsitePromoCondition> ProjectWebsitePromoCondition { get; set; }
 
     private void ConfigureProjectWebsiteEntities(ModelBuilder modelBuilder)
     {
@@ -41,9 +42,38 @@ public partial class cpmRunningContext
             entity.Property(e => e.LocationLat).HasColumnType("decimal(9, 6)");
             entity.Property(e => e.LocationLng).HasColumnType("decimal(9, 6)");
             entity.Property(e => e.UpdatedOn).HasColumnType("datetime2(0)");
+            // PromoActive/PromoTilt: bewust geen HasDefaultValue — EF laat dan een 'false' weg bij een nieuwe rij en de
+            // databank-standaard (PromoTilt = 1) zou winnen. De beginwaarde staat in de entiteit.
+            entity.Property(e => e.PromoFrom).HasColumnType("date");
+            entity.Property(e => e.PromoUntil).HasColumnType("date");
+            entity.Property(e => e.PromoTone).HasMaxLength(10).IsUnicode(false);
+            entity.Property(e => e.PromoValue).HasMaxLength(12);
+            entity.Property(e => e.PromoShort).HasMaxLength(30);
+            entity.Property(e => e.PromoTitle).HasMaxLength(60);
+            entity.Property(e => e.PromoSubtitle).HasMaxLength(80);
+            entity.Property(e => e.PromoInfoTitle).HasMaxLength(120);
+            entity.Property(e => e.PromoInfoText).HasMaxLength(1500);
+            entity.Property(e => e.PromoInfoLinkText).HasMaxLength(60);
+            entity.Property(e => e.PromoPriceNote).HasMaxLength(250);
+            entity.Property(e => e.PromoPlacesJson).HasMaxLength(400);
+            entity.Property(e => e.PromoExplainTitle).HasMaxLength(200);
+            entity.Property(e => e.PromoExplainText).HasMaxLength(1500);
+            entity.Property(e => e.PromoExplainNote).HasMaxLength(400);
+            entity.Property(e => e.PromoExplainCta).HasMaxLength(60);
             entity.HasOne(d => d.Project).WithMany()
                 .HasForeignKey(d => d.ProjectId).OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK_ProjectWebsite_Project");
+        });
+
+        modelBuilder.Entity<ProjectWebsitePromoCondition>(entity =>
+        {
+            entity.ToTable("ProjectWebsitePromoCondition");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Title).IsRequired().HasMaxLength(120);
+            entity.Property(e => e.Text).HasMaxLength(500);
+            entity.HasIndex(e => new { e.ProjectId, e.SortOrder }, "IX_ProjectWebsitePromoCondition_Project_Sort");
+            entity.HasOne(d => d.Project).WithMany().HasForeignKey(d => d.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("FK_ProjectWebsitePromoCondition_Project");
         });
 
         modelBuilder.Entity<ProjectWebsiteKpi>(entity =>

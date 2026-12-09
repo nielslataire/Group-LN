@@ -39,6 +39,11 @@
     Dim sumPrice As String = If(p.MinPriceAnyFinish.HasValue, "vanaf " & V4Format.Eur(p.MinPriceAnyFinish.Value), "—")
     Dim rateAttr As String = V4Format.Inv(defaultRate, "0.00")
 
+    ' Promobadge (CPMCore, tab SEO & website; design-handoff "Promobadge - toepassing"). De link in het infovenster
+    ' springt naar het blok "Actie", maar enkel als dat blok op de pagina staat.
+    Dim promo As ProjectPromo = p.Promo
+    Dim promoLink As String = If(p.PromoExplainShown, "#actie", Nothing)
+
     ' Data voor het script (alle logica is client-side, de HTML hieronder is server-side voor SEO)
     Dim lotData = p.Lots.Select(Function(l) New With {
         .id = l.Id, .name = l.Name, .type = l.Type, .typeLabel = l.TypeLabel,
@@ -156,6 +161,7 @@ End Section
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'" />
     <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" /></noscript>
     <link rel="stylesheet" href="@Url.Content("~/Content/project-detail-v4.css")?v=@(System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/project-detail-v4.css")).Ticks)" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/promobadge.css")?v=@(System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/promobadge.css")).Ticks)" />
 End Section
 
 <div class="pdv4-page">
@@ -176,6 +182,9 @@ End Section
             <a href="@allProjectsUrl" class="pdv4-back pdv4-back--photo"><svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6H1M5.5 1.5 1 6l4.5 4.5"/></svg><span>Alle woonprojecten</span></a>
             <span id="pdv4MediaLabel" class="pdv4-media__label" aria-hidden="true">@introLabel</span>
         </div>
+        @If promo IsNot Nothing AndAlso promo.DetailSeal Then
+            @<div class="pdv4-media__promo">@(PromoBadgeHtml.Render(promo, "zegel", groot:=True, href:=promoLink))</div>
+        End If
         <div class="pdv4-media__bottom">
             @If available.Count > 0 OrElse Not String.IsNullOrWhiteSpace(p.HeroBadgeOverride) Then
                 @<span class="pdv4-badge"><span class="pdv4-badge__dot"></span>@p.HeroBadge</span>
@@ -220,6 +229,9 @@ End Section
                             @<div class="pdv4-facts__item"><dt>@f.Label</dt><dd>@f.Value</dd></div>
                         Next
                     </dl>
+                End If
+                @If promo IsNot Nothing AndAlso promo.DetailRibbon Then
+                    @<div class="pdv4-promo-intro">@(PromoBadgeHtml.Render(promo, "notitie", showInfo:=True, infoLink:=promoLink))</div>
                 End If
                 <div class="pdv4-actions">
                     <a href="#contact" class="pdv4-btn pdv4-btn--primary">@p.Intro.PrimaryCtaLabel</a>
@@ -361,10 +373,12 @@ End Section
                                 <h3 class="pdv4-h3 pdv4-h3--lg">@listTitle</h3>
                                 <p class="pdv4-small pdv4-small--tight">@priceNote</p>
                             </div>
-                            <div role="radiogroup" aria-label="Filter" class="pdv4-seg" id="pdv4ListFilter">
-                                <button type="button" role="radio" aria-checked="false" data-filter="vrij">Beschikbaar</button>
-                                <button type="button" role="radio" aria-checked="true" data-filter="alle">Alle woningen</button>
-                            </div>
+                            @If available.Count < p.Lots.Count Then
+                                @<div role="radiogroup" aria-label="Filter" class="pdv4-seg" id="pdv4ListFilter">
+                                    <button type="button" role="radio" aria-checked="false" data-filter="vrij">Beschikbaar</button>
+                                    <button type="button" role="radio" aria-checked="true" data-filter="alle">Alle woningen</button>
+                                </div>
+                            End If
                         </div>
 
                         <div class="pdv4-table" role="table" aria-label="@listTitle @p.Name" id="pdv4Table">
@@ -457,6 +471,17 @@ End Section
                             Next
                         </div>
 
+                        @If promo IsNot Nothing AndAlso promo.DetailPriceList Then
+                            @<div class="pdv4-promo-note">
+                                <span class="pdv4-promo-note__main">
+                                    @(PromoBadgeHtml.Render(promo, "notitie", subOverride:=If(String.IsNullOrWhiteSpace(promo.PriceNote), promo.Subtitle, promo.PriceNote)))
+                                </span>
+                                @If promoLink IsNot Nothing Then
+                                    @<a href="@promoLink" class="pdv4-promo-note__link">Bekijk de voorwaarden &darr;</a>
+                                End If
+                            </div>
+                        End If
+
                         <dl class="pdv4-summary">
                             <div><dt>Woningen</dt><dd>@p.Lots.Count</dd><dd class="s">@available.Count beschikbaar</dd></div>
                             <div><dt>Bewoonbaar</dt><dd>@sumLiving</dd><dd class="s">per woning</dd></div>
@@ -530,6 +555,40 @@ End Section
                         Next
                     </div>
                 End If
+            </section>
+        End If
+
+        @If blockKey = "promo" AndAlso p.PromoExplainShown Then
+            @<section id="actie" class="pdv4-sec pdv4-sec--white" data-block-label="Actie" data-media="@homes.MediaKey" aria-labelledby="pdv4-actie-h">
+                <div class="pdv4-promo-explain">
+                    <div class="pdv4-promo-explain__main">
+                        @(PromoBadgeHtml.Render(promo, "lint"))
+                        @If Not String.IsNullOrWhiteSpace(promo.ExplainTitle) Then
+                            @<h2 id="pdv4-actie-h" class="pdv4-h2 pdv4-h2--flat">@promo.ExplainTitle</h2>
+                        Else
+                            @<h2 id="pdv4-actie-h" class="pdv4-visually-hidden">Actie</h2>
+                        End If
+                        @V4Html.Paragraphs(promo.ExplainText, "pdv4-text")
+                        @If Not String.IsNullOrWhiteSpace(promo.ExplainCta) AndAlso p.Contact.Visible Then
+                            @<a href="#contact" class="pdv4-btn pdv4-btn--primary pdv4-promo-explain__cta">@promo.ExplainCta</a>
+                        End If
+                    </div>
+                    @If promo.Conditions.Count > 0 OrElse Not String.IsNullOrWhiteSpace(promo.ExplainNote) Then
+                        @<div class="pdv4-promo-explain__cond">
+                            @If promo.Conditions.Count > 0 Then
+                                @<p class="pdv4-eyebrow">De voorwaarden</p>
+                                @<ol class="pdv4-promo-cond">
+                                    @For Each c In promo.Conditions
+                                        @<li><strong>@c.Title</strong><span>@c.Text</span></li>
+                                    Next
+                                </ol>
+                            End If
+                            @If Not String.IsNullOrWhiteSpace(promo.ExplainNote) Then
+                                @<p class="pdv4-promo-explain__note">@promo.ExplainNote</p>
+                            End If
+                        </div>
+                    End If
+                </div>
             </section>
         End If
 
@@ -824,4 +883,7 @@ End If
     </script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="@Url.Content("~/Scripts/project-detail-v4.js")?v=@(System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/project-detail-v4.js")).Ticks)"></script>
+    @If promo IsNot Nothing Then
+        @<script src="@Url.Content("~/Scripts/promobadge.js")?v=@(System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/promobadge.js")).Ticks)"></script>
+    End If
 End Section

@@ -933,50 +933,56 @@ namespace CPMCore.Controllers
             if (ownerPercentage <= 0m)
                 return null;
 
+            // Per lijn kunnen er meerdere selecties zijn: één per termijn van het facturatieplan van de WO.
             var selectedByDetail = selectedRows
                .Where(x => x.ChangeOrderDetailId > 0)
                .GroupBy(x => x.ChangeOrderDetailId)
-               .ToDictionary(g => g.Key, g => g.First());
+               .ToDictionary(g => g.Key, g => g.ToList());
             var lines = new List<InvoiceLineBO>();
 
 
             foreach (var order in changeOrders)
             {
-                var detailRows = new List<(int DetailId, string Description, decimal Amount, decimal Vat)>();
+                var detailRows = new List<(int DetailId, int? TermId, string Description, decimal Amount, decimal Vat)>();
 
                 foreach (var detail in order.Details.Where(d => selectedByDetail.ContainsKey(d.Id)))
                 {
-                    var selection = selectedByDetail[detail.Id];
-                    var percentage = Math.Min(100m, Math.Max(0m, selection.Percentage));
                     var totalAmount = detail.Totaal;
                     alreadyInvoicedByDetail.TryGetValue(detail.Id, out var alreadyInvoiced);
                     var remaining = Math.Round(totalAmount - alreadyInvoiced, 2, MidpointRounding.AwayFromZero);
-                    if (remaining <= 0m)
-                        continue;
 
-                    var maxPercentage = totalAmount == 0m
-                        ? 0m
-                        : Math.Round((remaining / totalAmount) * 100m, 4, MidpointRounding.AwayFromZero);
+                    foreach (var selection in selectedByDetail[detail.Id])
+                    {
+                        if (remaining <= 0m)
+                            break;
 
-                    if (percentage > maxPercentage)
-                        percentage = maxPercentage;
+                        var percentage = Math.Min(100m, Math.Max(0m, selection.Percentage));
+                        var maxPercentage = totalAmount == 0m
+                            ? 0m
+                            : Math.Round((remaining / totalAmount) * 100m, 4, MidpointRounding.AwayFromZero);
 
-                    var selectedAmount = Math.Round(totalAmount * (percentage / 100m), 2, MidpointRounding.AwayFromZero);
-                    if (selectedAmount <= 0m)
-                        continue;
+                        if (percentage > maxPercentage)
+                            percentage = maxPercentage;
 
-                    if (selectedAmount > remaining)
-                        selectedAmount = remaining;
+                        var selectedAmount = Math.Round(totalAmount * (percentage / 100m), 2, MidpointRounding.AwayFromZero);
+                        if (selectedAmount <= 0m)
+                            continue;
 
-                    var ownerAmount = Math.Round(selectedAmount * ownerPercentage / 100m, 2, MidpointRounding.AwayFromZero);
-                    if (ownerAmount <= 0m)
-                        continue;
+                        if (selectedAmount > remaining)
+                            selectedAmount = remaining;
+                        remaining -= selectedAmount;   // meerdere termijnen van dezelfde lijn mogen samen nooit boven het restbedrag uitkomen
 
-                    detailRows.Add((
-                        DetailId: detail.Id,
-                        Description: string.IsNullOrWhiteSpace(detail.Description) ? order.Description : detail.Description,
-                        Amount: ownerAmount,
-                        Vat: detail.VatPercentage ?? 21m));
+                        var ownerAmount = Math.Round(selectedAmount * ownerPercentage / 100m, 2, MidpointRounding.AwayFromZero);
+                        if (ownerAmount <= 0m)
+                            continue;
+
+                        detailRows.Add((
+                            DetailId: detail.Id,
+                            TermId: selection.ChangeOrderPaymentTermId,
+                            Description: string.IsNullOrWhiteSpace(detail.Description) ? order.Description : detail.Description,
+                            Amount: ownerAmount,
+                            Vat: detail.VatPercentage ?? 21m));
+                    }
                 }
 
                 // Eén factuurregel per lijn van de wijzigingsopdracht (Niels, 2026-10-07): zo is elke lijn apart zichtbaar op de factuur,
@@ -994,6 +1000,7 @@ namespace CPMCore.Controllers
                         LineType = "ChangeOrders",
                         GroupName = groupName,
                         ChangeOrderDetailId = row.DetailId,
+                        ChangeOrderPaymentTermId = row.TermId,
                         // Gekozen btw-code van de lijn (migratie 073): de factuur toont zo de vermelding van díe code.
                         VatTypeId = detailVatTypeIds != null && detailVatTypeIds.TryGetValue(row.DetailId, out var vtId) ? vtId : null
                     });

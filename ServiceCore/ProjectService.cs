@@ -3105,8 +3105,34 @@ namespace ServiceCore
                 LocationMunicipality = web?.LocationMunicipality,
                 LocationLat = web?.LocationLat?.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
                 LocationLng = web?.LocationLng?.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture),
+                PromoActive = web?.PromoActive ?? false,
+                PromoFrom = web?.PromoFrom is DateTime pf ? DateOnly.FromDateTime(pf) : null,
+                PromoUntil = web?.PromoUntil is DateTime pu ? DateOnly.FromDateTime(pu) : null,
+                PromoTone = NormalizePromoTone(web?.PromoTone),
+                PromoTilt = web?.PromoTilt ?? true,
+                PromoValue = web?.PromoValue,
+                PromoShort = web?.PromoShort,
+                PromoTitle = web?.PromoTitle,
+                PromoSubtitle = web?.PromoSubtitle,
+                PromoInfoTitle = web?.PromoInfoTitle,
+                PromoInfoText = web?.PromoInfoText,
+                PromoInfoLinkText = web?.PromoInfoLinkText,
+                PromoPriceNote = web?.PromoPriceNote,
+                PromoExplainTitle = web?.PromoExplainTitle,
+                PromoExplainText = web?.PromoExplainText,
+                PromoExplainNote = web?.PromoExplainNote,
+                PromoExplainCta = web?.PromoExplainCta,
                 Present = true
             };
+            var promoPlaces = ParsePromoPlaces(web?.PromoPlacesJson);
+            dto.PromoListSeal = promoPlaces.ListSeal;
+            dto.PromoListText = promoPlaces.ListText;
+            dto.PromoDetailSeal = promoPlaces.DetailSeal;
+            dto.PromoDetailRibbon = promoPlaces.DetailRibbon;
+            dto.PromoDetailPriceList = promoPlaces.DetailPriceList;
+            dto.PromoConditions = _uow.ProjectWebsitePromoConditions.GetNoTracking()
+                .Where(c => c.ProjectId == projectId).OrderBy(c => c.SortOrder).ThenBy(c => c.Id)
+                .Select(c => new ProjectWebsitePromoConditionDto { Title = c.Title, Text = c.Text }).ToList();
             dto.LotShapes = _uow.ProjectWebsiteLots.GetNoTracking()
                 .Where(l => l.ProjectId == projectId)
                 .OrderBy(l => l.UnitId)
@@ -3198,6 +3224,31 @@ namespace ServiceCore
             web.LocationMunicipality = Clean(website.LocationMunicipality, 120);
             web.LocationLat = ParseCoordinate(website.LocationLat, 90m);
             web.LocationLng = ParseCoordinate(website.LocationLng, 180m);
+            web.PromoActive = website.PromoActive;
+            web.PromoFrom = website.PromoFrom?.ToDateTime(TimeOnly.MinValue);
+            web.PromoUntil = website.PromoUntil?.ToDateTime(TimeOnly.MinValue);
+            web.PromoTone = NormalizePromoTone(website.PromoTone);
+            web.PromoTilt = website.PromoTilt;
+            web.PromoValue = Clean(website.PromoValue, 12);
+            web.PromoShort = Clean(website.PromoShort, 30);
+            web.PromoTitle = Clean(website.PromoTitle, 60);
+            web.PromoSubtitle = Clean(website.PromoSubtitle, 80);
+            web.PromoInfoTitle = Clean(website.PromoInfoTitle, 120);
+            web.PromoInfoText = Clean(website.PromoInfoText, 1500);
+            web.PromoInfoLinkText = Clean(website.PromoInfoLinkText, 60);
+            web.PromoPriceNote = Clean(website.PromoPriceNote, 250);
+            web.PromoPlacesJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                listSeal = website.PromoListSeal,
+                listText = website.PromoListText,
+                detailSeal = website.PromoDetailSeal,
+                detailRibbon = website.PromoDetailRibbon,
+                detailPriceList = website.PromoDetailPriceList
+            });
+            web.PromoExplainTitle = Clean(website.PromoExplainTitle, 200);
+            web.PromoExplainText = Clean(website.PromoExplainText, 1500);
+            web.PromoExplainNote = Clean(website.PromoExplainNote, 400);
+            web.PromoExplainCta = Clean(website.PromoExplainCta, 60);
             if (website.BlocksJson != null)
             {
                 var blocks = ParseBlocks(website.BlocksJson);
@@ -3217,6 +3268,14 @@ namespace ServiceCore
             foreach (var e in _uow.ProjectWebsiteGuideItems.GetNormal().Where(i => i.ProjectId == projectId).ToList()) _uow.ProjectWebsiteGuideItems.DeleteObject(e);
             foreach (var e in _uow.ProjectWebsitePois.GetNormal().Where(i => i.ProjectId == projectId).ToList()) _uow.ProjectWebsitePois.DeleteObject(e);
             foreach (var e in _uow.ProjectWebsiteTravels.GetNormal().Where(i => i.ProjectId == projectId).ToList()) _uow.ProjectWebsiteTravels.DeleteObject(e);
+            foreach (var e in _uow.ProjectWebsitePromoConditions.GetNormal().Where(i => i.ProjectId == projectId).ToList()) _uow.ProjectWebsitePromoConditions.DeleteObject(e);
+            var pco = 0;
+            foreach (var pc in website.PromoConditions ?? new List<ProjectWebsitePromoConditionDto>())
+            {
+                var ptitle = Clean(pc.Title, 120);
+                if (ptitle == null) continue;
+                _uow.ProjectWebsitePromoConditions.Add(new ProjectWebsitePromoCondition { ProjectId = projectId, Title = ptitle, Text = Clean(pc.Text, 500), SortOrder = pco++ });
+            }
             var go = 0;
             foreach (var gi in website.GuideItems ?? new List<ProjectWebsiteGuideItemDto>())
             {
@@ -3375,6 +3434,7 @@ namespace ServiceCore
             ("architecture", "Architectuur"),
             ("comfort", "Comfort en energie"),
             ("homes", "De woningen"),
+            ("promo", "Actie (uitleg bij de promobadge)"),
             ("documents", "Documenten"),
             ("location", "Ligging"),
             ("buy", "Zo verloopt de aankoop"),
@@ -3414,10 +3474,36 @@ namespace ServiceCore
             foreach (var (key, label) in WebsiteBlockKeys)
             {
                 if (result.Any(r => r.Key == key)) continue;
-                var visible = key switch { "story" => hasStory, "architecture" => hasArch, "comfort" => hasComfort, "faq" => hasFaq, "location" => hasLocation, _ => true };
-                result.Add(new ProjectWebsiteBlockDto { Key = key, Label = label, Visible = visible });
+                var visible = key switch { "story" => hasStory, "architecture" => hasArch, "comfort" => hasComfort, "faq" => hasFaq, "location" => hasLocation, _ => true }; // "promo": aan, het blok verschijnt enkel zolang de badge zichtbaar is
+                var block = new ProjectWebsiteBlockDto { Key = key, Label = label, Visible = visible };
+                // Het uitlegblok van de promobadge hoort vlak na de woningen (prijslijst), ook in een eerder bewaarde volgorde
+                var homesAt = key == "promo" ? result.FindIndex(r => r.Key == "homes") : -1;
+                if (homesAt >= 0) result.Insert(homesAt + 1, block); else result.Add(block);
             }
             return result;
+        }
+
+        private static string NormalizePromoTone(string tone)
+        {
+            var t = (tone ?? string.Empty).Trim().ToLowerInvariant();
+            return t == "groen" || t == "wit" ? t : "goud";
+        }
+
+        // Plaatsen van de promobadge; ontbrekende of onleesbare JSON = overal aan
+        private static (bool ListSeal, bool ListText, bool DetailSeal, bool DetailRibbon, bool DetailPriceList) ParsePromoPlaces(string json)
+        {
+            bool ls = true, lt = true, ds = true, dr = true, dp = true;
+            if (string.IsNullOrWhiteSpace(json)) return (ls, lt, ds, dr, dp);
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return (ls, lt, ds, dr, dp);
+                bool Read(string name, bool fallback) => root.TryGetProperty(name, out var v) && (v.ValueKind == System.Text.Json.JsonValueKind.True || v.ValueKind == System.Text.Json.JsonValueKind.False) ? v.GetBoolean() : fallback;
+                ls = Read("listSeal", ls); lt = Read("listText", lt); ds = Read("detailSeal", ds); dr = Read("detailRibbon", dr); dp = Read("detailPriceList", dp);
+            }
+            catch (System.Text.Json.JsonException) { }
+            return (ls, lt, ds, dr, dp);
         }
 
         // Zet de JSON van de kaarteditor om naar geldige omtrekken: minstens 3 punten, coördinaten in 0-100,

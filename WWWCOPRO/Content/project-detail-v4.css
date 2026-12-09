@@ -721,3 +721,46 @@ html { scroll-padding-top: var(--pdv4-anchor-offset); }
 .pdv4-lightbox img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
 .pdv4-lightbox__close { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .18); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 html.pdv4-lightbox-open, html.pdv4-lightbox-open body { overflow: hidden; }
+
+/* ═════════ Promobadge (design-handoff "Promobadge - toepassing") ═════════ */
+.pdv4-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* zegel op het vaste beeld: vrij van het label bovenaan en van de sliderpijlen (24 px van elke rand), de hele zegel is de link naar het blok Actie */
+.pdv4-media__promo { position: absolute; top: 96px; right: clamp(20px, 3vw, 28px); z-index: 3; }
+@media (max-width: 639px) {
+    /* gsm: kleiner en bovenaan naast de terugknop, zodat de zegel nooit over de titel onderaan komt */
+    .pdv4-media__promo { top: 14px; right: 14px; }
+    .pdv4-media__promo .pb--groot .pb-seal { width: 104px; height: 104px; }
+    .pdv4-media__promo .pb--groot .pb-seal__ring { inset: 5px; }
+    .pdv4-media__promo .pb--groot .pb-seal__v { font-size: 33px; }
+    .pdv4-media__promo .pb--groot .pb-seal__k { margin-top: 4px; font-size: 10px; letter-spacing: 1.5px; }
+    .pdv4-media__promo .pb--groot .pb-seal__s { margin-top: 3px; max-width: 78px; font-size: 10px; }
+}
+/* notitie in de inleiding, onder de kerncijfers: de enige i-knop op het scherm */
+.pdv4-promo-intro { margin: 8px 0 0; padding: 14px 16px; background: #fff; border: 1px solid rgba(0, 83, 45, .12); border-radius: 6px; }
+.pdv4-promo-intro .pb, .pdv4-promo-note .pb { max-width: 100%; }
+.pdv4-promo-intro .pb-note { align-items: center; }
+.pdv4-promo-intro + .pdv4-actions { margin-top: 28px; }
+/* voetregel van de prijslijst: notitie links, link naar de voorwaarden rechts */
+.pdv4-promo-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; padding: 16px 20px; background: #fff; border: 1px solid rgba(0, 83, 45, .12); border-radius: 6px; }
+.pdv4-promo-note__main { display: flex; align-items: center; min-width: 0; flex: 1 1 320px; }
+.pdv4-page .pdv4-promo-note__link { font-size: 13px; font-weight: 700; color: var(--pdv4-green); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.pdv4-page .pdv4-promo-note__link:hover { color: var(--pdv4-green-hover); }
+/* uitlegblok */
+/* witte secties met dezelfde achtergrond kleven zonder lijn aan elkaar: de ruimte van beide paddings telt dan op.
+   Dan houdt enkel de eerste sectie haar ruimte, zodat er één gewone tussenruimte overblijft. */
+.pdv4-sec--white#actie:has(+ .pdv4-sec--white) { padding-bottom: 0; }
+.pdv4-sec--white:has(+ #actie.pdv4-sec--white) { padding-bottom: 0; }
+.pdv4-promo-explain { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); background: #fff; border: 1px solid rgba(0, 83, 45, .12); border-radius: 6px; overflow: hidden; }
+.pdv4-promo-explain__main { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: clamp(24px, 3vw, 40px); border-left: 4px solid #C9A96E; }
+.pdv4-promo-explain__main .pdv4-h2 { margin: 6px 0 0; font-size: clamp(24px, 2.4vw, 30px); line-height: 1.2; }
+.pdv4-promo-explain__main .pdv4-text { margin: 0; }
+.pdv4-promo-explain__cta { margin-top: 4px; }
+.pdv4-promo-explain__cond { display: flex; flex-direction: column; gap: 18px; padding: clamp(24px, 3vw, 40px); background: var(--pdv4-bg); }
+.pdv4-promo-explain__cond .pdv4-eyebrow { margin: 0; }
+.pdv4-promo-cond { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: pdv4-cond; }
+.pdv4-promo-cond li { position: relative; padding-left: 42px; counter-increment: pdv4-cond; }
+.pdv4-promo-cond li::before { content: counter(pdv4-cond); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; background: #C9A96E; color: var(--pdv4-ink); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.pdv4-promo-cond strong { display: block; font-size: 15px; color: var(--pdv4-ink); }
+.pdv4-promo-cond span { display: block; font-size: 14px; line-height: 1.6; color: var(--pdv4-muted); }
+.pdv4-promo-cond span:empty { display: none; }
+.pdv4-promo-explain__note { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--pdv4-muted); }

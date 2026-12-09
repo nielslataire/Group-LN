@@ -447,6 +447,8 @@
                 {
                     (Id: "websitePageCard", Label: "Kop en inleiding", Block: ""),
                     (Id: "websiteKpiCard", Label: "Kerncijfers", Block: ""),
+                    (Id: "websitePromoCard", Label: "Promobadge", Block: ""),
+                    (Id: "websitePromoExplainCard", Label: "Actie (uitleg)", Block: "promo"),
                     (Id: "websiteBlocksCard", Label: "Blokken en volgorde", Block: ""),
                     (Id: "websiteStoryCard", Label: "Verhaal", Block: "story"),
                     (Id: "websiteArchCard", Label: "Architectuur", Block: "architecture"),
@@ -530,6 +532,141 @@
                         <button type="button" id="addWebKpi" class="gl-v2-select-newitem-btn"><i class="ph ph-plus" aria-hidden="true"></i>Kerncijfer toevoegen</button>
                         <span class="gl-v2-field-help">titel en tekst zijn allebei nodig — onvolledige rijen worden niet bewaard · de volgorde is de volgorde op de website</span>
                     </div>
+                </div>
+            </div>
+
+            @* ── Promobadge (design-handoff "Promobadge - toepassing"): één badge per project als zegel, notitie of lint ── *@
+            @{
+                var promoTone = string.IsNullOrWhiteSpace(web.PromoTone) ? "goud" : web.PromoTone;
+                var promoSjabloon = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    tone = "goud", tilt = true,
+                    value = "6%", shortText = "btw", title = "btw op de woning", subtitle = "onder voorwaarden",
+                    infoTitle = "6% btw op de woning",
+                    infoText = "Koop je deze woning, dan betaal je 6% in plaats van 21% btw op het gebouw. Je komt in aanmerking als je:\n• er minstens 5 jaar zelf woont, als enige en eigen woning, of\n• ze minstens 15 jaar verhuurt aan een particulier die er zijn domicilie heeft.\nDe bewoonbare oppervlakte is beperkt tot 175 m². Op de grond geldt het gewone tarief.\nOnder voorbehoud: je notaris bevestigt of je in aanmerking komt.",
+                    infoLinkText = "Lees alle voorwaarden",
+                    priceNote = "Kom je in aanmerking? Dan betaal je 6% in plaats van 21% btw op het gebouw.",
+                    explainTitle = "Tot 15 procentpunt minder btw op je woning",
+                    explainText = "Dit project valt onder het verlaagde btw-tarief voor afbraak en heropbouw. Wie aan de voorwaarden voldoet, betaalt 6% btw op het gebouw in plaats van 21%.",
+                    explainNote = "Onder voorbehoud. Je notaris bevestigt bij de aankoop of je in aanmerking komt.",
+                    explainCta = "Bespreek je situatie",
+                    conditions = new[]
+                    {
+                        new { title = "Je woont er zelf, of je verhuurt", text = "Minstens 5 jaar als enige en eigen woning, of minstens 15 jaar verhuurd aan een particulier die er zijn domicilie heeft." },
+                        new { title = "Maximaal 175 m² bewoonbaar", text = "Bij verhuur via een sociaal verhuurkantoor geldt die grens niet." },
+                        new { title = "Alleen op het gebouw", text = "Op de grond geldt het gewone tarief. Kopen jullie samen, dan kijkt de fiscus per koper." }
+                    }
+                });
+            }
+            <div class="gl-v2-section-card" id="websitePromoCard" data-promo-sjabloon="@promoSjabloon">
+                <div class="gl-v2-section-card-header">
+                    <span class="gl-v2-section-card-icon"><i class="ph ph-seal-percent" aria-hidden="true"></i></span>
+                    <h2 class="gl-v2-section-card-title">Promobadge</h2>
+                    <span class="gl-v2-field-divider"></span>
+                    <span class="gl-v2-section-card-desc">Eén badge voor een actie, als zegel op de foto, als rustige notitie bij de prijs en als lint boven de uitleg.</span>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-secondary gl-v2-btn-sm web-promo-sjabloon-btn" id="webPromoSjabloon"><i class="ph ph-magic-wand" aria-hidden="true"></i>Vul in met 6%-btw</button>
+                </div>
+                <div class="gl-v2-section-grid">
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoActive, "GlV2ToggleSwitch", new { Label = "Promobadge tonen", Hint = "op de overzichtspagina en de projectpagina" })</div>
+                    <div class="gl-v2-col-3">@Html.EditorFor(m => m.Website.PromoFrom, "GlV2Date", new { Label = "Zichtbaar vanaf" })</div>
+                    <div class="gl-v2-col-3">@Html.EditorFor(m => m.Website.PromoUntil, "GlV2Date", new { Label = "Zichtbaar tot en met" })</div>
+                    <div class="gl-v2-col-12"><span class="gl-v2-field-help">laat de datums leeg om de badge te tonen zolang hij aanstaat</span></div>
+
+                    <div class="gl-v2-col-3">@Html.EditorFor(m => m.Website.PromoValue, "GlV2Text", new { Label = "Waarde", Placeholder = "bv. 6%", MaxLength = 12, Help = "groot getal" })</div>
+                    <div class="gl-v2-col-3">@Html.EditorFor(m => m.Website.PromoShort, "GlV2Text", new { Label = "Korte tekst", Placeholder = "bv. btw", MaxLength = 30, Help = "op de zegel" })</div>
+                    <div class="gl-v2-col-3">@Html.EditorFor(m => m.Website.PromoTitle, "GlV2Text", new { Label = "Titel", Placeholder = "bv. btw op de woning", MaxLength = 60, Help = "op notitie en lint" })</div>
+                    <div class="gl-v2-col-3">@Html.EditorFor(m => m.Website.PromoSubtitle, "GlV2Text", new { Label = "Ondertitel", Placeholder = "bv. onder voorwaarden", MaxLength = 80, Help = "kleine regel eronder" })</div>
+
+                    <div class="gl-v2-col-6">
+                        <div class="gl-v2-field">
+                            <span class="gl-v2-field-label">Toon</span>
+                            <input type="hidden" name="Website.PromoTone" id="Website_PromoTone" value="@promoTone" />
+                            @await Html.PartialAsync("GlV2/_Segmented", new CPMCore.Models.GlV2.GlV2SegmentedVm
+                            {
+                                Id = "webPromoTone", Outline = true, AriaLabel = "Toon van de promobadge",
+                                Items = new List<CPMCore.Models.GlV2.GlV2SegmentedItem>
+                                {
+                                    new() { Text = "Goud", Active = promoTone == "goud", Data = new() { ["tone"] = "goud" } },
+                                    new() { Text = "Groen", Active = promoTone == "groen", Data = new() { ["tone"] = "groen" } },
+                                    new() { Text = "Wit", Active = promoTone == "wit", Data = new() { ["tone"] = "wit" } }
+                                }
+                            })
+                            <span class="gl-v2-field-help">goud voor promoties, groen voor status, wit enkel op donkere foto’s</span>
+                        </div>
+                    </div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoTilt, "GlV2ToggleSwitch", new { Label = "Zegel schuin zetten", Hint = "de ronde zegel staat 6° gekanteld" })</div>
+                </div>
+
+                <div class="web-promo-preview" id="webPromoPreview" aria-label="Voorbeeld van de promobadge">
+                    <div class="web-promo-preview-item">
+                        <div class="web-promo-preview-stage is-photo"><span class="web-pb-seal" data-pb-seal><span class="web-pb-seal-ring"></span><span class="web-pb-v" data-pb="value"></span><span class="web-pb-k" data-pb="short"></span><span class="web-pb-s" data-pb="subtitle"></span></span></div>
+                        <span class="web-promo-preview-cap">Zegel · op de foto</span>
+                    </div>
+                    <div class="web-promo-preview-item">
+                        <div class="web-promo-preview-stage"><span class="web-pb-ribbon" data-pb-ribbon><span class="web-pb-a" data-pb="value"></span><span class="web-pb-b"><span class="web-pb-t" data-pb="title"></span><span class="web-pb-s" data-pb="subtitle"></span></span></span></div>
+                        <span class="web-promo-preview-cap">Lint · kop van het uitlegblok</span>
+                    </div>
+                    <div class="web-promo-preview-item">
+                        <div class="web-promo-preview-stage"><span class="web-pb-note"><span class="web-pb-nv" data-pb="value"></span><span class="web-pb-nt"><strong data-pb="title"></strong> <span data-pb="subtitle"></span></span></span></div>
+                        <span class="web-promo-preview-cap">Notitie · bij prijs, intro en prijslijst</span>
+                    </div>
+                </div>
+
+                <div class="gl-v2-section-grid">
+                    <div class="gl-v2-col-12"><span class="gl-v2-field-label web-promo-sub">Infovenster (i-knop bij de notitie)</span></div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoInfoTitle, "GlV2Text", new { Label = "Titel", Placeholder = "bv. 6% btw op de woning", MaxLength = 120 })</div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoInfoLinkText, "GlV2Text", new { Label = "Linktekst", Placeholder = "Lees alle voorwaarden", MaxLength = 60, Help = "springt naar het blok “Actie”; enkel getoond als dat blok aanstaat" })</div>
+                    <div class="gl-v2-col-12">
+                        <div class="gl-v2-field">
+                            <label class="gl-v2-field-label" for="Website_PromoInfoText">Tekst</label>
+                            <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea name="Website.PromoInfoText" id="Website_PromoInfoText" rows="5" maxlength="1500" class="gl-v2-field-input" placeholder=" ">@web.PromoInfoText</textarea></div>
+                            <span class="gl-v2-field-help">elke regel blijft een aparte regel · leeg = geen i-knop</span>
+                        </div>
+                    </div>
+
+                    <div class="gl-v2-col-12"><span class="gl-v2-field-label web-promo-sub">Waar staat de badge</span></div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoListSeal, "GlV2ToggleSwitch", new { Label = "Overzicht: zegel op de foto", Hint = "projectkaart en uitgelicht project" })</div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoListText, "GlV2ToggleSwitch", new { Label = "Overzicht: notitie onder de prijs", Hint = "enkel bij het uitgelichte project; projectkaarten tonen enkel de zegel" })</div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoDetailSeal, "GlV2ToggleSwitch", new { Label = "Projectpagina: zegel op de foto", Hint = "de hele zegel linkt naar het blok Actie" })</div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoDetailRibbon, "GlV2ToggleSwitch", new { Label = "Projectpagina: notitie in de inleiding", Hint = "onder de kerncijfers, met i-knop" })</div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoDetailPriceList, "GlV2ToggleSwitch", new { Label = "Projectpagina: onder de prijslijst", Hint = "pill met een korte zin en de link naar de voorwaarden" })</div>
+                    <div class="gl-v2-col-6">@Html.EditorFor(m => m.Website.PromoPriceNote, "GlV2Text", new { Label = "Zin onder de prijslijst", Placeholder = "bv. Kom je in aanmerking? Dan betaal je 6% in plaats van 21% btw op het gebouw.", MaxLength = 250 })</div>
+                </div>
+            </div>
+
+            <div class="gl-v2-section-card" id="websitePromoExplainCard" data-web-block="promo">
+                <div class="gl-v2-section-card-header">
+                    <span class="gl-v2-section-card-icon"><i class="ph ph-list-numbers" aria-hidden="true"></i></span>
+                    <h2 class="gl-v2-section-card-title">Blok “Actie”</h2>
+                    <span class="gl-v2-field-divider"></span>
+                    <span class="gl-v2-section-card-desc">Uitleg bij de promobadge op de projectpagina, met de voorwaarden. Enkel zichtbaar zolang de badge getoond wordt.</span>
+                </div>
+                <div class="gl-v2-section-grid">
+                    <div class="gl-v2-col-8">@Html.EditorFor(m => m.Website.PromoExplainTitle, "GlV2Text", new { Label = "Titel", Placeholder = "bv. Tot 15 procentpunt minder btw op je woning", MaxLength = 200 })</div>
+                    <div class="gl-v2-col-4">@Html.EditorFor(m => m.Website.PromoExplainCta, "GlV2Text", new { Label = "Knop", Placeholder = "Bespreek je situatie", MaxLength = 60, Help = "springt naar het contactformulier" })</div>
+                    <div class="gl-v2-col-12">
+                        <div class="gl-v2-field">
+                            <label class="gl-v2-field-label" for="Website_PromoExplainText">Tekst</label>
+                            <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea name="Website.PromoExplainText" id="Website_PromoExplainText" rows="3" maxlength="1500" class="gl-v2-field-input" placeholder=" ">@web.PromoExplainText</textarea></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="gl-v2-pf-rows" data-repeat data-prefix="Website.PromoConditions" id="webPromoConditions">
+                    <span class="gl-v2-field-label">Voorwaarden</span>
+                    <div class="web-rep-list">
+                        @for (int i = 0; i < web.PromoConditions.Count; i++)
+                        {
+                            @await Html.PartialAsync("_WebsiteRow", new WebsiteRowVm { Kind = "promo", Prefix = "Website.PromoConditions", Index = i.ToString(), Title = web.PromoConditions[i].Title, Text = web.PromoConditions[i].Text })
+                        }
+                    </div>
+                    <template class="web-rep-tpl">@await Html.PartialAsync("_WebsiteRow", new WebsiteRowVm { Kind = "promo", Prefix = "Website.PromoConditions", Index = "__i__" })</template>
+                    <div class="gl-v2-pf-rows-foot">
+                        <button type="button" class="gl-v2-select-newitem-btn" data-rep-add><i class="ph ph-plus" aria-hidden="true"></i>Voorwaarde toevoegen</button>
+                        <span class="gl-v2-field-help">genummerd getoond, in deze volgorde · een voorwaarde heeft een titel nodig</span>
+                    </div>
+                </div>
+                <div class="gl-v2-section-grid">
+                    <div class="gl-v2-col-12">@Html.EditorFor(m => m.Website.PromoExplainNote, "GlV2Text", new { Label = "Voetnoot", Placeholder = "bv. Onder voorbehoud. Je notaris bevestigt bij de aankoop of je in aanmerking komt.", MaxLength = 400 })</div>
                 </div>
             </div>
 
@@ -1215,4 +1352,5 @@
     <script src="~/js/gl-v2-dialog.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-website-blocks.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-website-nav.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-projecten-website-promo.js" asp-append-version="true"></script>
 }

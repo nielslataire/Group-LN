@@ -62,6 +62,8 @@ Gebruik **Alles**, **Schijven** of **Meer- en minwerken** bovenaan om de lijst t
 
 Vink de posten aan die je nu wilt factureren. Met het vakje in de kop van een kaart vink je alles van dat account aan. Onderaan verschijnt de balk **Klaar om te factureren** met het aantal posten en het totaal zonder btw. Met **Wis** haal je de selectie weg.
 
+Heeft een wijzigingsopdracht een facturatieplan, dan volgt de lijst dat plan. Elke termijn komt los vrij: na ondertekening, zodra de schijf bereikt is voor een eenheid van de klant, of na handmatig vrijgeven. Per lijn staat dan één rij per vrijgegeven termijn (bijvoorbeeld *Voorschot · …*), met in de kolom Moment wanneer die vrijkwam en in de kolom % welk deel. Termijnen die nog niet vrij zijn, staan niet in de lijst.
+
 Een wijzigingsopdracht die nog op een handtekening wacht, is rood en niet aanvinkbaar. Klik op **beslissen** om haar op te volgen of op **ondertekening starten** als er nog geen ondertekening loopt.
 
 ## Rekening houden met de eindafrekening

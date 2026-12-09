@@ -84,10 +84,28 @@
         if (canWriteBasis) {
             html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-import\" aria-label=\"Importeren\" title=\"Een planning importeren uit MS Project (.mpp of .xml), Excel of CSV\"><i class=\"ph ph-upload-simple\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Importeren</span></button>";
             html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Sjablonen\" title=\"Een sjabloon toepassen of deze planning bewaren\"><i class=\"ph ph-copy\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Sjablonen</span><i class=\"ph ph-caret-down gl-v2-pl-lbl\" aria-hidden=\"true\"></i></button>";
+            html += exportKnop();
             html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger gl-v2-pl-meerbtn\" data-meer=\"1\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Meer\" title=\"Importeren en sjablonen\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>";
             if (state.actiefPlanningId !== GLOBAAL && !aannActief) html += "<button type=\"button\" class=\"gl-v2-icon-btn js-pl-edit-planning\" title=\"Instellen: naam, woningen en startdatum wijzigen, of de planning verwijderen\" aria-label=\"Planning instellen\"><i class=\"ph ph-gear-six\" aria-hidden=\"true\"></i></button>";
         }
+        else html += exportKnop();
         host.innerHTML = html;
+    }
+    // Exporteren: icoonknop met keuzelijst naast Sjablonen, enkel als de getoonde planning taken heeft
+    function kanExporteren() { var a = actief(); return !!(cfg.exportUrl && a && a.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief); }
+    function exportKnop() {
+        if (!kanExporteren()) return "";
+        return "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger gl-v2-pl-exbtn\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-exmenu\" aria-label=\"Exporteren\" title=\"Exporteren naar Excel of MS Project\"><i class=\"ph ph-export\" aria-hidden=\"true\"></i><i class=\"ph ph-caret-down gl-v2-pl-exbtn-caret\" aria-hidden=\"true\"></i></button>";
+    }
+    function exportItems() {
+        return sjMenuItem("excel", "ph-microsoft-excel-logo", "Naar Excel", "Fases en taken van deze planning, A3 liggend")
+            + sjMenuItem("msproject", "ph-file-arrow-down", "Naar MS Project", "XML-bestand dat MS Project rechtstreeks opent; daarna kun je het als .mpp opslaan");
+    }
+    function exporteer(soort) {
+        var ac = actief(), q = [];
+        if (ac && !ac.isHoofd && ac.id) q.push("planningId=" + ac.id);
+        if (soort === "msproject") q.push("formaat=msproject");
+        window.location.href = cfg.exportUrl + (q.length ? (cfg.exportUrl.indexOf("?") >= 0 ? "&" : "?") + q.join("&") : "");
     }
     // Menu "Sjablonen": Sjabloon, Projectsjabloon en Als sjabloon (gedeeld .gl-v2-menu; de shell opent het, wij vullen het eerst in de capture-fase)
     function sjMenuItem(act, icon, label, sub) {
@@ -95,19 +113,63 @@
     }
     document.addEventListener("click", function (e) {
         var tr = e.target.closest(".js-gl-v2-menu-trigger[aria-controls=\"gl-v2-pl-sjmenu\"]"); if (!tr) return;
-        var act = actief(), h = (tr.hasAttribute("data-meer") ? sjMenuItem("import", "ph-upload-simple", "Importeren", "Een planning inlezen uit MS Project (.mpp of .xml)") + "<div class=\"gl-v2-menu-divider\"></div>" : "") + sjMenuItem("sj", "ph-copy", "Sjabloon", "Een planningssjabloon toepassen op woningen of gebouwen") + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw");
-        var onder = "";
-        if (canSjabloon && act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief) onder += sjMenuItem("bewaar", "ph-floppy-disk", "Als sjabloon bewaren", "Deze planning bewaren als sjabloon");
-        if (act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief && cfg.exportUrl) onder += sjMenuItem("excel", "ph-microsoft-excel-logo", "Exporteren naar Excel", "Fases en taken van deze planning, A3 liggend");
-        if (onder) h += "<div class=\"gl-v2-menu-divider\"></div>" + onder;
-        $("gl-v2-pl-sjmenu").innerHTML = h;
+        // Enkel sjablonen. Op tablet opent ⋯ hetzelfde menu en komen er importeren en exporteren bij (die knoppen staan dan niet in de balk), met een kopje per groep.
+        var act = actief(), metTaken = act && act.aantalTaken && state.actiefPlanningId !== GLOBAAL && !aannActief, meer = tr.hasAttribute("data-meer"), groepen = [];
+        function groep(titel, items) { if (items) groepen.push((meer ? "<div class=\"gl-v2-menu-title\">" + titel + "</div>" : "") + items); }
+        if (meer) groep("IMPORTEREN", sjMenuItem("import", "ph-upload-simple", "Importeren", "Een planning inlezen uit MS Project (.mpp of .xml), Excel of CSV"));
+        groep("SJABLONEN", sjMenuItem("sj", "ph-copy", "Sjabloon toepassen", "Een planningssjabloon toepassen op woningen of gebouwen")
+            + sjMenuItem("pj", "ph-buildings", "Projectsjabloon", "Planning, traject en schijven in één keer, aangepast aan het gebouw")
+            + (canSjabloon && metTaken ? sjMenuItem("bewaar", "ph-floppy-disk", "Als sjabloon bewaren", "Deze planning bewaren als sjabloon") : ""));
+        if (meer && kanExporteren()) groep("EXPORTEREN", exportItems());
+        $("gl-v2-pl-sjmenu").innerHTML = groepen.join("<div class=\"gl-v2-menu-divider\"></div>");
     }, true);
     $("gl-v2-pl-sjmenu").addEventListener("click", function (e) {
         var b = e.target.closest("[data-menu]"); if (!b) return;
         var a = b.getAttribute("data-menu");
         if (window.GlV2Menu) window.GlV2Menu.closeAll();
         if (a === "import") openImport(); else if (a === "sj") openSjToepas(); else if (a === "pj") openPj(); else if (a === "bewaar") openSjBewaar();
-        else if (a === "excel") { var ac = actief(); window.location.href = cfg.exportUrl + (ac && !ac.isHoofd && ac.id ? (cfg.exportUrl.indexOf("?") >= 0 ? "&" : "?") + "planningId=" + ac.id : ""); }
+        else if (a === "excel" || a === "msproject") exporteer(a);
+    });
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".js-gl-v2-menu-trigger[aria-controls=\"gl-v2-pl-exmenu\"]")) $("gl-v2-pl-exmenu").innerHTML = exportItems();
+    }, true);
+    $("gl-v2-pl-exmenu").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-menu]"); if (!b) return;
+        if (window.GlV2Menu) window.GlV2Menu.closeAll();
+        exporteer(b.getAttribute("data-menu"));
+    });
+
+    // ⋯ naast de titel (69r): Naam wijzigen · Vorige versies (aantal) · Basis vastleggen · Werkkalender · Planning verwijderen
+    var versieAantal = null;
+    function kopMenuVullen() {
+        var p = actief(), item = function (act, icon, label, extra, cls) {
+            return "<button type=\"button\" class=\"gl-v2-menu-item" + (cls ? " " + cls : "") + "\" role=\"menuitem\" data-kop=\"" + act + "\"><i class=\"ph " + icon + "\" aria-hidden=\"true\"></i><span class=\"gl-v2-menu-item-text\"><span class=\"gl-v2-menu-item-label\">" + label + "</span></span>" + (extra || "") + "</button>";
+        };
+        var eigen = p && state.actiefPlanningId !== GLOBAAL && !aannActief;
+        var h = (eigen && canWrite ? item("naam", "ph-pencil-simple", "Naam wijzigen") : "")
+            + (cfg.versiesUrl ? item("versies", "ph-arrow-u-up-left", "Vorige versies", "<kbd class=\"gl-v2-pl-kbd\" id=\"gl-v2-pl-kop-vs\"" + (versieAantal == null ? " hidden" : "") + ">" + (versieAantal || 0) + "</kbd>") : "")
+            + (eigen && canWrite && basisBtn ? item("basis", "ph-push-pin", "Basis vastleggen") : "")
+            + (cfg.verlofUrl ? item("kalender", "ph-sun", "Werkkalender") : "");
+        if (eigen && canDelete && !p.isHoofd && p.id) h += "<div class=\"gl-v2-menu-divider\"></div>" + item("weg", "ph-trash", "Planning verwijderen", "", "is-danger");
+        $("gl-v2-pl-kopmenu").innerHTML = h;
+        // het aantal versies loopt na elke wijziging op: telkens vers ophalen
+        if (cfg.versiesUrl) fetch(cfg.versiesUrl + (cfg.versiesUrl.indexOf("?") < 0 ? "?" : "&") + "aantal=0", { credentials: "same-origin", headers: { "Accept": "application/json" } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { var k = $("gl-v2-pl-kop-vs"); if (!d || !d.beschikbaar || !k) return; versieAantal = d.totaal; k.textContent = d.totaal; k.hidden = false; })
+            .catch(function () { });
+    }
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".js-gl-v2-menu-trigger[aria-controls=\"gl-v2-pl-kopmenu\"]")) kopMenuVullen();
+    }, true);
+    $("gl-v2-pl-kopmenu").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-kop]"); if (!b) return;
+        var a = b.getAttribute("data-kop");
+        if (window.GlV2Menu) window.GlV2Menu.closeAll();
+        if (a === "naam") openPlanning(true);
+        else if (a === "versies") openVersies();
+        else if (a === "basis") basisBtn.click();
+        else if (a === "kalender") window.location.href = cfg.verlofUrl;
+        else if (a === "weg") { var p = actief(); if (p) vraagVerwijderPlanning(p); }
     });
     function zetUrl() {
         try {
@@ -503,7 +565,7 @@
         el.innerHTML =
             "<div class=\"gl-v2-pl-kop-title\"><h2>" + (pl && pl.global ? "Globaal overzicht" : (meerdere && pl ? "Bouwplanning · " + esc(pl.naam) : "Bouwplanning")) + "</h2>" +
             (!canWriteBasis ? "<span class=\"gl-v2-pl-ro\"><i class=\"ph ph-lock-simple\" aria-hidden=\"true\"></i>ALLEEN LEZEN</span>" : "") +
-            (canWrite && pl ? "<button type=\"button\" class=\"gl-v2-icon-btn js-pl-edit-planning\" title=\"Naam wijzigen of verwijderen\" aria-label=\"Naam wijzigen of verwijderen\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "") +
+            (canWriteBasis && pl ? "<button type=\"button\" class=\"gl-v2-icon-btn js-gl-v2-menu-trigger gl-v2-pl-kopmeer\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-kopmenu\" title=\"Meer: naam, vorige versies, basis, werkkalender\" aria-label=\"Meer acties voor deze planning\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "") +
             "<div class=\"gl-v2-pl-geldt\">" + geldt + "<span class=\"gl-v2-pl-saved" + (canWrite ? "" : " is-ro") + "\"><i class=\"ph " + (canWrite ? "ph-check-circle" : "ph-lock-simple") + "\" aria-hidden=\"true\"></i>" + (canWrite ? "wijzigingen worden meteen bewaard" : canWriteBasis ? "alleen lezen" : "bekijken, afdrukken en exporteren kan; wijzigen vraagt schrijfrecht op Planning") + "</span></div></div>" +
             "<div class=\"gl-v2-pl-kpi\">" + plStart +
             "<div><span class=\"gl-v2-pl-k\">START</span><b>" + fmtFull(k.start) + "</b></div>" +
@@ -791,6 +853,148 @@
         });
     });
 
+    // ── Vorige versies (69r, migratie 183): "Nu" bovenaan, per dag gegroepeerd, verschil met nu, oudere bijladen ──
+    var vs = { lijst: [], totaal: 0, max: 150, nu: null, open: null, bezig: false };
+    var DAG_KORT = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+    function vsPad(n) { return (n < 10 ? "0" : "") + n; }
+    function vsUur(d) { return vsPad(d.getHours()) + ":" + vsPad(d.getMinutes()); }
+    function vsDag(d) { return DAG_KORT[d.getDay()] + " " + vsPad(d.getDate()) + "/" + vsPad(d.getMonth() + 1); }
+    function vsDagVol(d) { return vsDag(d) + "/" + d.getFullYear(); }
+    function vsIsoNl(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : ""; }
+    function vsMiddernacht(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function vsMaandag(d) { var m = vsMiddernacht(d); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; }
+    // Groep: Vandaag · Gisteren · Deze week · Vorige week · maand en jaar
+    function vsGroep(d) {
+        var nu = new Date(), vandaag = vsMiddernacht(nu), dag = vsMiddernacht(d), verschil = Math.round((vandaag - dag) / 864e5);
+        if (verschil <= 0) return { sleutel: "v", titel: "Vandaag · " + vsDagVol(d), kort: true };
+        if (verschil === 1) return { sleutel: "g", titel: "Gisteren · " + vsDagVol(d), kort: true };
+        var ma = vsMaandag(nu);
+        if (dag >= ma) return { sleutel: "w", titel: "Deze week" };
+        var vorigeMa = new Date(ma); vorigeMa.setDate(vorigeMa.getDate() - 7);
+        if (dag >= vorigeMa) return { sleutel: "vw", titel: "Vorige week" };
+        var maand = d.toLocaleDateString("nl-BE", { month: "long", year: "numeric" });
+        return { sleutel: "m" + d.getFullYear() + "-" + d.getMonth(), titel: maand.charAt(0).toUpperCase() + maand.slice(1) };
+    }
+    function vsInitialen(naam) { var d = String(naam || "?").trim().split(/\s+/); return ((d[0] || "?").charAt(0) + (d.length > 1 ? d[d.length - 1].charAt(0) : "")).toUpperCase(); }
+    // Verschil met nu: einde zoveel weken (of werkdagen) vroeger of later, taken meer of minder
+    function vsVerschil(v) {
+        var nu = vs.nu, delen = [], kleur = "n";
+        if (!v.aantalTaken) return { tekst: v.soort === "importeren" ? "lege planning, vóór de import" : "lege planning", kleur: "n" };
+        if (nu && nu.einde && v.einde && nu.einde !== v.einde) {
+            var dagen = Math.round((isoN(nu.einde) - isoN(v.einde)));
+            var abs = Math.abs(dagen), weken = Math.round(abs / 7);
+            delen.push((abs < 7 ? abs + (abs === 1 ? " dag" : " dagen") : weken + (weken === 1 ? " week" : " weken")) + (dagen > 0 ? " vroeger" : " later"));
+            kleur = dagen > 0 ? "g" : "r";
+        }
+        if (nu) {
+            var t = v.aantalTaken - nu.aantalTaken;
+            if (t) delen.push(Math.abs(t) + (Math.abs(t) === 1 ? " taak " : " taken ") + (t > 0 ? "meer" : "minder"));
+        }
+        return delen.length ? { tekst: delen.join(" · "), kleur: kleur } : { tekst: "gelijk aan nu", kleur: "n" };
+    }
+    function vsSamenvatting(v) { return v.aantalTaken ? (v.aantalTaken === 1 ? "1 taak" : v.aantalTaken + " taken") + (v.einde ? " · einde " + vsIsoNl(v.einde) : "") : "geen taken"; }
+    function vsRender() {
+        var lijst = $("gl-v2-pl-vs-lijst"), nu = vs.nu, h = "", vorige = null;
+        var cnt = $("gl-v2-pl-vs-cnt");
+        cnt.hidden = false;
+        cnt.innerHTML = "<b>" + vs.totaal + " van max. " + vs.max + " versies</b><span class=\"gl-v2-pl-vs-prog\"><i style=\"width:" + Math.min(100, Math.round(vs.totaal / vs.max * 1000) / 10) + "%\"></i></span><span class=\"gl-v2-pl-vs-cnt-uitleg\">bij de " + (vs.max + 1) + "ste valt de oudste weg</span>";
+        // Nu
+        var k = state.kop || {}, deadlineTekst = "";
+        var hoofd = (actief() || {}).isHoofd;
+        if (hoofd && k.marge != null) deadlineTekst = k.marge < 0 ? " · " + (-k.marge) + " werkdagen na de deadline" : " · " + k.marge + " werkdagen marge";
+        h += "<div class=\"gl-v2-pl-vs-nu\"><span class=\"gl-v2-pl-vs-t\">Nu</span><span class=\"gl-v2-pl-vs-m\"><b>Huidige planning</b><small>" + esc(vsSamenvatting({ aantalTaken: nu.aantalTaken, einde: nu.einde })) + esc(deadlineTekst) + "</small></span><span class=\"gl-v2-pl-vs-chip is-g\">huidig</span></div>";
+        if (!vs.lijst.length) h += "<p class=\"gl-v2-pl-vs-leeg\">Nog geen vorige versies. Vanaf de volgende wijziging bewaart CPM ze hier.</p>";
+        vs.lijst.forEach(function (v) {
+            var d = new Date(v.op), g = vsGroep(d), open = vs.open === v.id, vr = vsVerschil(v);
+            if (!vorige || vorige !== g.sleutel) { h += "<div class=\"gl-v2-pl-vs-dag\">" + esc(g.titel) + "</div>"; vorige = g.sleutel; }
+            var tijd = g.kort ? vsUur(d) : vsDag(d) + " · " + vsUur(d);
+            h += "<div class=\"gl-v2-pl-vs-rij" + (open ? " is-open" : "") + "\" title=\"Daarna: " + esc(v.aanleiding.toLowerCase()) + "\">"
+                + "<span class=\"gl-v2-pl-vs-t\"><span class=\"is-lang\">" + esc(tijd) + "</span><span class=\"is-kort\">" + esc(vsUur(d)) + "</span></span>"
+                + "<span class=\"gl-v2-pl-vs-m\"><b><span class=\"gl-v2-pl-vs-av\" aria-hidden=\"true\">" + esc(vsInitialen(v.naam)) + "</span>" + esc(v.naam || "Onbekend") + "<span class=\"gl-v2-pl-vs-voor\">· stand vóór wijziging</span></b>"
+                + "<small>" + esc(vsSamenvatting(v)) + " · <span class=\"gl-v2-pl-vs-d is-" + vr.kleur + "\">" + esc(vr.tekst) + "</span></small></span>"
+                + (open ? "<span class=\"gl-v2-pl-vs-chip is-gold\">gekozen</span>"
+                    : canWriteBasis ? "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary gl-v2-btn-sm gl-v2-pl-vs-terugzet\" data-vs-id=\"" + v.id + "\"><i class=\"ph ph-arrow-u-up-left\" aria-hidden=\"true\"></i><span class=\"is-lang\">Terugzetten</span><span class=\"is-kort\">Terug</span></button>" : "")
+                + (!open && canDelete && cfg.versieVerwijderUrl ? "<button type=\"button\" class=\"gl-v2-icon-btn gl-v2-pl-vs-weg\" data-vs-weg=\"" + v.id + "\" title=\"Deze versie verwijderen\" aria-label=\"Versie verwijderen\"><i class=\"ph ph-trash\" aria-hidden=\"true\"></i></button>" : "")
+                + "</div>";
+            if (open) h += "<div class=\"gl-v2-pl-vs-cf\"><span><b>Alle plannings van dit project</b> gaan terug naar de stand van <b>" + esc(vsDagVol(d) + " · " + vsUur(d)) + "</b>: " + esc(vsSamenvatting(v)) + ". De huidige stand wordt zelf eerst als versie bewaard, zodat je dit weer ongedaan kan maken.</span>"
+                + "<div class=\"gl-v2-pl-vs-cf-bt\"><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary gl-v2-btn-sm\" data-vs-annuleer>Annuleren</button><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-primary gl-v2-btn-sm\" data-vs-zet=\"" + v.id + "\"><i class=\"ph ph-arrow-u-up-left\" aria-hidden=\"true\"></i>Terugzetten naar " + esc(vsUur(d)) + "</button></div></div>";
+        });
+        var rest = vs.totaal - vs.lijst.length;
+        if (rest > 0) h += "<div class=\"gl-v2-pl-vs-meer\"><button type=\"button\" class=\"gl-v2-btn gl-v2-btn-text\" data-vs-meer" + (vs.bezig ? " disabled" : "") + "><i class=\"ph ph-caret-down\" aria-hidden=\"true\"></i>Oudere versies laden · nog " + rest + "</button></div>";
+        lijst.innerHTML = h;
+    }
+    function vsLaad(meer) {
+        vs.bezig = true;
+        var url = cfg.versiesUrl + (cfg.versiesUrl.indexOf("?") < 0 ? "?" : "&") + "overslaan=" + (meer ? vs.lijst.length : 0) + "&aantal=20";
+        return fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+            .then(function (d) {
+                vs.bezig = false;
+                if (!d.beschikbaar) { $("gl-v2-pl-vs-cnt").hidden = true; $("gl-v2-pl-vs-lijst").innerHTML = "<p class=\"gl-v2-pl-vs-leeg\">Vorige versies zijn nog niet beschikbaar: migratie 183 moet nog gedraaid worden.</p>"; return; }
+                vs.totaal = d.totaal; vs.max = d.max || 150; versieAantal = d.totaal;
+                vs.nu = { aantalTaken: d.huidigAantalTaken, einde: d.huidigEinde };
+                vs.lijst = meer ? vs.lijst.concat(d.versies) : d.versies;
+                vsRender();
+            })
+            .catch(function () { vs.bezig = false; $("gl-v2-pl-vs-lijst").innerHTML = "<p class=\"gl-v2-pl-vs-leeg\">De versies konden niet opgehaald worden. Probeer het opnieuw.</p>"; });
+    }
+    function openVersies() {
+        var m = modal("gl-v2-pl-vs"); if (!m || !cfg.versiesUrl) return;
+        vs = { lijst: [], totaal: 0, max: 150, nu: null, open: null, bezig: false };
+        $("gl-v2-pl-vs-cnt").hidden = true;
+        $("gl-v2-pl-vs-lijst").innerHTML = "<p class=\"gl-v2-pl-vs-leeg\"><i class=\"ph ph-circle-notch gl-v2-spin\" aria-hidden=\"true\"></i> Versies ophalen …</p>";
+        m.show();
+        vsLaad(false);
+    }
+    function vsTerugzetten(v) {
+        var d = new Date(v.op), op = vsDag(d) + " · " + vsUur(d);
+        modal("gl-v2-pl-vs").hide();
+        send({ type: "versieTerugzetten", id: v.id }, { silent: true }).then(function (gelukt) {
+            if (!gelukt) return;
+            var einde = state.kop && state.kop.einde ? " · einde nu " + vsIsoNl(state.kop.einde) : "";
+            showChangeBar("Teruggezet naar " + op + einde, "Ongedaan maken");
+        });
+    }
+    function vsGsm() { return window.matchMedia && window.matchMedia("(max-width: 767.98px)").matches; }
+    $("gl-v2-pl-vs-lijst").addEventListener("click", function (e) {
+        if (e.target.closest("[data-vs-meer]")) { vsLaad(true); return; }
+        if (e.target.closest("[data-vs-annuleer]")) { vs.open = null; vsRender(); return; }
+        var weg = e.target.closest("[data-vs-weg]");
+        if (weg && canDelete) {
+            var vw = vs.lijst.filter(function (x) { return x.id === +weg.getAttribute("data-vs-weg"); })[0]; if (!vw) return;
+            var dw = new Date(vw.op), wanneer = vsDagVol(dw) + " · " + vsUur(dw);
+            var vraagW = window.GlV2Bevestig ? window.GlV2Bevestig({
+                title: "Deze versie verwijderen?",
+                desc: "De versie van " + wanneer + " (" + vsSamenvatting(vw) + ") wordt verwijderd. Je kan daarna niet meer naar die stand terug. De planning zelf verandert niet.",
+                ok: "Verwijderen", tone: "danger", icon: "ph-trash"
+            }) : Promise.resolve(window.confirm("Deze versie verwijderen?"));
+            vraagW.then(function (ok) {
+                if (!ok) return;
+                postJson(cfg.versieVerwijderUrl, { id: vw.id }).then(function (r) {
+                    vs.lijst = vs.lijst.filter(function (x) { return x.id !== vw.id; });
+                    if (r && r.ok) { vs.totaal = Math.max(0, vs.totaal - 1); versieAantal = vs.totaal; }
+                    vsRender();
+                    toast(r && r.ok ? "success" : "warning", r && r.ok ? "Versie verwijderd" : "Niet verwijderd", r && r.ok ? "De versie van " + wanneer + " is weg." : (r && r.fout) || "");
+                }).catch(function (er) { toast("danger", "Niet verwijderd", er.message || "Probeer het opnieuw."); });
+            });
+            return;
+        }
+        var zet = e.target.closest("[data-vs-zet]");
+        var v0 = zet && vs.lijst.filter(function (x) { return x.id === +zet.getAttribute("data-vs-zet"); })[0];
+        if (v0 && canWriteBasis) { vsTerugzetten(v0); return; }
+        var b = e.target.closest("[data-vs-id]"); if (!b || !canWriteBasis) return;
+        var v = vs.lijst.filter(function (x) { return x.id === +b.getAttribute("data-vs-id"); })[0]; if (!v) return;
+        if (!vsGsm()) { vs.open = v.id; vsRender(); return; }   // computer en tablet: bevestigen in de rij zelf
+        // gsm: bevestigen in een blad
+        var d = new Date(v.op), vr = vsVerschil(v);
+        var vraag = window.GlV2Bevestig ? window.GlV2Bevestig({
+            title: "Terugzetten naar " + vsUur(d) + "?",
+            desc: vsDagVol(d) + " · " + vsUur(d) + ": " + vsSamenvatting(v) + (vr.kleur !== "n" ? " · " + vr.tekst + " dan nu" : "") + ". Alle plannings van dit project gaan terug naar deze stand. De huidige stand wordt eerst zelf als versie bewaard, zodat je dit weer ongedaan kan maken.",
+            ok: "Terugzetten", tone: "success", icon: "ph-arrow-u-up-left"
+        }) : Promise.resolve(window.confirm("Terugzetten naar " + vsUur(d) + "?"));
+        vraag.then(function (ok) { if (ok) vsTerugzetten(v); });
+    });
+
     // ── Commando's ──
     function token() { var t = document.querySelector("input[name=\"__RequestVerificationToken\"]"); return t ? t.value : ""; }
 
@@ -851,7 +1055,7 @@
             state.rijen.forEach(function (r) { vorige[r.sleutel] = true; });
             res._nieuw = res.staat.rijen.filter(function (r) { return !vorige[r.sleutel]; });
             state = res.staat;
-            if (cmd.type.indexOf("planning") === 0 || cmd.type === "sjabloonToepassen" || cmd.type === "importeren") resetView();
+            if (cmd.type.indexOf("planning") === 0 || cmd.type === "sjabloonToepassen" || cmd.type === "importeren" || cmd.type === "versieTerugzetten") resetView();
             shifted = {};
             (res.verschoven || []).forEach(function (k) { shifted[k] = true; });
             // Wat nog onderweg is, blijft zichtbaar bovenop het antwoord van de server
@@ -4605,6 +4809,7 @@
     });
     document.addEventListener("click", function (e) {
         if (e.target.closest(".js-pl-q-instel")) { e.preventDefault(); if (actief() && state.actiefPlanningId !== GLOBAAL) openPlanning(true); }
+        if (e.target.closest(".js-pl-q-versies")) { e.preventDefault(); openVersies(); }
     });
 
     // Afdrukken (eigen script gl-v2-projecten-planning-afdruk.js): geef door welke planning open staat

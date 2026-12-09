@@ -135,6 +135,9 @@ public class InvoicingPostRowV2
     public int? StageId { get; set; }
     public int? ChangeOrderId { get; set; }
     public int? ChangeOrderDetailId { get; set; }
+    /// <summary>Termijn van het facturatieplan die deze rij factureert (leeg bij een WO zonder plan).</summary>
+    public int? ChangeOrderPaymentTermId { get; set; }
+    public bool IsTermRow => ChangeOrderPaymentTermId.HasValue;
     /// <summary>"WO-2026-001" — voor de groepsrij van een wijzigingsopdracht (enkel WO-lijnen).</summary>
     public string? ChangeOrderLabel { get; set; }
     /// <summary>Onderwerp (anders omschrijving) van de wijzigingsopdracht — titel van de groepsrij.</summary>

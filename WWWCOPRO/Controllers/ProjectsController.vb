@@ -143,6 +143,7 @@ Namespace Controllers
                     model.SalesSettings = model.SalesSettings.Where(Function(ss) finalIds.Contains(ss.ProjectId)).ToList()
                 End If
 
+                model.Promos = ProjectPromoReader.LoadAll()
                 Return View("Index", model)
             End If
 
@@ -255,6 +256,7 @@ Namespace Controllers
             Dim docsResponse = service.GetProjectDocs(data.Id, ProjectDocType.Sales)
             Dim docs As List(Of ProjectDocBO) = If(docsResponse.Values, New List(Of ProjectDocBO))
             Dim model = ProjectPageV4Provider.FromProject(data, units, settings, imageBase, canonical, web, picInfo, docs)
+            model.Promo = ProjectPromoReader.VisibleFor(data.Id)
 
             ' Brochure: enkel tonen als er een brochure-document bestaat (en de verkoop zichtbaar is, net als op Detail)
             Dim brochure = docs.FirstOrDefault(Function(d) d.IsBrochure)

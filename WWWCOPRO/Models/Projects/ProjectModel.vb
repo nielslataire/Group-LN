@@ -44,6 +44,16 @@ Public Class ProjectModel
             _salessettings = value
         End Set
     End Property
+
+    ' Promobadges per project-id (enkel actieve; de periode wordt bij het tonen gecontroleerd), zie ProjectPromoReader
+    Public Property Promos As New Dictionary(Of Integer, ProjectPromo)
+
+    ' Badge die vandaag zichtbaar is voor dit project, anders Nothing
+    Public Function PromoFor(projectId As Integer) As ProjectPromo
+        Dim p As ProjectPromo = Nothing
+        If Promos IsNot Nothing AndAlso Promos.TryGetValue(projectId, p) AndAlso p.IsVisibleOn(Date.Today) Then Return p
+        Return Nothing
+    End Function
 End Class
 Public Class ProjectDetailModel
     Public Sub New()

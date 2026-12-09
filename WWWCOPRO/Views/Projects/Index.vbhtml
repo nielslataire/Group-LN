@@ -1,5 +1,6 @@
 ﻿@ModelType WWWCOPRO.ProjectModel
 @Imports wwwcopro.extensions
+@Imports WWWCOPRO
 @Imports System.Globalization
 @Code
     ' Bepaald door de controller (Type-parameter), niet afgeleid uit de projectlijst —
@@ -63,6 +64,8 @@
     Dim fpVideoSrc As String = If(fpIsVideo, Url.Content(imgBase & "videos/" & fp.DefaultPicture.Name), "")
     Dim fpImgAlt As String = If(fp IsNot Nothing AndAlso fp.DefaultPicture IsNot Nothing AndAlso Not String.IsNullOrEmpty(fp.DefaultPicture.Caption), fp.DefaultPicture.Caption, If(fp IsNot Nothing, fp.Name, ""))
     Dim fpTitel As String = If(fp IsNot Nothing AndAlso Not String.IsNullOrEmpty(fp.CommercialTitleNL), fp.CommercialTitleNL, If(fp IsNot Nothing, fp.Name, ""))
+    ' Promobadge (CPMCore, tab SEO & website): zegel op de foto, notitie onder de prijs van het uitgelichte project. Geen i-knop: het hele blok is een link.
+    Dim fpPromo As ProjectPromo = If(fp IsNot Nothing AndAlso Not fpIsUitverkocht, Model.PromoFor(fp.Id), Nothing)
 
     ' CTA vulling: bereken vrije slots in laatste rij (3 kolommen)
     Dim gridProjectCount As Integer = Math.Max(0, Model.Projects.Count() - 1)
@@ -142,6 +145,7 @@ End Code
 End Section
 @section PageStyle
     <link rel="stylesheet" href="~/Content/projects-index.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/promobadge.css")?v=@(System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/promobadge.css")).Ticks)" />
 end section
 
 <section class="projecten-page-header">
@@ -179,6 +183,9 @@ end section
                         @<img src="@fpImgSrc" alt="@fpImgAlt">
                     End If
                     <div class="uitgelicht-foto-overlay"></div>
+                    @If fpPromo IsNot Nothing AndAlso fpPromo.ListSeal Then
+                        @<span class="uitgelicht-promo">@(PromoBadgeHtml.Render(fpPromo, "zegel", groot:=True))</span>
+                    End If
                     @If fpIsUitverkocht Then
                         @<text><span class="uitgelicht-foto-badge uitgelicht-foto-badge-uitverkocht">Uitverkocht</span></text>
                     ElseIf fpIsNieuw Then
@@ -210,7 +217,8 @@ end section
                     @If Not String.IsNullOrEmpty(fp.CommercialTextNL) Then
                         @<text><div class="uitgelicht-tekst">@Html.Raw(fp.CommercialTextNL)</div></text>
                     End If
-                    @If fpAppts > 0 OrElse fpHouses > 0 OrElse fpComm > 0 Then
+                    @* Is er nog niets verkocht, dan staat het aantal al in de pill "x wooneenheden beschikbaar": de typeregel zou het dubbel zeggen. *@
+                    @If (fpAppts > 0 OrElse fpHouses > 0 OrElse fpComm > 0) AndAlso Not (fpLivingUnitsSold = 0 AndAlso fpLivingUnitsBeschikbaar > 0 AndAlso Not fpIsUitverkocht AndAlso Not fpIsBinnenkort) Then
                         @<text>
                             <div class="uitgelicht-specs">
                                 @If fpAppts = 1 Then
@@ -277,6 +285,9 @@ end section
                             </div>
                         </text>
                     End If
+                    @If fpPromo IsNot Nothing AndAlso fpPromo.ListText Then
+                        @<div class="uitgelicht-promo-note">@(PromoBadgeHtml.Render(fpPromo, "notitie"))</div>
+                    End If
                     <span class="uitgelicht-cta">
                         Bekijk project
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -338,6 +349,8 @@ end section
         Dim cardVideoSrc As String = If(cardIsVideo, Url.Content(imgBase & "videos/" & project.DefaultPicture.Name), "")
         Dim cardImgAlt As String = If(project.DefaultPicture IsNot Nothing AndAlso Not String.IsNullOrEmpty(project.DefaultPicture.Caption), project.DefaultPicture.Caption, project.Name)
         Dim cardTitel As String = If(Not String.IsNullOrEmpty(project.CommercialTitleNL), project.CommercialTitleNL, project.Name)
+        ' Promobadge: zegel rechtsboven op de foto, geen tekst (zonder i-knop of link: de kaart is één link)
+        Dim cardPromo As ProjectPromo = If(isUitverkocht, Nothing, Model.PromoFor(project.Id))
 
         @If isInschrijving Then
             @<text>
@@ -349,6 +362,9 @@ end section
                             @<img src="@cardImgSrc" alt="@cardImgAlt">
                         End If
                         <div class="kaart-foto-overlay"></div>
+                        @If cardPromo IsNot Nothing AndAlso cardPromo.ListSeal Then
+                            @<span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
+                        End If
                         <div class="kaart-verkocht-overlay">
                             <span class="kaart-verkocht-label">Inschrijving</span>
                         </div>
@@ -423,6 +439,9 @@ end section
                             @<img src="@cardImgSrc" alt="@cardImgAlt">
                         End If
                         <div class="kaart-foto-overlay"></div>
+                        @If cardPromo IsNot Nothing AndAlso cardPromo.ListSeal Then
+                            @<span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
+                        End If
                         @If isUitverkocht Then
                             @<text>
                                 <div class="kaart-verkocht-overlay">
@@ -442,14 +461,6 @@ end section
                                     <div class="verkocht-badge-label">Verkocht</div>
                                     <div class="verkocht-badge-value">@percentageSoldRounded%</div>
                                     <div class="verkocht-badge-bar"><div class="verkocht-badge-bar-fill" style="width:@(percentageSoldRounded)%"></div></div>
-                                </div>
-                            </text>
-                        End If
-                        @If startingPrice > 0 AndAlso Not isUitverkocht Then
-                            @<text>
-                                <div class="kaart-prijs">
-                                    <span class="kaart-prijs-label">Vanaf</span>
-                                    @WWWCOPRO.Extensions.ToEuroCurrency(startingPrice)
                                 </div>
                             </text>
                         End If
@@ -519,6 +530,12 @@ end section
                                     @livingUnitsBeschikbaar @(If(livingUnitsBeschikbaar = 1, "wooneenheid", "wooneenheden")) beschikbaar
                                 </span>
                             </text>
+                        End If
+                        @If startingPrice > 0 AndAlso Not isUitverkocht Then
+                            @<div class="kaart-prijs">
+                                <span class="kaart-prijs-label">Vanaf</span>
+                                @WWWCOPRO.Extensions.ToEuroCurrency(startingPrice)
+                            </div>
                         End If
                     </div>
                     <div class="kaart-footer">

@@ -295,6 +295,54 @@ public class PlanningMeerderePlanningsTests
     }
 
     [Fact]
+    public async Task Een_vorige_versie_terugzetten_brengt_een_verwijderde_planning_volledig_terug_en_haalt_een_latere_weg()
+    {
+        var (svc, db, s, hoofdId, woningId) = await MetHoofdEnWoning();
+        var u = await svc.Voer(ProjectId, new PlanningCommando { Type = "planningWijzig", Versie = s.Versie, PlanningId = woningId, Velden = V(("startDatum", "2026-12-07")) }, "u1");
+        Assert.True(u.Ok, u.Fout);
+        var mt = await svc.Voer(ProjectId, new PlanningCommando { Type = "taakToevoegen", Versie = u.Staat!.Versie, PlanningId = woningId, Velden = V(("naam", "Ruwbouw"), ("duur", 10)) }, "u1");
+        Assert.True(mt.Ok, mt.Fout);
+        // de stand mét de woningplanning en haar taak, zoals een versie die zou bewaren
+        var stand = (await svc.Voer(ProjectId, new PlanningCommando { Type = "wijzig", Soort = "taak", Versie = mt.Staat!.Versie, PlanningId = woningId,
+            Id = (await db.PlanningTaak.SingleAsync(t => t.Naam == "Ruwbouw")).Id, Velden = V(("duur", 12)) }, "u1")).Undo;
+        db.PlanningVersie.Add(new PlanningVersie { Id = 5, ProjectId = ProjectId, CreatedDate = DateTime.UtcNow, LaatstGewijzigd = DateTime.UtcNow, Momentopname = stand! });
+        await db.SaveChangesAsync();
+        s = (await svc.Laad(ProjectId, woningId));
+
+        var weg = await svc.Voer(ProjectId, new PlanningCommando { Type = "planningVerwijder", Versie = s.Versie, PlanningId = woningId }, "u1");
+        Assert.True(weg.Ok, weg.Fout);
+        var later = await svc.Voer(ProjectId, new PlanningCommando { Type = "planningToevoegen", Versie = weg.Staat!.Versie, Velden = NieuwePlanning("Woning 2", 12).Velden }, "u1");
+        Assert.True(later.Ok, later.Fout);
+
+        var terug = await svc.Voer(ProjectId, new PlanningCommando { Type = "versieTerugzetten", Versie = later.Staat!.Versie, Id = 5 }, "u1");
+        Assert.True(terug.Ok, terug.Fout);
+        var plannings = await db.BouwPlanning.Where(p => p.ProjectId == ProjectId && p.IsActief).ToListAsync();
+        Assert.Equal(2, plannings.Count);                                               // hoofd + woning 1; "Woning 2" is weg
+        var woning = plannings.Single(p => !p.IsHoofd);
+        Assert.Equal("Woning 1", woning.Naam);
+        Assert.Equal(new DateOnly(2026, 12, 7), woning.StartDatum);
+        Assert.Equal(11, (await db.BouwPlanningEenheid.SingleAsync()).UnitId);           // eenheid terug, die van woning 2 vrij
+        Assert.Equal(woning.Id, (await db.BouwPlanningEenheid.SingleAsync()).BouwPlanningId);
+        var ruwbouw = await db.PlanningTaak.SingleAsync(t => t.Naam == "Ruwbouw");
+        Assert.Equal(10, ruwbouw.Duur);
+        Assert.Equal(woning.Id, (await db.PlanningSectie.SingleAsync(x => x.Id == ruwbouw.PlanningSectieId)).BouwPlanningId);
+        Assert.Contains(hoofdId, plannings.Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task Bij_een_conflict_staat_de_naam_van_wie_intussen_wijzigde()
+    {
+        var (svc, db) = Maak();
+        db.Users.Add(new Users { Id = 7, UserId = "NL", Voornaam = "Niels", Familienaam = "Lataire", IsActive = true });
+        await db.SaveChangesAsync();
+        var u = await svc.Voer(ProjectId, new PlanningCommando { Type = "taakToevoegen", Versie = 0, Velden = V(("naam", "Wegenis"), ("duur", 5)) }, "7");   // aanmeld-id = Users.Id
+        Assert.True(u.Ok, u.Fout);
+        var conflict = await svc.Voer(ProjectId, new PlanningCommando { Type = "taakToevoegen", Versie = 0, Velden = V(("naam", "Riolering"), ("duur", 3)) }, "8");
+        Assert.True(conflict.Conflict);
+        Assert.Equal("Niels Lataire", conflict.GewijzigdDoor);
+    }
+
+    [Fact]
     public async Task Alle_plannings_samen_bepalen_de_doorrekening_over_de_grenzen_heen()
     {
         var (svc, db, s, hoofdId, woningId) = await MetHoofdEnWoning();

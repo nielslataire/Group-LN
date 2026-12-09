@@ -276,6 +276,7 @@
     <Compile Include="Models\Projects\ProjectPageV4Provider.vb" />
     <Compile Include="Models\Projects\ProjectSlugHistoryReader.vb" />
     <Compile Include="Models\Projects\ProjectWebsiteReader.vb" />
+    <Compile Include="Models\Projects\ProjectPromoReader.vb" />
     <Compile Include="Models\Projects\ProjectPictureInfoReader.vb" />
     <Compile Include="Models\References\ReferencesModel.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
@@ -329,6 +330,7 @@
     <Content Include="Content\project-detail.css" />
     <Content Include="Content\form-busy.css" />
     <Content Include="Content\project-detail-v4.css" />
+    <Content Include="Content\promobadge.css" />
     <Content Include="Content\project-inschrijving.css" />
     <Content Include="Content\home-hero.css" />
     <Content Include="Content\home-sections.css" />
@@ -417,6 +419,7 @@
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\form-busy.js" />
     <Content Include="Scripts\project-detail-v4.js" />
+    <Content Include="Scripts\promobadge.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\examples.mediagallery.js" />
     <Content Include="Scripts\examples.modals.js" />

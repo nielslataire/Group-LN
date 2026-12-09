@@ -102,6 +102,63 @@ namespace FacadeCore
         public bool Present { get; set; }
 
         public List<ProjectWebsiteKpiDto> Kpis { get; set; } = new List<ProjectWebsiteKpiDto>();
+
+        // ── Promobadge (zegel / lint / pill) en het uitlegblok "Actie" ──
+        public bool PromoActive { get; set; }
+
+        // Periode (beide grenzen inclusief); leeg = geen grens
+        public System.DateOnly? PromoFrom { get; set; }
+
+        public System.DateOnly? PromoUntil { get; set; }
+
+        // goud | groen | wit
+        public string PromoTone { get; set; } = "goud";
+
+        public bool PromoTilt { get; set; } = true;
+
+        public string? PromoValue { get; set; }
+
+        public string? PromoShort { get; set; }
+
+        public string? PromoTitle { get; set; }
+
+        public string? PromoSubtitle { get; set; }
+
+        public string? PromoInfoTitle { get; set; }
+
+        public string? PromoInfoText { get; set; }
+
+        public string? PromoInfoLinkText { get; set; }
+
+        public string? PromoPriceNote { get; set; }
+
+        // Waar de badge staat
+        public bool PromoListSeal { get; set; } = true;
+
+        public bool PromoListText { get; set; } = true;
+
+        public bool PromoDetailSeal { get; set; } = true;
+
+        public bool PromoDetailRibbon { get; set; } = true;
+
+        public bool PromoDetailPriceList { get; set; } = true;
+
+        public string? PromoExplainTitle { get; set; }
+
+        public string? PromoExplainText { get; set; }
+
+        public string? PromoExplainNote { get; set; }
+
+        public string? PromoExplainCta { get; set; }
+
+        public List<ProjectWebsitePromoConditionDto> PromoConditions { get; set; } = new List<ProjectWebsitePromoConditionDto>();
+    }
+
+    public class ProjectWebsitePromoConditionDto
+    {
+        public string? Title { get; set; }
+
+        public string? Text { get; set; }
     }
 
     public class ProjectWebsiteKpiDto

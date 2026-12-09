@@ -190,7 +190,7 @@
             if (b.classList.contains("js-inv-stage")) {
                 stages.push({ ClientAccountId: num(b.getAttribute("data-account-id")), Unitid: num(b.getAttribute("data-unit-id")), StageId: num(b.getAttribute("data-stage-id")), CompanyId: 0 });
             } else if (b.classList.contains("js-inv-co")) {
-                changeOrders.push({ ClientAccountId: num(b.getAttribute("data-account-id")), ChangeOrderId: num(b.getAttribute("data-co-id")), ChangeOrderDetailId: num(b.getAttribute("data-detail-id")), Percentage: 100, CompanyId: 0 });
+                changeOrders.push({ ClientAccountId: num(b.getAttribute("data-account-id")), ChangeOrderId: num(b.getAttribute("data-co-id")), ChangeOrderDetailId: num(b.getAttribute("data-detail-id")), ChangeOrderPaymentTermId: num(b.getAttribute("data-term-id")) || null, Percentage: b.hasAttribute("data-percentage") ? num(b.getAttribute("data-percentage")) : 100, CompanyId: 0 });
             }
         });
         return { Stages: stages, ChangeOrders: changeOrders };

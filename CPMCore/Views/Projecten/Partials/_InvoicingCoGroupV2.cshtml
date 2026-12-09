@@ -14,9 +14,10 @@
     var first = Model[0];
     var coId = first.ChangeOrderId!.Value;
     var total = Model.Sum(r => r.Amount);
+    var lineCount = Model.Select(r => r.ChangeOrderDetailId).Distinct().Count();
     var kind = Model.All(r => r.Kind == "Minwerk") ? "Minwerk" : "Meerwerk";
     var title = $"{first.ChangeOrderLabel} · {first.ChangeOrderTitle}";
-    var sub = string.Join(" · ", new[] { first.SubText, Model.Count + (Model.Count == 1 ? " lijn" : " lijnen") }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    var sub = string.Join(" · ", new[] { first.SubText, lineCount + (lineCount == 1 ? " lijn" : " lijnen") }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 <tr class="gl-v2-inv-row is-group" data-inv-row data-inv-group="@coId" data-kind="@kind" data-amount="@Inv(total)">
     <td class="is-check" data-label="">

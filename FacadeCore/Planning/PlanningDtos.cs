@@ -53,7 +53,7 @@ public sealed class PlanningCommando
     /// <summary>importeren: het ingelezen bestand en de keuzes uit stap 3.</summary>
     public PlanningImportOpdracht? Import { get; set; }
 
-    /// <summary>herstel: de momentopname die bij de vorige uitkomst hoorde (<see cref="PlanningUitkomst.Undo"/>).</summary>
+    /// <summary>herstel: de momentopname die bij de vorige uitkomst hoorde (<see cref="PlanningUitkomst.Undo"/>). versieTerugzetten: <see cref="Id"/> = de versie.</summary>
     public string? Momentopname { get; set; }
 }
 
@@ -568,4 +568,47 @@ public interface IPlanningService
 
     /// <summary>Markeert een schijf als bereikt voor de eenheden van de planning die er recht op hebben, of zet ze terug.</summary>
     Task<PlanningUitkomst> MarkeerSchijf(int projectId, PlanningSchijfMarkeerCommando commando, string? userId);
+
+    /// <summary>De vorige standen van de planning van een project, de jongste eerst (migratie 183). Leeg als de tabel nog niet bestaat.</summary>
+    /// <param name="overslaan">Voor "Oudere versies laden": zoveel jongste versies overslaan.</param>
+    Task<PlanningVersiesAntwoord> Versies(int projectId, int overslaan = 0, int aantal = 20);
+
+    /// <summary>Verwijdert één vorige versie van het project. False als ze niet (meer) bestaat.</summary>
+    Task<bool> VersieVerwijderen(int projectId, int versieId);
+}
+
+/// <summary>Een vorige stand van de planning: zo zag ze eruit vóór de wijzigingen van <see cref="Naam"/> tussen <see cref="Op"/> en <see cref="Tot"/>.</summary>
+public sealed class PlanningVersieInfo
+{
+    public int Id { get; set; }
+
+    /// <summary>UTC, ISO 8601.</summary>
+    public string Op { get; set; } = "";
+    public string Tot { get; set; } = "";
+    public string? Naam { get; set; }
+
+    /// <summary>Het commando dat daarna volgde (importeren, taakToevoegen, ...).</summary>
+    public string? Soort { get; set; }
+
+    /// <summary>Wat er daarna gebeurde, in woorden ("Taak toegevoegd", "Planning geïmporteerd", ...).</summary>
+    public string Aanleiding { get; set; } = "";
+    public int AantalTaken { get; set; }
+
+    /// <summary>Einde van de planning in die stand (yyyy-MM-dd).</summary>
+    public string? Einde { get; set; }
+}
+
+public sealed class PlanningVersiesAntwoord
+{
+    /// <summary>De versietabel bestaat (migratie 183 gedraaid).</summary>
+    public bool Beschikbaar { get; set; }
+    public List<PlanningVersieInfo> Versies { get; set; } = new();
+
+    /// <summary>Alle versies van het project (hoogstens <see cref="Max"/>).</summary>
+    public int Totaal { get; set; }
+    public int Max { get; set; }
+
+    /// <summary>De huidige stand, om elke versie mee te vergelijken: taken van alle plannings en het laatste einde (yyyy-MM-dd).</summary>
+    public int HuidigAantalTaken { get; set; }
+    public string? HuidigEinde { get; set; }
 }

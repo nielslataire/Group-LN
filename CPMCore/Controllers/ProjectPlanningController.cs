@@ -213,17 +213,41 @@ public class ProjectPlanningController : BaseController
         return Json(await HttpContext.RequestServices.GetRequiredService<IProjectSjabloonService>().Doorrekenen(projectId, verzoek.SjabloonId, verzoek.Antwoorden ?? new()), JsonOpties);
     }
 
+    /// <summary>De vorige standen van de planning (migratie 183). Terugzetten gaat via Commando (type versieTerugzetten).</summary>
+    [HttpGet("Versies")]
+    public async Task<IActionResult> Versies(int projectId, int overslaan = 0, int aantal = 20) => Json(await _planning.Versies(projectId, overslaan, aantal), JsonOpties);
+
+    public sealed class VersieVerwijderVerzoek
+    {
+        public int Id { get; set; }
+    }
+
+    /// <summary>Eén vorige versie verwijderen: vraagt het verwijderrecht op de planning (zoals een planning verwijderen).</summary>
+    [HttpPost("VersieVerwijderen")]
+    [ValidateAntiForgeryToken]
+    [CPMCore.Filters.PermissionWrite(PermissionCodes.ProjectsPlanning)]
+    public async Task<IActionResult> VersieVerwijderen(int projectId, [FromBody] VersieVerwijderVerzoek verzoek)
+    {
+        if (verzoek == null) return BadRequest();
+        if (!HttpContext.RequestServices.GetRequiredService<IPermissionService>().HasDelete(PermissionCodes.ProjectsPlanning)) return Forbid();
+        var ok = await _planning.VersieVerwijderen(projectId, verzoek.Id);
+        return Json(new { ok, fout = ok ? null : "Die versie bestaat niet meer." }, JsonOpties);
+    }
+
     /// <summary>Exporteert een planning naar Excel (D4): fases en taken met start, einde, voorgangers, uitvoerder, voortgang en speling, A3 liggend.</summary>
     [HttpGet("Export")]
-    public async Task<IActionResult> Export(int projectId, int? planningId)
+    public async Task<IActionResult> Export(int projectId, int? planningId, string? formaat = null)
     {
         var staat = await _planning.Laad(projectId, planningId);
         if (!staat.HeeftPlanning || staat.Rijen.Count == 0) return NotFound();
         var projectNaam = await _db.Project.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.ProjectName).FirstOrDefaultAsync() ?? "Project";
         var planningNaam = staat.Planningen.FirstOrDefault(p => p.Id == staat.ActiefPlanningId)?.Naam ?? "Planning";
+        var basis = new string($"Planning {projectNaam} {planningNaam}".Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c).ToArray()).Trim();
+        // MS Project-XML (MSPDI): MS Project opent dit rechtstreeks; een .mpp schrijven kan niet (gesloten formaat).
+        if (string.Equals(formaat, "msproject", StringComparison.OrdinalIgnoreCase))
+            return File(ServiceCore.Planning.PlanningMsProject.Maak(staat, projectNaam), "application/xml", basis + ".xml");
         var bytes = ServiceCore.Planning.PlanningExcel.Maak(staat, projectNaam);
-        var bestand = new string($"Planning {projectNaam} {planningNaam}".Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c).ToArray()).Trim() + ".xlsx";
-        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bestand);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", basis + ".xlsx");
     }
 
     // ── Afdrukken (design-handoff 59d): PDF en voorbeeld per blad ──

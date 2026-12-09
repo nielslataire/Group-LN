@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -788,7 +789,7 @@ public partial class PlanningService : IPlanningService
             {
                 Conflict = true,
                 Fout = "Iemand anders wijzigde de planning intussen. De pagina wordt herladen.",
-                GewijzigdDoor = nu.Gebruikers.FirstOrDefault(g => g.Id == d.Kop?.ModifiedByUserId)?.Naam,
+                GewijzigdDoor = await GebruikerNaam(d.Kop?.ModifiedByUserId),
                 GewijzigdOm = d.Kop?.ModifiedDate is DateTime om ? DateTime.SpecifyKind(om, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) : null,
                 Staat = nu,
             };
@@ -823,6 +824,7 @@ public partial class PlanningService : IPlanningService
                 "basisVastleggen" => BasisVastleggen(d),
                 "verletMeetellen" => VerletMeetellen(d, c),
                 "herstel" => await Herstel(d, c),
+                "versieTerugzetten" => await VersieTerugzetten(d, c),
                 "planningToevoegen" => await PlanningToevoegen(d, c, bewerkt),
                 "planningWijzig" => await PlanningWijzig(d, c),
                 "planningVerwijder" => await PlanningVerwijder(d, c),
@@ -836,7 +838,7 @@ public partial class PlanningService : IPlanningService
             await _db.SaveChangesAsync();
             d = (await LaadData(projectId))!;
             var dr = Rekenen(d);
-            if (dr.Resultaat.Cyclus.Count > 0 && c.Type != "herstel")
+            if (dr.Resultaat.Cyclus.Count > 0 && c.Type != "herstel" && c.Type != "versieTerugzetten")
             {
                 var wbs = AllePlat(dr.Bomen).Where(k => !k.IsFase && dr.Resultaat.Cyclus.Contains(k.Taak!.Id)).Select(k => k.Wbs).ToList();
                 await tx.RollbackAsync(); _db.ChangeTracker.Clear();
@@ -865,6 +867,7 @@ public partial class PlanningService : IPlanningService
             d.Kop.ModifiedByUserId = userId;
             await _db.SaveChangesAsync();
             await tx.CommitAsync();
+            await BewaarVersieAsync(projectId, voorSnap, c.Type, userId, voor.Count, voorEinde);
             await HerberekenTrajectAsync(projectId);
 
             // Plannings aanmaken, wijzigen of verwijderen is niet ongedaan te maken met een momentopname van de fases.
@@ -2339,7 +2342,10 @@ public partial class PlanningService : IPlanningService
     private sealed record SnapTaak(int Id, int Sectie, string Naam, string? Besch, int Duur, int Volgorde, byte Beperking, DateOnly? BD, DateOnly? Deadline,
         DateOnly? WStart, DateOnly? AfgerondOp, bool IsAfgerond, int Voortgang, string? Wie, DateOnly? BasisStart, DateOnly? BasisEinde, int? Uitvoerder = null);
     private sealed record SnapLink(int Voor, int Op, byte Type, int Wacht);
-    private sealed record Snap(List<SnapSectie> S, List<SnapTaak> T, List<SnapLink> L, bool Verlet, DateTime? BasisOp);
+    /// <summary>Een planning (tabblad) met haar naam, startdatum en eenheden, zodat een verwijderde planning volledig terugkomt.</summary>
+    private sealed record SnapPlanning(int Id, string Naam, bool Hoofd, int Volgorde, DateOnly? Start, int? Groep, int? Sjabloon, List<int> Eenheden);
+    /// <summary><see cref="P"/> ontbreekt in oudere momentopnames: dan blijven de plannings zoals ze zijn.</summary>
+    private sealed record Snap(List<SnapSectie> S, List<SnapTaak> T, List<SnapLink> L, bool Verlet, DateTime? BasisOp, List<SnapPlanning>? P = null);
 
     private static string Momentopname(Data d)
     {
@@ -2349,7 +2355,9 @@ public partial class PlanningService : IPlanningService
                 t.WerkelijkStart, t.AfgerondOp, t.IsAfgerond, t.VoortgangPct, t.VerantwoordelijkeUserId, t.BasisStart, t.BasisEinde, t.UitvoerderCompanyId)).ToList(),
             d.Links.Select(l => new SnapLink(l.VoorgangerTaakId, l.OpvolgerTaakId, l.Type, l.WachtDagen)).ToList(),
             d.Kop?.VerletMeetellen ?? true,
-            d.Kop?.BasisVastgelegdOp);
+            d.Kop?.BasisVastgelegdOp,
+            d.Planningen.Select(p => new SnapPlanning(p.Id, p.Naam, p.IsHoofd, p.Volgorde, p.StartDatum, p.PaymentGroupId, p.SjabloonId,
+                d.Eenheden.Where(e => e.BouwPlanningId == p.Id).Select(e => e.UnitId).ToList())).ToList());
         return JsonSerializer.Serialize(snap, Json);
     }
 
@@ -2367,6 +2375,46 @@ public partial class PlanningService : IPlanningService
         _db.PlanningAfhankelijkheid.RemoveRange(bestaandeLinks);
         await _db.SaveChangesAsync();
         d.Links.Clear();
+
+        // 1b. plannings (tabbladen): bestaande bijwerken, verwijderde opnieuw aanmaken, met hun eenheden
+        var planningMap = new Dictionary<int, int>();
+        if (snap.P != null)
+        {
+            foreach (var sp in snap.P.OrderByDescending(p => p.Hoofd).ThenBy(p => p.Volgorde))
+            {
+                var bp = d.Planningen.FirstOrDefault(x => x.Id == sp.Id) ?? (sp.Hoofd ? d.Planningen.FirstOrDefault(x => x.IsHoofd) : null);
+                if (bp == null)
+                {
+                    bp = new BouwPlanning { ProjectId = d.Project.ProjectId, IsHoofd = false, IsActief = true, CreatedDate = DateTime.UtcNow };
+                    _db.BouwPlanning.Add(bp);
+                    d.Planningen.Add(bp);
+                }
+                bp.Naam = sp.Naam;
+                bp.Volgorde = sp.Volgorde;
+                bp.StartDatum = sp.Start;
+                bp.PaymentGroupId = sp.Groep;
+                bp.SjabloonId = sp.Sjabloon;
+                await _db.SaveChangesAsync();
+                planningMap[sp.Id] = bp.Id;
+            }
+            // Eenheden: eerst alle koppelingen van het project weg, dan die van toen terug. Een eenheid kan maar in één planning zitten;
+            // een eenheid die intussen niet meer bestaat, valt weg.
+            var actieveIds = d.Planningen.Select(p => p.Id).ToList();
+            _db.BouwPlanningEenheid.RemoveRange(await _db.BouwPlanningEenheid.Where(e => actieveIds.Contains(e.BouwPlanningId)).ToListAsync());
+            await _db.SaveChangesAsync();
+            d.Eenheden.Clear();
+            var bezet = (await _db.BouwPlanningEenheid.Where(e => e.BouwPlanning.ProjectId == d.Project.ProjectId).Select(e => e.UnitId).ToListAsync()).ToHashSet();
+            var bestaandeUnits = (await _db.Units.Where(u => u.ProjectId == d.Project.ProjectId).Select(u => u.Id).ToListAsync()).ToHashSet();
+            foreach (var sp in snap.P)
+                foreach (var unit in sp.Eenheden)
+                    if (bestaandeUnits.Contains(unit) && bezet.Add(unit))
+                    {
+                        var e = new BouwPlanningEenheid { BouwPlanningId = planningMap[sp.Id], UnitId = unit };
+                        _db.BouwPlanningEenheid.Add(e);
+                        d.Eenheden.Add(e);
+                    }
+            await _db.SaveChangesAsync();
+        }
 
         // 2. fases: ouders vóór kinderen
         int Diepte(SnapSectie s) { var n = 0; var p = s.Ouder; while (p != null) { n++; p = snap.S.FirstOrDefault(x => x.Id == p)?.Ouder; if (n > 50) break; } return n; }
@@ -2386,7 +2434,8 @@ public partial class PlanningService : IPlanningService
             s.TeltMeeVoorVoortgang = ss.TeltMee;
             s.UitvoerderCompanyId = ss.Uitvoerder;
             // Een planning die intussen verwijderd is, valt terug op de hoofdplanning.
-            s.BouwPlanningId = d.Planningen.Any(x => x.Id == ss.Planning) ? ss.Planning : (d.HoofdId != 0 ? d.HoofdId : null);
+            s.BouwPlanningId = planningMap.TryGetValue(ss.Planning, out var np) ? np
+                : d.Planningen.Any(x => x.Id == ss.Planning) ? ss.Planning : (d.HoofdId != 0 ? d.HoofdId : null);
             s.ParentSectieId = ss.Ouder is int o && sectieMap.TryGetValue(o, out var nieuwOuder) ? nieuwOuder : null;
             await _db.SaveChangesAsync();
             sectieMap[ss.Id] = s.Id;
@@ -2441,8 +2490,178 @@ public partial class PlanningService : IPlanningService
             foreach (var m in await _db.Mijlpaal.Where(m => m.BronBinding == 5 && m.BronRefId == oud && m.Projecttraject.ProjectId == d.Project.ProjectId).ToListAsync())
                 m.BronRefId = nieuw;
 
+        // 7. plannings die er toen nog niet waren, verdwijnen (hun fases en taken zijn in stap 4 al weg); de hoofdplanning blijft altijd
+        if (snap.P != null)
+        {
+            var teBehoudenP = planningMap.Values.ToHashSet();
+            foreach (var bp in d.Planningen.Where(p => !p.IsHoofd && !teBehoudenP.Contains(p.Id)).ToList())
+            {
+                _db.BouwPlanning.Remove(bp);
+                d.Planningen.Remove(bp);
+            }
+        }
+
         if (d.Kop != null) { d.Kop.VerletMeetellen = snap.Verlet; d.Kop.BasisVastgelegdOp = snap.BasisOp; }
         await _db.SaveChangesAsync();
         return null;
+    }
+
+    // ── Vorige versies (migratie 183) ──
+
+    /// <summary>Na deze commando's begint altijd een nieuwe versie, ook binnen het half uur: het zijn grote of moeilijk te herstellen ingrepen.</summary>
+    private static readonly HashSet<string> AltijdNieuweVersie = new(StringComparer.Ordinal)
+        { "importeren", "sjabloonToepassen", "verwijder", "planningVerwijder", "versieTerugzetten", "basisVastleggen" };
+
+    private const int VersieKwartier = 30;   // minuten (een half uur)
+    private const int MaxVersies = 150;
+
+    /// <summary>
+    /// Bewaart de stand van vóór een wijziging. Opeenvolgende wijzigingen van dezelfde gebruiker binnen een half uur vormen één versie
+    /// (de stand van vóór de eerste), zodat niet elke versleepte balk een versie wordt. Na de transactie en met rechtstreekse SQL:
+    /// faalt dit (bv. migratie 183 nog niet gedraaid), dan blijft de wijziging gewoon bewaard.
+    /// </summary>
+    private async Task BewaarVersieAsync(int projectId, string momentopname, string type, string? userId, int aantalTaken, DateOnly? einde)
+    {
+        try
+        {
+            var nu = DateTime.UtcNow;
+            if (!AltijdNieuweVersie.Contains(type))
+            {
+                var laatste = await _db.PlanningVersie.AsNoTracking().Where(v => v.ProjectId == projectId).OrderByDescending(v => v.Id)
+                    .Select(v => new { v.Id, v.UserId, v.LaatstGewijzigd, v.Aanleiding }).FirstOrDefaultAsync();
+                if (laatste != null && laatste.UserId == userId && laatste.LaatstGewijzigd > nu.AddMinutes(-VersieKwartier)
+                    && !AltijdNieuweVersie.Contains(laatste.Aanleiding ?? ""))
+                {
+                    await _db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.PlanningVersie SET LaatstGewijzigd = {nu} WHERE Id = {laatste.Id}");
+                    return;
+                }
+            }
+            await _db.Database.ExecuteSqlInterpolatedAsync($@"INSERT INTO dbo.PlanningVersie (ProjectId, CreatedDate, UserId, Aanleiding, AantalTaken, Einde, Momentopname, LaatstGewijzigd)
+VALUES ({projectId}, {nu}, {userId}, {type}, {aantalTaken}, {(einde is DateOnly e ? e.ToDateTime(TimeOnly.MinValue) : (DateTime?)null)}, {momentopname}, {nu})");
+            await _db.Database.ExecuteSqlInterpolatedAsync($@"DELETE FROM dbo.PlanningVersie WHERE ProjectId = {projectId}
+AND Id NOT IN (SELECT TOP ({MaxVersies}) Id FROM dbo.PlanningVersie WHERE ProjectId = {projectId} ORDER BY Id DESC)");
+        }
+        catch
+        {
+            // bewust genegeerd: zie samenvatting
+        }
+    }
+
+    private async Task<string?> VersieTerugzetten(Data d, PlanningCommando c)
+    {
+        if (c.Id is not int id) return "Kies een versie.";
+        string? snap;
+        try
+        {
+            snap = await _db.PlanningVersie.AsNoTracking().Where(v => v.Id == id && v.ProjectId == d.Project.ProjectId).Select(v => v.Momentopname).FirstOrDefaultAsync();
+        }
+        catch (DbException)
+        {
+            return "Vorige versies zijn nog niet beschikbaar: migratie 183 moet nog gedraaid worden.";
+        }
+        if (snap == null) return "Die versie bestaat niet meer.";
+        c.Momentopname = snap;
+        return await Herstel(d, c);
+    }
+
+    private static string AanleidingTekst(string? type) => type switch
+    {
+        "taakToevoegen" => "Taak toegevoegd",
+        "faseToevoegen" => "Fase toegevoegd",
+        "wijzig" => "Gewijzigd",
+        "verwijder" => "Verwijderd",
+        "verplaats" or "verschuifFase" => "Verplaatst",
+        "selectie" => "Selectie gewijzigd",
+        "voorgangerToevoegen" or "voorgangerVerwijderen" => "Voorgangers gewijzigd",
+        "basisVastleggen" => "Basislijn vastgelegd",
+        "verletMeetellen" => "Verlet aan of uit",
+        "herstel" => "Ongedaan gemaakt",
+        "versieTerugzetten" => "Vorige versie teruggezet",
+        "planningToevoegen" => "Planning toegevoegd",
+        "planningWijzig" => "Planning gewijzigd",
+        "planningVerwijder" => "Planning verwijderd",
+        "sjabloonToepassen" => "Sjabloon toegepast",
+        "importeren" => "Planning geïmporteerd",
+        _ => "Gewijzigd",
+    };
+
+    /// <summary>
+    /// De naam van wie de planning bewaarde. ModifiedByUserId (en de gebruiker in een versie) is de aanmeld-id: claim CpmClaims.UserId = Users.Id
+    /// als tekst, niet de gebruikerscode Users.UserId waarmee de keuzelijst Gebruikers werkt.
+    /// </summary>
+    private async Task<string?> GebruikerNaam(string? aanmeldId)
+    {
+        if (!int.TryParse(aanmeldId, out var id)) return null;
+        var g = await _db.Users.AsNoTracking().Where(u => u.Id == id).Select(u => new { u.Voornaam, u.Familienaam }).FirstOrDefaultAsync();
+        var naam = g == null ? "" : ((g.Voornaam ?? "") + " " + (g.Familienaam ?? "")).Trim();
+        return naam.Length > 0 ? naam : null;
+    }
+
+    public async Task<bool> VersieVerwijderen(int projectId, int versieId)
+    {
+        try
+        {
+            return await _db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM dbo.PlanningVersie WHERE Id = {versieId} AND ProjectId = {projectId}") > 0;
+        }
+        catch (DbException)
+        {
+            return false;
+        }
+    }
+    public async Task<PlanningVersiesAntwoord> Versies(int projectId, int overslaan = 0, int aantal = 20)
+    {
+        overslaan = Math.Max(0, overslaan);
+        aantal = Math.Clamp(aantal, 0, MaxVersies);
+        List<PlanningVersie> rijen;
+        int totaal;
+        try
+        {
+            var basis = _db.PlanningVersie.AsNoTracking().Where(v => v.ProjectId == projectId);
+            totaal = await basis.CountAsync();
+            rijen = await basis.OrderByDescending(v => v.Id).Skip(overslaan).Take(aantal)
+                .Select(v => new PlanningVersie { Id = v.Id, CreatedDate = v.CreatedDate, LaatstGewijzigd = v.LaatstGewijzigd, UserId = v.UserId, Aanleiding = v.Aanleiding, AantalTaken = v.AantalTaken, Einde = v.Einde })
+                .ToListAsync();
+        }
+        catch (DbException)
+        {
+            return new PlanningVersiesAntwoord { Beschikbaar = false, Max = MaxVersies };
+        }
+
+        // De huidige stand, zoals een versie ze zou bewaren: alle taken van alle plannings en het laatste einde.
+        var sectieIds = _db.PlanningSectie.AsNoTracking().Where(s => s.ProjectId == projectId && s.IsActief).Select(s => s.Id);
+        var taken = _db.PlanningTaak.AsNoTracking().Where(t => sectieIds.Contains(t.PlanningSectieId));
+        var huidigAantal = await taken.CountAsync();
+        var huidigEinde = await taken.MaxAsync(t => t.Einddatum);
+
+        // De gebruiker in een versie is de aanmeld-id (claim CpmClaims.UserId = Users.Id als tekst), niet de gebruikerscode Users.UserId.
+        var ids = rijen.Select(r => int.TryParse(r.UserId, out var x) ? x : (int?)null).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
+        var gebruikers = await _db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
+            .Select(u => new { u.Id, u.Voornaam, u.Familienaam }).ToListAsync();
+        var namen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in gebruikers)
+        {
+            var naam = ((g.Voornaam ?? "") + " " + (g.Familienaam ?? "")).Trim();
+            if (naam.Length > 0) namen[g.Id.ToString(CultureInfo.InvariantCulture)] = naam;
+        }
+        static string Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+        return new PlanningVersiesAntwoord
+        {
+            Beschikbaar = true,
+            Totaal = totaal,
+            Max = MaxVersies,
+            HuidigAantalTaken = huidigAantal,
+            HuidigEinde = huidigEinde?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Versies = rijen.Select(r => new PlanningVersieInfo
+            {
+                Id = r.Id,
+                Op = Utc(r.CreatedDate),
+                Tot = Utc(r.LaatstGewijzigd),
+                Naam = r.UserId != null && namen.TryGetValue(r.UserId, out var n) ? n : null,
+                Soort = r.Aanleiding,
+                Aanleiding = AanleidingTekst(r.Aanleiding),
+                AantalTaken = r.AantalTaken,
+                Einde = r.Einde?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            }).ToList(),
+        };
     }
 }
