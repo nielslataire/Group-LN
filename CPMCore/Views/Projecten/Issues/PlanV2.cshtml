@@ -59,9 +59,11 @@
 @{ menuVm.Mode = GlV2ProjectMenuMode.Phone; }
 @await Html.PartialAsync("GlV2/_ProjectInnerMenuV2", menuVm)
 
-<div class="gl-v2-pp-grid" id="gl-v2-pp-root" data-change-status-url="@Url.Action("ChangeStatus", "ProjectsIssues", new { projectId = idx.ProjectId })">
+<div class="gl-v2-pp-grid" id="gl-v2-pp-root" data-change-status-url="@Url.Action("ChangeStatus", "ProjectsIssues", new { projectId = idx.ProjectId })" data-move-pin-url="@Url.Action("MovePinV2", "ProjectsIssues", new { projectId = idx.ProjectId, id = 0 })">
+    <div class="gl-v2-pp-list-backdrop" id="pp-list-backdrop" aria-hidden="true"></div>
     <aside class="gl-v2-card gl-v2-pp-list">
         <div class="gl-v2-pp-list-head">
+            <button type="button" class="gl-v2-pp-list-close" id="pp-list-close" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button>
             <div class="gl-v2-field gl-v2-toolbar-search">
                 <div class="gl-v2-field-box"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="text" class="gl-v2-field-input" id="pp-search" placeholder="Zoek plan" autocomplete="off" aria-label="Zoek plan"></div>
             </div>
@@ -75,6 +77,7 @@
 
     <section class="gl-v2-card gl-v2-pp-main">
         <header class="gl-v2-pp-main-head">
+            <button type="button" class="gl-v2-pp-list-toggle" id="pp-list-toggle" aria-expanded="false" aria-controls="pp-list"><i class="ph ph-stack" aria-hidden="true"></i><span id="pp-list-toggle-label">Plan kiezen</span><i class="ph ph-caret-down" aria-hidden="true"></i></button>
             <div><h2 id="pp-title">Op plan</h2><p id="pp-sub"></p></div>
             <div class="gl-v2-pp-legend" aria-label="Legende">
                 <span><i data-status="8"></i>Concept</span><span><i data-status="9"></i>Ter goedkeuring</span><span><i data-status="13"></i>Goedgekeurd</span><span><i data-status="10"></i>Doorgestuurd</span>
@@ -82,7 +85,7 @@
             </div>
         </header>
         <div class="gl-v2-pp-viewer" id="pp-viewer"></div>
-        <p class="gl-v2-pp-hint" id="pp-hint">@(idx.CanWrite ? "Klik op het plan = nieuw punt hier" : "")</p>
+        <p class="gl-v2-pp-hint" id="pp-hint">@(idx.CanWrite ? "Tik op het plan = nieuw punt hier · pin lang indrukken en slepen = verplaatsen · twee vingers = zoomen" : "")</p>
     </section>
 
     <aside class="gl-v2-card gl-v2-pp-detail" id="pp-detail"></aside>

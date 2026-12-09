@@ -50,4 +50,25 @@
 .gl-v2-pp-file { font: 450 12.5px var(--gl-v2-font-sans); }
 
 @media (max-width: 1279.98px) { .gl-v2-pp-grid { grid-template-columns: 240px minmax(0, 1fr); } .gl-v2-pp-detail { grid-column: 1 / -1; } }
-@media (max-width: 767.98px) { .gl-v2-pp-grid { grid-template-columns: 1fr; } .gl-v2-pp-list { max-height: 260px; } }
+.gl-v2-pp-list-toggle, .gl-v2-pp-list-close, .gl-v2-pp-list-backdrop { display: none; }
+.gl-v2-pp-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3300; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px; background: var(--gl-v2-ink, #1c2a1c); color: #fff; font: 500 13px var(--gl-v2-font-sans); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); transition: opacity .4s; }
+.gl-v2-pp-toast.is-out { opacity: 0; }
+@media (max-width: 767.98px) {
+    .gl-v2-pp-grid { grid-template-columns: 1fr; gap: 10px; }
+    /* plan vult het scherm; de plannenlijst opent als bottom sheet */
+    .gl-v2-pp-viewer { margin: 0 8px; }
+    .gl-v2-pp-viewer .gl-v2-pv-scroll { height: calc(100dvh - 300px); min-height: 320px; }
+    .gl-v2-pp-main-head { padding: 10px 12px 6px; flex-direction: column; align-items: stretch; }
+    .gl-v2-pp-main-head h2 { font-size: 17px; }
+    .gl-v2-pp-legend, .gl-v2-pp-hint { display: none; }
+    .gl-v2-pp-list-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--gl-v2-hairline); border-radius: var(--gl-v2-radius-sm, 8px); background: var(--gl-v2-surface); font: 600 13px var(--gl-v2-font-sans); color: var(--gl-v2-ink); }
+    .gl-v2-pp-list-toggle span { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gl-v2-pp-list { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3200; max-height: 75dvh; border-radius: 16px 16px 0 0; transform: translateY(105%); transition: transform .22s ease-out; box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); }
+    .is-list-open .gl-v2-pp-list { transform: none; }
+    .gl-v2-pp-list-backdrop { display: block; position: fixed; inset: 0; z-index: 3150; background: rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .is-list-open .gl-v2-pp-list-backdrop { opacity: 1; pointer-events: auto; }
+    .gl-v2-pp-list-head { display: flex; align-items: center; gap: 8px; }
+    .gl-v2-pp-list-close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--gl-v2-muted-soft); order: 2; }
+    .gl-v2-pp-item { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .gl-v2-pp-list, .gl-v2-pp-list-backdrop { transition: none; } }
