@@ -282,27 +282,55 @@
     pointer-events: none;
 }
 
+/* Prijs staat in de tekstkolom (niet meer op de foto): linksonder op de foto staat "Verkocht x%",
+   rechtsboven de promobadge. Onderaan de tekst, zodat de prijzen van kaarten op één rij gelijk staan. */
 .kaart-prijs {
-    position: absolute;
-    bottom: 12px;
-    left: 14px;
-    color: #fff;
-    font-size: 15px;
+    margin-top: auto;
+    padding-top: 14px;
+    color: var(--tekst);
+    font-size: 19px;
     font-family: var(--font-serif);
     line-height: 1;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 .kaart-prijs-label {
-    font-size: 9px;
+    font-size: 10px;
     font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    opacity: 0.82;
+    color: var(--tekst-sub);
     display: block;
-    margin-bottom: 3px;
+    margin-bottom: 5px;
 }
+
+/* Promobadge (design-handoff "Promobadge - toepassing") */
+.kaart-promo,
+.uitgelicht-promo {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.kaart-promo {
+    top: 18px;
+    right: 18px;
+}
+
+.uitgelicht-promo {
+    top: 24px;
+    right: 28px;
+}
+
+/* Notitie onder de prijs van het uitgelichte project: 12-16 px ruimte */
+.uitgelicht-promo-note {
+    margin: 14px 0 22px;
+    max-width: 100%;
+}
+
+/* op één regel; past ze niet, dan wordt de ondertitel afgekapt in plaats van naar een tweede regel te gaan */
+.uitgelicht-promo-note .pb-note { max-width: 100%; gap: 10px; }
+.uitgelicht-promo-note .pb-note__t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 .kaart-pijl {
     position: absolute;
@@ -453,14 +481,15 @@
     text-align: center;
 }
 
+/* linksonder: rechtsboven is voor de promobadge */
 .kaart-verkocht-badge {
-    top: 10px;
-    right: 10px;
+    bottom: 12px;
+    left: 12px;
 }
 
 .uitgelicht-verkocht-badge {
-    top: 16px;
-    right: 16px;
+    bottom: 16px;
+    left: 16px;
 }
 
 .verkocht-badge-label {
@@ -842,4 +871,15 @@
     .cta-kaart {
         min-height: 200px;
     }
+}
+
+/* Promobadge kleiner op smalle schermen: elke zegel (kaart en uitgelicht project) wordt compact, de notitie onder de prijs verdwijnt */
+@media (max-width: 767px) {
+    .kaart-promo, .uitgelicht-promo { top: 12px; right: 12px; }
+    .kaart-promo .pb-seal, .uitgelicht-promo .pb--groot .pb-seal { width: 104px; height: 104px; }
+    .kaart-promo .pb-seal__ring, .uitgelicht-promo .pb-seal__ring { inset: 5px; }
+    .kaart-promo .pb-seal__v, .uitgelicht-promo .pb--groot .pb-seal__v { font-size: 33px; }
+    .kaart-promo .pb-seal__k, .uitgelicht-promo .pb--groot .pb-seal__k { margin-top: 4px; font-size: 10px; letter-spacing: 1.5px; }
+    .kaart-promo .pb-seal__s, .uitgelicht-promo .pb--groot .pb-seal__s { margin-top: 3px; max-width: 78px; font-size: 10px; }
+    .uitgelicht-promo-note { display: none; }
 }

@@ -171,6 +171,8 @@ namespace ServiceCore
                         // Wijzigingsopdracht-lijn waar deze factuurregel bij hoort: de facturatiepagina (InvoicingV2) en MakeInvoicesCO rekenen
                         // hiermee het al gefactureerde bedrag per lijn uit. Zonder dit bleef een lijn voor altijd "te factureren" staan.
                         ChangeOrderDetailId = l.ChangeOrderDetailId,
+                        // Termijn van het WO-facturatieplan: zo ziet het WO-scherm welke termijn gefactureerd is.
+                        ChangeOrderPaymentTermId = l.ChangeOrderPaymentTermId,
                         // ConstructionValued blijft null
                     });
                 }
@@ -683,12 +685,22 @@ namespace ServiceCore
                 invoice.Prepaid = bo.IsPrepaid;
 
 
+                // De termijnkoppeling van WO-lijnen (facturatieplan) zit niet in het bewerkformulier: onthoud ze per
+                // WO-lijn vóór de lijnen vervangen worden, anders is de termijn na elke bewerking van het concept weer "niet gefactureerd".
+                var termByDetail = invoice.InvoicesDetails
+                    .Where(d => d.ChangeOrderDetailId.HasValue && d.ChangeOrderPaymentTermId.HasValue)
+                    .GroupBy(d => d.ChangeOrderDetailId!.Value)
+                    .ToDictionary(g => g.Key, g => g.First().ChangeOrderPaymentTermId);
+
                 if (invoice.InvoicesDetails.Any())
                     _db.InvoicesDetails.RemoveRange(invoice.InvoicesDetails);
 
                 await _uow.SaveChangesAsync(ct);
 
                 bo.Lines ??= new List<InvoiceLineBO>();
+                foreach (var tl in bo.Lines)
+                    if (!tl.ChangeOrderPaymentTermId.HasValue && tl.ChangeOrderDetailId is int tdid && termByDetail.TryGetValue(tdid, out var tid))
+                        tl.ChangeOrderPaymentTermId = tid;
                 var sign = bo.IsCreditNote ? -1m : 1m;
 
                 foreach (var l in bo.Lines)
@@ -735,7 +747,8 @@ namespace ServiceCore
                         // zoals CreateWithLinesAsync: aantal en eenheidsprijs mee bewaren (anders waren ze na elke bewerking van een concept weg)
                         Quantity = l.UnitPrice.HasValue ? l.Quantity : (decimal?)null,
                         UnitPrice = l.UnitPrice,
-                        ChangeOrderDetailId = l.ChangeOrderDetailId
+                        ChangeOrderDetailId = l.ChangeOrderDetailId,
+                        ChangeOrderPaymentTermId = l.ChangeOrderPaymentTermId
                     });
                 }
 

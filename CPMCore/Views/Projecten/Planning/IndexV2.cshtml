@@ -93,6 +93,9 @@
         <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-sj" data-subtitle="sjabloon gebruiken of deze planning bewaren">
             <i class="ph ph-copy" aria-hidden="true"></i>Sjablonen
         </button>
+        <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-versies" data-subtitle="terug naar een eerdere stand van de planning">
+            <i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Vorige versies
+        </button>
         <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-extra js-pl-q-instel" data-subtitle="naam, woningen en startdatum, of verwijderen">
             <i class="ph ph-gear-six" aria-hidden="true"></i>Instellen
         </button>
@@ -409,6 +412,8 @@
 
 <div class="gl-v2-menu" id="gl-v2-pl-menu" role="menu" aria-label="Acties voor deze rij"></div>
 <div class="gl-v2-menu" id="gl-v2-pl-sjmenu" role="menu" aria-label="Sjablonen"></div>
+<div class="gl-v2-menu" id="gl-v2-pl-exmenu" role="menu" aria-label="Exporteren"></div>
+<div class="gl-v2-menu" id="gl-v2-pl-kopmenu" role="menu" aria-label="Meer acties voor deze planning"></div>
 <div class="gl-v2-menu" id="gl-v2-pl-aannmenu" role="menu" aria-label="Uitvoerder kiezen"></div>
 @* Gsm-bladen (64p/64r): planningkeuze, taak en sjablonen; gevuld en geopend door gl-v2-projecten-planning.js *@
 <div class="gl-v2-menu gl-v2-pl-m-blad" id="gl-v2-pl-m-pick" role="menu" aria-label="Planning kiezen"></div>
@@ -465,6 +470,30 @@
         </div>
     </div>
 
+    @* Vorige versies (69r): "Nu" bovenaan, per dag gegroepeerd, verschil met nu, bevestigen in de rij (computer) of in een blad (gsm).
+       Computer: venster · tablet: blad van onderen · gsm: eigen scherm. *@
+    <div class="modal fade gl-v2-modal-form gl-v2-pl-vs-modal" id="gl-v2-pl-vs" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-vs-titel">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-md-down">
+            <div class="modal-content">
+                <span class="gl-v2-pl-vs-grab" aria-hidden="true"></span>
+                <div class="modal-header">
+                    <button type="button" class="gl-v2-icon-btn gl-v2-pl-vs-terug" data-bs-dismiss="modal" aria-label="Terug"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                    <div class="gl-v2-pl-vs-kop"><span class="gl-v2-pl-vs-kick">Planning</span><h2 class="modal-title" id="gl-v2-pl-vs-titel">Vorige versies</h2><p class="gl-v2-pl-vs-sub">Alle plannings van dit project</p></div>
+                    <button type="button" class="gl-v2-modal-close" data-bs-dismiss="modal" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="gl-v2-pl-vs-intro"><i class="ph ph-info" aria-hidden="true"></i><span>Vóór elke wijziging bewaart CPM hoe de planning eruitzag. Wijzigingen van dezelfde persoon binnen een half uur vormen één versie. <b>Terugzetten geldt voor alle plannings van dit project</b> en is zelf ook weer ongedaan te maken.</span></div>
+                    <div class="gl-v2-pl-vs-cnt" id="gl-v2-pl-vs-cnt" hidden></div>
+                    <div id="gl-v2-pl-vs-lijst" class="gl-v2-pl-vs-lijst" aria-live="polite"></div>
+                </div>
+                <div class="modal-footer">
+                    <span class="gl-v2-pl-vs-sum">Bewaart automatisch · niets te doen</span>
+                    <span class="gl-v2-pl-vs-sp"></span>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-secondary" data-bs-dismiss="modal">Sluiten</button>
+                </div>
+            </div>
+        </div>
+    </div>
     @* Iemand anders wijzigde intussen (59c): wat veranderde, en samenvoegen of hun versie nemen *@
     <div class="modal fade gl-v2-modal-form" id="gl-v2-pl-cf" tabindex="-1" aria-hidden="true" aria-labelledby="gl-v2-pl-cf-titel" data-bs-backdrop="static" data-bs-keyboard="false">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
@@ -807,6 +836,8 @@
         "schijfKoppelUrl": "@Url.Action("SchijfKoppeling", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "projectSjablonenUrl": "@Url.Action("ProjectSjablonen", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "exportUrl": "@Url.Action("Export", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "versiesUrl": "@Url.Action("Versies", "ProjectPlanning", new { projectId = Model.ProjectId })",
+        "versieVerwijderUrl": "@Url.Action("VersieVerwijderen", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "afdrukUrl": "@Url.Action("Afdruk", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "aannemerMailUrl": "@Url.Action("AannemerMail", "ProjectPlanning", new { projectId = Model.ProjectId })",
         "aannemerPdfUrl": "@Url.Action("AannemerPdf", "ProjectPlanning", new { projectId = Model.ProjectId })",

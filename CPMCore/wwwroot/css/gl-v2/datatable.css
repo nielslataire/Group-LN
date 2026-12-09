@@ -10,3 +10,14 @@
 .gl-v2 .dt-paging .page-link { width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--gl-v2-radius-s, 7px); border: 1px solid var(--gl-v2-hairline); background: var(--gl-v2-surface); color: var(--gl-v2-muted-soft); font: 600 12px var(--gl-v2-font-sans); }
 .gl-v2 .dt-paging .page-link:hover { background: var(--gl-v2-hover-tint); border-color: var(--gl-v2-primary); color: var(--gl-v2-primary); }
 .gl-v2 .dt-paging .pagination { display: flex; align-items: center; gap: 6px; margin: 0; }
+
+/* De Bootstrap-5-bundel van DataTables (datatables-2.2.2) vervangt de rijklasse .dt-layout-row door "row mt-2 justify-content-between":
+   de regels hierboven op .dt-layout-row slaan daardoor nooit aan. Gevolg: de tabelkop kreeg 8px marge boven en 12px gutter links en
+   rechts, en de voettekst had geen lucht onderaan. Facturen, Klanten, Leveranciers, Marktanalyse, Contracten en Klanten-detail vangen dat op met padding-bottom op
+   hun kaart en staan hier bewust buiten (hun paginalengte rekent met die hoogte). Voor kaarten ZONDER zo'n compensatie (Offertes &
+   wijzigingen, Contacten, Punten, en elke kaart met .gl-v2-dt-card) dezelfde regels op de structuur (eerste/laatste kind van
+   .dt-container), ongeacht de klassen. */
+.gl-v2 :is(.gl-v2-co2-card, .gl-v2-ct-card, .gl-v2-pt-card, .gl-v2-dt-card) .dt-container > .row { margin: 0 !important; --bs-gutter-x: 0; --bs-gutter-y: 0; }
+.gl-v2 :is(.gl-v2-co2-card, .gl-v2-ct-card, .gl-v2-pt-card, .gl-v2-dt-card) .dt-container > .row > * { padding-left: 0; padding-right: 0; margin-top: 0; }
+.gl-v2 :is(.gl-v2-co2-card, .gl-v2-ct-card, .gl-v2-pt-card, .gl-v2-dt-card) .dt-container > .row:first-child:not(:last-child) { display: none; }
+.gl-v2 :is(.gl-v2-co2-card, .gl-v2-ct-card, .gl-v2-pt-card, .gl-v2-dt-card) .dt-container > .row:last-child:not(:first-child) { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0 16px !important; flex: none; border-top: 1px solid var(--gl-v2-hairline); }

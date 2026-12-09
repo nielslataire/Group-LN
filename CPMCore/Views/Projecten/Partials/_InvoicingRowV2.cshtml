@@ -34,8 +34,8 @@
                 }
                 else
                 {
-                    <input type="checkbox" class="js-inv-post js-inv-co" id="gl-v2-inv-co-@row.ChangeOrderDetailId" data-account-id="@account.ClientAccountId" data-co-id="@row.ChangeOrderId" data-detail-id="@row.ChangeOrderDetailId" data-amount="@Inv(row.Amount)" aria-label="@row.Description selecteren" />
-                    <label for="gl-v2-inv-co-@row.ChangeOrderDetailId"></label>
+                    <input type="checkbox" class="js-inv-post js-inv-co" id="gl-v2-inv-co-@row.ChangeOrderDetailId-@(row.ChangeOrderPaymentTermId ?? 0)" data-account-id="@account.ClientAccountId" data-co-id="@row.ChangeOrderId" data-detail-id="@row.ChangeOrderDetailId" data-term-id="@(row.ChangeOrderPaymentTermId ?? 0)" data-percentage="@Inv(row.Percentage)" data-amount="@Inv(row.Amount)" aria-label="@row.Description selecteren" />
+                    <label for="gl-v2-inv-co-@row.ChangeOrderDetailId-@(row.ChangeOrderPaymentTermId ?? 0)"></label>
                 }
             </span>
         }
@@ -67,6 +67,6 @@
         }
     </td>
     <td class="gl-v2-inv-muted" data-label="Moment">@if (row.IsAkte) { <span class="gl-v2-inv-moment-akte"><i class="ph ph-files" aria-hidden="true"></i> bij de akte</span> } else { @row.Moment }</td>
-    <td class="is-right gl-v2-inv-tabular" data-label="%">@(row.IsStage || row.IsBlocked ? Pct(row.Percentage) + " %" : "")</td>
+    <td class="is-right gl-v2-inv-tabular" data-label="%">@(row.IsStage || row.IsBlocked || row.IsTermRow ? Pct(row.Percentage) + " %" : "")</td>
     <td class="is-right gl-v2-inv-tabular @(row.IsBlocked ? "gl-v2-inv-muted" : "")" data-label="Excl. btw">@Eur(row.Amount)</td>
 </tr>

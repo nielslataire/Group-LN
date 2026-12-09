@@ -60,7 +60,18 @@ Public Class ProjectPageV4Model
 
     ' Volgorde van de sorteerbare blokken (sleutels: story, architecture, homes, location, buildphase, buy, faq).
     ' De intro staat altijd bovenaan, het contactformulier altijd onderaan.
-    Public Property BlockOrder As New List(Of String) From {"story", "architecture", "comfort", "homes", "documents", "location", "buildphase", "buy", "faq"}
+    Public Property BlockOrder As New List(Of String) From {"story", "architecture", "comfort", "homes", "promo", "documents", "location", "buildphase", "buy", "faq"}
+
+    ' Promobadge (zegel op het beeld, lint in de intro, regel onder de prijslijst) en het uitlegblok "Actie" (sleutel "promo").
+    ' Promo = Nothing: geen actieve badge vandaag. PromoBlockVisible = het blok staat aan in CPMCore.
+    Public Property Promo As ProjectPromo
+    Public Property PromoBlockVisible As Boolean = True
+
+    Public ReadOnly Property PromoExplainShown As Boolean
+        Get
+            Return Promo IsNot Nothing AndAlso PromoBlockVisible AndAlso Promo.HasExplain
+        End Get
+    End Property
 
     ' ── Blokken ──
     Public Property Intro As V4IntroBlock

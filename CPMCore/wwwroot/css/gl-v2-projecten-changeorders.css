@@ -147,6 +147,11 @@
    getal sorteren maar geen bedrag tonen (Nr., Verloop) blijven links. */
 .gl-v2-co2-table-scroll .dt-container .row { margin: 0; }
 .gl-v2-co2-table-scroll .dt-container .dt-layout-cell { padding-left: 0; padding-right: 0; }
+/* Het zoekveld van de tabel zelf is verborgen: de gezamenlijke zoekbalk bovenaan stuurt beide tabellen (offertes en wijzigingsopdrachten). */
+.gl-v2-co2-table-scroll .dt-container .dt-search { display: none; }
+/* Voettekst in lijn met de eerste kolom (20px) */
+.gl-v2 .gl-v2-co2-card .dt-info { padding-left: 20px; }
+.gl-v2 .gl-v2-co2-card .dt-paging { padding-right: 20px; }
 .gl-v2 .gl-v2-co2-table-scroll table.gl-v2-co2-table { margin: 0 !important; }
 .gl-v2 .gl-v2-co2-table th.dt-type-numeric:not(.is-right), .gl-v2 .gl-v2-co2-table td.dt-type-numeric:not(.is-right) { text-align: left; }
 .gl-v2 .gl-v2-co2-table th.is-right { text-align: right; }

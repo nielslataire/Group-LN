@@ -203,6 +203,8 @@ public partial class cpmRunningContext : DbContext
 
     public virtual DbSet<ProjectPlanning> ProjectPlanning { get; set; }
 
+    public virtual DbSet<PlanningVersie> PlanningVersie { get; set; }
+
     public virtual DbSet<BouwPlanning> BouwPlanning { get; set; }
 
     public virtual DbSet<BouwPlanningEenheid> BouwPlanningEenheid { get; set; }
@@ -2596,6 +2598,15 @@ public partial class cpmRunningContext : DbContext
                 .HasForeignKey(d => d.ProjectId)
                 .OnDelete(DeleteBehavior.NoAction)
                 .HasConstraintName("FK_ProjectPlanning_Project");
+        });
+
+        modelBuilder.Entity<PlanningVersie>(entity =>
+        {
+            entity.ToTable("PlanningVersie");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.UserId).HasMaxLength(450);
+            entity.Property(e => e.Aanleiding).HasMaxLength(40);
+            entity.Property(e => e.Momentopname).IsRequired();
         });
 
         modelBuilder.Entity<PlanningTaak>(entity =>

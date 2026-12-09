@@ -1,0 +1,111 @@
+/* Promobadge (design-handoff "Promobadge - toepassing"): zegel / lint / pill in toon goud / groen / wit, met optionele
+   i-knop en infovenster. HTML: PromoBadgeHtml.Render (Models/Projects/ProjectPromoReader.vb), gedrag: Scripts/promobadge.js. */
+
+.pb {
+    --pb-serif: 'Playfair Display', Georgia, serif;
+    --pb-a-bg: #1C271B; --pb-a-tx: #fff; --pb-b-bg: #D8BC85; --pb-b-tx: #1C271B; --pb-sub: #1C271B;
+    --pb-div: rgba(28, 39, 27, .3); --pb-z-bg: #D8BC85; --pb-z-tx: #1C271B; --pb-z-ring: rgba(28, 39, 27, .35);
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+    text-align: left;
+    font-family: 'Avenir', 'Open Sans', sans-serif;
+    line-height: normal;
+    letter-spacing: normal;
+    text-transform: none;
+}
+.pb--groen { --pb-a-bg: #C9A96E; --pb-a-tx: #2C3B2A; --pb-b-bg: #00532D; --pb-b-tx: #fff; --pb-sub: rgba(255, 255, 255, .86); --pb-div: rgba(255, 255, 255, .28); --pb-z-bg: #00532D; --pb-z-tx: #fff; --pb-z-ring: rgba(201, 169, 110, .85); }
+.pb--wit   { --pb-a-bg: #00532D; --pb-a-tx: #fff; --pb-b-bg: #fff; --pb-b-tx: #2C3B2A; --pb-sub: #5a6b58; --pb-div: rgba(0, 83, 45, .2); --pb-z-bg: #fff; --pb-z-tx: #00532D; --pb-z-ring: rgba(0, 83, 45, .35); }
+
+.pb-a { background: var(--pb-a-bg); color: var(--pb-a-tx); font-family: var(--pb-serif); font-weight: 500; line-height: 1; white-space: nowrap; }
+.pb-sub { color: var(--pb-sub); }
+
+/* ── Zegel: enkel op een beeld, de hele zegel is de link (geen i-knop: die raakt het beeld en de sliderpijlen) ── */
+.pb-seal {
+    position: relative;
+    width: 116px; height: 116px;
+    border-radius: 50%;
+    background: var(--pb-z-bg); color: var(--pb-z-tx);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    transform: rotate(-6deg);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
+}
+.pb--flat .pb-seal { transform: none; }
+.pb-seal__ring { position: absolute; inset: 7px; border-radius: 50%; border: 1px solid var(--pb-z-ring); pointer-events: none; }
+.pb-seal__v { font-family: var(--pb-serif); font-weight: 500; font-size: 38px; line-height: .9; }
+.pb-seal__k { margin-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; line-height: 1; }
+.pb-seal__s { margin-top: 6px; max-width: 80px; font-size: 11px; line-height: 1.15; color: var(--pb-sub); }
+.pb--groot .pb-seal { width: 148px; height: 148px; }
+.pb--groot .pb-seal__v { font-size: 50px; }
+.pb--groot .pb-seal__k { font-size: 14px; }
+.pb--groot .pb-seal__s { max-width: 100px; }
+.pb-seal__link { position: absolute; inset: 0; border-radius: 50%; }
+.pb-seal__link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* ── Notitie: rustige regel onder een prijs, in de intro of in de voet van de prijslijst ── */
+.pb--notitie { color: #2C3B2A; }
+.pb-note { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.pb-note__v { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--pb-z-bg); color: var(--pb-z-tx); display: flex; align-items: center; justify-content: center; font-family: var(--pb-serif); font-weight: 500; font-size: 14px; line-height: 1; }
+.pb-note__t { font-size: 14px; line-height: 1.4; }
+.pb-note__t strong { font-weight: 700; }
+.pb-note__t .pb-sub { color: #5a6b58; }
+.pb--notitie > .pb-note > .pb-info { flex: 0 0 32px; box-sizing: border-box; width: 32px; min-width: 32px; height: 32px; min-height: 32px; border-radius: 50% !important; aspect-ratio: 1; background: #fff; color: #00532D; border: 1px solid rgba(0, 83, 45, .25); font-size: 14px; }
+.pb--notitie > .pb-note > .pb-info:hover { border-color: #00532D; background: #F2F5EF; }
+
+/* ── Lint ── */
+.pb-ribbon { display: inline-flex; align-items: stretch; min-height: 52px; border-radius: 6px; overflow: hidden; max-width: 100%; }
+.pb-ribbon > .pb-a { display: flex; align-items: center; padding: 0 16px; font-size: 27px; }
+.pb-ribbon__b { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 18px 8px 14px; background: var(--pb-b-bg); color: var(--pb-b-tx); min-width: 0; }
+.pb-ribbon__t { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; line-height: 1.1; }
+.pb-ribbon__b .pb-sub { font-size: 13px; line-height: 1.2; }
+.pb--groot .pb-ribbon { min-height: 64px; }
+.pb--groot .pb-ribbon > .pb-a { padding: 0 20px; font-size: 34px; }
+.pb-ribbon > .pb-info {
+    width: 46px; flex: none;
+    background: var(--pb-b-bg); color: var(--pb-b-tx);
+    border: none; border-left: 1px solid var(--pb-div); border-radius: 0;
+}
+.pb-ribbon > .pb-info:hover { filter: brightness(.94); }
+.pb-ribbon > .pb-info .pb-info__i { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.pb--opbeeld .pb-ribbon, .pb--opbeeld .pb-pill { box-shadow: 0 10px 28px rgba(0, 0, 0, .28); }
+
+/* ── Pill ── */
+.pb-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; max-width: 100%; padding: 3px 6px 3px 3px; border-radius: 20px; background: var(--pb-b-bg); color: var(--pb-b-tx); font-size: 12px; }
+.pb-pill > .pb-a { border-radius: 16px; padding: 6px 10px; font-size: 15px; }
+.pb-pill__txt { padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pb-pill__txt b { font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+.pb-pill__txt .pb-sub { font-size: 13px; }
+.pb-pill > .pb-info { width: 28px; height: 28px; flex: none; border-radius: 50%; background: transparent; color: var(--pb-b-tx); border: 1.5px solid var(--pb-div); font-size: 13px; }
+.pb-pill > .pb-info:hover { border-color: currentColor; }
+
+/* ── i-knop (gedeeld) ── */
+.pb-info { display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; cursor: pointer; font-family: var(--pb-serif); font-style: italic; font-weight: 600; line-height: 1; }
+.pb-info:focus-visible { outline: 2px solid #C9A96E; outline-offset: 2px; }
+
+/* ── Infovenster (promobadge.js zet het bij openen in <body> en positioneert het naast de knop) ── */
+.pb-pop {
+    position: fixed; z-index: 1060;
+    display: block;
+    width: min(340px, calc(100vw - 24px));
+    background: #fff; color: #2C3B2A;
+    border: 1px solid rgba(0, 83, 45, .15); border-top: 3px solid #C9A96E; border-radius: 6px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .20);
+    padding: 20px 22px 22px;
+    font-family: 'Avenir', 'Open Sans', sans-serif;
+    text-align: left; white-space: normal; text-transform: none; letter-spacing: normal;
+}
+.pb-pop[hidden] { display: none; }
+.pb-pop__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pb-pop__title { font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: 20px; line-height: 1.25; }
+.pb-pop__close { flex-shrink: 0; width: 36px; height: 36px; margin: -6px -8px 0 0; border-radius: 50%; background: #fff; border: 1px solid rgba(0, 83, 45, .2); color: #2C3B2A; font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+.pb-pop__close:hover { background: #F2F5EF; }
+.pb-pop__text { display: block; margin-top: 10px; font-size: 14px; line-height: 1.65; color: #5a6b58; white-space: pre-line; }
+.pb-pop__link { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 700; color: #00532D; text-decoration: underline; text-underline-offset: 3px; }
+.pb-pop__link:hover { color: #006638; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .pb-pop:not([hidden]) { animation: pb-pop-in .16s ease-out backwards; }
+    @keyframes pb-pop-in { from { opacity: 0; transform: translateY(-4px); } }
+}
+@media print { .pb-info, .pb-pop { display: none !important; } }

@@ -66,6 +66,46 @@ public partial class ProjectWebsite
 
     public decimal? LocationLng { get; set; }
 
+    // Promobadge (zegel / lint / pill), zie _migrations/184_ProjectWebsitePromo.sql
+    public bool PromoActive { get; set; }
+
+    public DateTime? PromoFrom { get; set; }
+
+    public DateTime? PromoUntil { get; set; }
+
+    // goud | groen | wit
+    public string PromoTone { get; set; }
+
+    public bool PromoTilt { get; set; } = true;
+
+    public string PromoValue { get; set; }
+
+    public string PromoShort { get; set; }
+
+    public string PromoTitle { get; set; }
+
+    public string PromoSubtitle { get; set; }
+
+    public string PromoInfoTitle { get; set; }
+
+    public string PromoInfoText { get; set; }
+
+    public string PromoInfoLinkText { get; set; }
+
+    public string PromoPriceNote { get; set; }
+
+    // {"listSeal":true,"listText":true,"detailSeal":true,"detailRibbon":true,"detailPriceList":true}
+    public string PromoPlacesJson { get; set; }
+
+    // Uitlegblok "Actie" op de projectpagina
+    public string PromoExplainTitle { get; set; }
+
+    public string PromoExplainText { get; set; }
+
+    public string PromoExplainNote { get; set; }
+
+    public string PromoExplainCta { get; set; }
+
     public DateTime UpdatedOn { get; set; }
 
     public virtual Project Project { get; set; }
@@ -159,6 +199,17 @@ public partial class ProjectWebsiteFaq
     public int ProjectId { get; set; }
     public string Question { get; set; }
     public string Answer { get; set; }
+    public int SortOrder { get; set; }
+    public virtual Project Project { get; set; }
+}
+
+// Voorwaarde (titel + tekst) in het uitlegblok van de promobadge.
+public partial class ProjectWebsitePromoCondition
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public string Title { get; set; }
+    public string Text { get; set; }
     public int SortOrder { get; set; }
     public virtual Project Project { get; set; }
 }

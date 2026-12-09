@@ -9,6 +9,7 @@ Overzicht van wat nog gebouwd moet worden. Nieuwe features krijgen onderaan het 
 | 1 | Werf-app: offline werken op de werf (app, optie 2) | Uit te werken | 01/12/2026 | [Analyse](OFFLINE_ANALYSE.md) |
 | 2 | Documentencentrum: facturen via Peppol, goedkeuringsflow, doorsturen naar Octopus | Uit te werken | 01/12/2026 | – |
 | 3 | Tijdsregistratie met geofencing: bureel en werven, regie naar facturatie | Uit te werken, **dringend (2027)** | 03/12/2026 | – |
+| 4 | Outlook en Mijn taken: koppeling afwerken | Idee | 09/12/2026 | – |
 
 ## Hier hervatten (stand 03/12/2026)
 
@@ -159,6 +160,30 @@ Er is nog niets gebouwd; enkel analyse en afbakening.
 - Altijd ook manueel registreren kunnen, en locatie kunnen uitzetten.
 - Arbeidstijd (wettelijk) en regie-uren (facturatie) zijn aparte gegevens; het tweede wordt uit het eerste voorgesteld.
 
+**Referenties (nagezocht 09/12/2026, vooral info van de aanbieders zelf, niet getest)**
+
+| App | Wat bruikbaar is |
+|---|---|
+| Jibble | Automatisch in- en uitklokken bij de zonegrens, straal ± 300 m, vraagt locatie "Altijd" + meldingen, op Android batterijbesparing uit, registraties offline bewaard en later gesynchroniseerd. Beste referentie voor het automatische gedrag |
+| EasyHours (BE) | Zone tekenen per werf (voorbeeld 250 m), herinneringen bij aankomst en vertrek, GPS-export |
+| Libaro (BE) | Registratie start automatisch bij aankomst op de werf, onderaannemers dienen uren in ter goedkeuring, gekoppeld aan facturatie. Dichtst bij fase B |
+| tijdregistratie-systeem.be | Zone (± 150 m) enkel gecontroleerd op het moment van inklokken, geen automatische registratie |
+| busybusy, Connecteam | Manueel inklokken met GPS-stempel, resp. route volgen tijdens het werk (niet wat we willen) |
+| Done-it (Antwerpen), Bouwsoft | Geofencing niet bevestigd; nog na te kijken |
+
+**Aanpak voor betrouwbare geofencing (app-schil, fase C)**
+
+Mogelijk, maar nooit perfect: het besturingssysteem bepaalt de timing.
+
+- Het OS bewaakt de zones (regio-monitoring), geen eigen GPS-lus. Dat is betrouwbaarder en verbruikt weinig batterij. Vraagt een native plugin.
+- Zones minstens 100-150 m, liefst 200-300 m, straal per locatie instelbaar. Meldingen kunnen minuten te laat komen.
+- iOS: locatie "Altijd" vereist; max. 20 zones (na te kijken), dus enkel de dichtstbijzijnde bewaken en de lijst verversen. Android ± 100 zones, maar fabrikanten (Samsung, Xiaomi, Huawei) doden apps op de achtergrond.
+- Bij openen of tik altijd controleren: ben ik nu in een zone, en klopt dat met de laatste melding? Zo worden gemiste meldingen opgevangen.
+- Medewerker bevestigt (al beslist), met een korte drempel van enkele minuten tegen heen-en-weer op de zonegrens.
+- Scherm dat uitlegt waarom "Altijd" nodig is, plus controle op de instellingen en melding als locatie uit staat of de app weggeveegd is.
+- Gebeurtenissen bewaren met tijdstip en nauwkeurigheid, ook offline.
+- Vroeg testen op echte toestellen, met meerdere Android-merken. Verwachting: niveau van Jibble en EasyHours, met af en toe een late of gemiste melding die de manuele correctie opvangt.
+
 **Nog uit te werken**
 
 - [ ] Juridisch nakijken: wie valt onder de plicht, wat moet geregistreerd worden, privacy
@@ -167,6 +192,7 @@ Er is nog niets gebouwd; enkel analyse en afbakening.
 - [ ] Fase B (6-9 mandagen): voorstel regie-uren uit de registratie, reistijd (rekenregels hierboven) en km, naar de selectielijst waar de opsteller van de factuur controleert; geen dubbels met Outlook en timer
 - [ ] Fase C (7-10 mandagen, bovenop de app-basis): automatische geofencing met meldingen, offline wachtrij, testen op iPhone en Android
 - [ ] Help-artikels en informatie voor medewerkers
+- [ ] Functiepagina's van EasyHours en Libaro lezen en nagaan welke schermen we kunnen overnemen; Done-it nakijken (geofencing, API, prijs)
 
 **Beslist (03/12/2026)**
 
@@ -198,3 +224,34 @@ Aandachtspunt: de werkelijke reistijd is enkel te meten tussen verlaten van het 
 - Ziet een leidinggevende waar iemand is?
 - Privé-toestellen: wat als iemand geen locatie op de achtergrond toestaat (manueel, toestel van de zaak, vergoeding)?
 - Is Checkinatwork op jullie werven van toepassing?
+
+---
+
+## 4. Outlook en Mijn taken: koppeling afwerken
+
+**Doel:** de koppeling tussen Outlook en de module Mijn taken is nog niet helemaal uitgewerkt en afgewerkt. Eerst nagaan wat er ontbreekt, dan afbakenen.
+
+**Bestaat al** (uit het geheugen van 26/10/2026, niet opnieuw nagekeken in de code)
+
+| Onderdeel | Toestand |
+|---|---|
+| Outlook-agenda in Mijn taken | `GraphCalendarService` leest de agenda, enkel lezen, in Vandaag en Week |
+| Graph-rechten | `Calendars.Read` (Application) met admin consent; `ApplicationAccessPolicy` nog **niet** ingesteld |
+| Terugschrijven van taakblokken naar Outlook | Niet gebouwd (zou `Calendars.ReadWrite` vragen) |
+| Regie-uur goedkeuren vanuit een Outlook-afspraak | Aanwezig (zie feature 3) |
+| Mijn taken zelf (Vandaag, Week, Inbox, Overzicht, timer) | Gebouwd 26/10/2026, niet browser-getest, migratie 120 |
+| Help-artikels | Aanwezig voor Vandaag, Week, Inbox en Outlook-sync |
+
+**Nog uit te werken**
+
+- [ ] Nagaan wat er concreet ontbreekt of niet werkt (door Niels aan te vullen)
+- [ ] Mijn taken en de Outlook-koppeling in de browser testen
+- [ ] Beslissen of taken en blokken naar Outlook terugschrijven (en dan `Calendars.ReadWrite`)
+- [ ] `ApplicationAccessPolicy` instellen vóór live (zelfde als de mailtoegang)
+- [ ] Help-artikels bijwerken
+
+**Open vragen**
+
+- Wat werkt vandaag niet of voelt onaf aan?
+- Moet de koppeling in één richting (Outlook naar taken) blijven, of in twee richtingen?
+- Moeten Outlook-afspraken taken kunnen worden, en omgekeerd?

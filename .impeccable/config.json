@@ -56,6 +56,15 @@
         ],
         "createdAt": "2026-12-04T16:29:11.460Z",
         "reason": "Claude: false positive, .gl-v2-pl-pjs-balk i.is-over border-left is the deadline tick inside an 8px duration bar (design-handoff 69e), not a card side accent"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "WWWCOPRO/Content/promobadge.css"
+        ],
+        "createdAt": "2026-12-09T10:43:15.142Z",
+        "reason": "design-handoff Promobadge specifies the infovenster with a 3px gold top border and 6px radius; copied as designed by the user's design"
       }
     ]
   }

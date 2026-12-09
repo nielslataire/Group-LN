@@ -67,6 +67,11 @@
             </div>
         </div>
     }
+    else if (Model.Kind == "promo")
+    {
+        <div class="gl-v2-field web-rep-person"><div class="gl-v2-field-box"><input type="text" name="@(n + ".Title")" value="@Model.Title" maxlength="120" class="gl-v2-field-input" placeholder="Voorwaarde, bv. Maximaal 175 m² bewoonbaar" autocomplete="off" aria-label="Voorwaarde" /></div></div>
+        <div class="gl-v2-field web-rep-grow"><div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea name="@(n + ".Text")" rows="2" maxlength="500" class="gl-v2-field-input" placeholder="Uitleg" aria-label="Uitleg bij de voorwaarde">@Model.Text</textarea></div></div>
+    }
     else if (Model.Kind == "comfort")
     {
         <div class="gl-v2-field web-rep-person"><div class="gl-v2-field-box"><input type="text" name="@(n + ".Title")" value="@Model.Title" maxlength="120" class="gl-v2-field-input" placeholder="Titel, bv. Warmtepomp" autocomplete="off" aria-label="Titel" /></div></div>

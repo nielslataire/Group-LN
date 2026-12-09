@@ -251,7 +251,9 @@ namespace CPMCore.Controllers
                 .Distinct().ToList();
             var issuerId = vm.CoordinationIssuerCompanyId ?? -1;
             var invoices = _db.Invoices.AsNoTracking()
-                .Where(i => i.StatusId != 7 && (linkedIds.Contains(i.Id) || (i.ProjectId == model.ProjectId && i.IssuerCompanyId == issuerId)))
+                .Where(i => i.StatusId != 7 && (linkedIds.Contains(i.Id) || (i.ProjectId == model.ProjectId && i.IssuerCompanyId == issuerId
+                        // Grond- en aktekostenfacturen (verkoop) horen niet bij de coördinatie en mogen er nooit als "niet gekoppeld" opduiken.
+                        && !i.InvoicesDetails.Any(d => d.LineType == "AkteGrond" || d.LineType == "AkteKosten"))))
                 .OrderByDescending(i => i.Date).ThenByDescending(i => i.Id)
                 .Select(i => new
                 {

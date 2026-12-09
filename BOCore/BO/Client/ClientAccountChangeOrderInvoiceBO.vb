@@ -30,6 +30,8 @@ Public Class ClientAccountChangeOrderInvoiceBO
             _codId = value
         End Set
     End Property
+    ''' <summary>Termijn van het facturatieplan die met deze selectie gefactureerd wordt (Nothing = oude WO zonder plan).</summary>
+    Public Property ChangeOrderPaymentTermId As Integer?
     Private _companyId As Integer
     Public Property CompanyId() As Integer
         Get

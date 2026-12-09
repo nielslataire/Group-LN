@@ -73,11 +73,28 @@ Zet **Kritiek pad** aan. De taken zonder speling worden rood gearceerd en krijge
 
 ## Exporteren naar Excel
 
-Kies in het menu **Sjablonen** de actie **Exporteren naar Excel**. Je krijgt een Excel-bestand (A3 liggend) met de fases en taken van de planning die je bekijkt: WBS, naam, duur, start, einde, voorgangers, uitvoerder, voortgang, speling en of de taak kritiek is, met bovenaan de kop van de planning. Het menu zie je als je de planning mag wijzigen.
+Klik op de knop **Exporteren** (het icoon met het pijltje, naast **Sjablonen**) en kies **Naar Excel**. Je krijgt een Excel-bestand (A3 liggend) met de fases en taken van de planning die je bekijkt: WBS, naam, duur, start, einde, voorgangers, uitvoerder, voortgang, speling en of de taak kritiek is, met bovenaan de kop van de planning. De knop zie je als de planning taken heeft.
+
+## Exporteren naar MS Project
+
+Klik op de knop **Exporteren** en kies **Naar MS Project**. Je krijgt een XML-bestand dat MS Project rechtstreeks opent: kies in MS Project **Bestand › Openen** en dan het bestand. Wil je een .mpp, kies dan **Bestand › Opslaan als** en het type **Project (*.mpp)**. CPM kan zelf geen .mpp maken; dat formaat is niet openbaar.
+
+Mee gaan: de fases en taken met duur, voorgangers (soort en wachttijd), voortgang, beperkingen, deadlines, notities, de basisplanning en de uitvoerder (als resource). De kalender bevat de weekends, feestdagen, het bouwverlof en de verletdagen als die meetellen, zodat MS Project dezelfde datums uitrekent. Een taak zonder voorganger in deze planning krijgt "Niet eerder beginnen dan" op haar startdatum, zodat ze op haar plaats blijft. Een voorganger in een andere planning gaat niet mee.
 
 ## Een wijziging ongedaan maken
 
 Na elke wijziging toont de melding linksonder wat er verschoven is, bijvoorbeeld "7 andere taken verschoven, einde +4 werkdagen". Klik op **Ongedaan maken** om terug te gaan. Daarna kun je **Opnieuw** kiezen. De melding verdwijnt na enkele seconden. Daarna draai je de laatste wijziging nog terug met **Ctrl+Z**.
+
+## Terug naar een vorige versie
+
+Vóór elke wijziging bewaart CPM hoe de planning eruitzag. Klik op **⋯** naast de titel van de planning en kies **Vorige versies** (op de gsm: **Meer › Vorige versies**). Bovenaan staat **Nu**, de huidige planning. Daaronder de versies per dag, met wie daarna wijzigde, het aantal taken, het einde en het verschil met nu (bijvoorbeeld "7 weken vroeger · 1 taak minder"). Klik op **Terugzetten**: op de computer bevestig je in de rij zelf, op de gsm in een blad. Daarna verschijnt een melding met **Ongedaan maken**. Met **Oudere versies laden** zie je de rest.
+
+- Wijzigingen van dezelfde persoon binnen een half uur vormen één versie. Importeren, een sjabloon toepassen, verwijderen en de basis vastleggen maken altijd een nieuwe versie.
+- Terugzetten geldt voor alle plannings van het project: de tabbladen zelf (naam, startdatum en woningen) en hun fases, taken, voorgangers, uitvoerders en voortgang. Een planning die intussen verwijderd is, komt volledig terug. Een planning die pas later gemaakt is, verdwijnt. De hoofdplanning blijft altijd.
+- Koppelingen met betalingsschijven gaan niet mee terug; kijk die na als je een verwijderde planning terugzet.
+- Ook terugzetten maakt eerst een versie. Je kunt het dus zelf weer terugdraaien, of meteen met **Ongedaan maken**.
+- Per project blijven de laatste 150 versies bewaard.
+- Mag je een planning verwijderen, dan kan je ook een versie verwijderen met het vuilbakje naast **Terugzetten**. CPM vraagt eerst om bevestiging. De planning zelf verandert daar niet door.
 
 Boven de planning staan korte meldingen met een knop. **Invullen** brengt je naar de verlofdagen of naar het project. **Tonen** klapt de aandachtspunten open.
 

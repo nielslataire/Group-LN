@@ -97,6 +97,7 @@ namespace DALCore
         public GenericRepository<ProjectWebsiteGuideItem> ProjectWebsiteGuideItems { get; }
         public GenericRepository<ProjectWebsitePoi> ProjectWebsitePois { get; }
         public GenericRepository<ProjectWebsiteTravel> ProjectWebsiteTravels { get; }
+        public GenericRepository<ProjectWebsitePromoCondition> ProjectWebsitePromoConditions { get; }
         public GenericRepository<ProjectRegieUur>      ProjectRegieUren      { get; }
         public GenericRepository<IssuerCompanyUserRate> IssuerCompanyUserRates { get; }
         public GenericRepository<ProjectMediaSection> ProjectMediaSections { get; }
@@ -231,6 +232,7 @@ namespace DALCore
             ProjectWebsiteGuideItems = new GenericRepository<ProjectWebsiteGuideItem>(_context);
             ProjectWebsitePois = new GenericRepository<ProjectWebsitePoi>(_context);
             ProjectWebsiteTravels = new GenericRepository<ProjectWebsiteTravel>(_context);
+            ProjectWebsitePromoConditions = new GenericRepository<ProjectWebsitePromoCondition>(_context);
             ProjectRegieUren       = new GenericRepository<ProjectRegieUur>(_context);
             IssuerCompanyUserRates = new GenericRepository<IssuerCompanyUserRate>(_context);
             ProjectMediaSections   = new GenericRepository<ProjectMediaSection>(_context);

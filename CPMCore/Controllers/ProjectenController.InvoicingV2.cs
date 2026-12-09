@@ -201,6 +201,30 @@ namespace CPMCore.Controllers
                     .Select(g => new { DetailId = g.Key, Amount = g.Sum(x => x.Price ?? 0m) })
                     .ToDictionary(x => x.DetailId, x => x.Amount);
 
+                // Facturatieplan volgen (zelfde feiten als het overzichtsscherm van de WO): elke termijn komt los vrij zodra
+                // hij getriggerd is — getekend, schijf bereikt voor een eenheid van de klant, of manueel vrijgegeven.
+                // Een WO zonder plan (oudere WO) blijft in één keer factureerbaar na ondertekening.
+                var planOrders = _db.ChangeOrder.AsNoTracking()
+                    .Include(x => x.ChangeOrderPaymentTerm)
+                    .Where(x => coIds.Contains(x.Id))
+                    .ToList();
+                var planFacts = await LoadChangeOrderFlowFactsAsync(projectid, planOrders);
+                var termsByCo = planOrders.ToDictionary(
+                    o => o.Id,
+                    o => o.ChangeOrderPaymentTerm
+                        .Where(t => (t.Percentage ?? 0m) > 0m || (t.FixedAmount ?? 0m) > 0m)
+                        .OrderBy(t => t.SortOrder).ThenBy(t => t.Id).ToList());
+                var termIds = termsByCo.Values.SelectMany(l => l).Select(t => t.Id).ToList();
+                var invoicedTermPairs = _db.InvoicesDetails.AsNoTracking()
+                    .Where(d => d.ChangeOrderPaymentTermId.HasValue && d.ChangeOrderDetailId.HasValue
+                                && termIds.Contains(d.ChangeOrderPaymentTermId.Value) && d.Invoice.StatusId != 7)
+                    .Select(d => new { TermId = d.ChangeOrderPaymentTermId!.Value, DetailId = d.ChangeOrderDetailId!.Value })
+                    .ToList()
+                    .Select(x => (x.TermId, x.DetailId)).ToHashSet();
+                var stageNames = _db.InvoicingPaymentStages.AsNoTracking()
+                    .Where(s => s.Group.ProjectId == projectid).Select(s => new { s.Id, s.Name }).ToList()
+                    .ToDictionary(s => s.Id, s => s.Name);
+
                 foreach (var co in respCo.Values)
                 {
                     if (!clientsById.TryGetValue(co.ClientAccountID, out var client)) continue;
@@ -208,6 +232,9 @@ namespace CPMCore.Controllers
                     var woLabel = CoNo(co.Id);
                     var signedSub = co.DateAgreement.HasValue ? $"ondertekend {co.DateAgreement.Value:dd/MM/yyyy}" : null;
                     var coTitle = subjectsByCo.TryGetValue(co.Id, out var coSubject) && !string.IsNullOrWhiteSpace(coSubject) ? coSubject : co.Description;
+                    var terms = termsByCo.GetValueOrDefault(co.Id) ?? new List<ChangeOrderPaymentTerm>();
+                    var woTotal = co.Details.Where(d => d.Invoicable != false).Sum(d => d.Totaal);
+
                     foreach (var detail in co.Details.Where(d => d.Invoicable != false))
                     {
                         var total = detail.Totaal;
@@ -216,21 +243,64 @@ namespace CPMCore.Controllers
                         if (remaining <= 0m) continue;
 
                         var detailDesc = string.IsNullOrWhiteSpace(detail.Description) ? co.Description : detail.Description;
-                        card.Rows.Add(new InvoicingPostRowV2
+                        var kind = total < 0m ? "Minwerk" : "Meerwerk";
+
+                        if (terms.Count == 0)
                         {
-                            Kind = total < 0m ? "Minwerk" : "Meerwerk",
-                            Description = $"{woLabel} · {detailDesc}",
-                            SubText = signedSub,
-                            Moment = "na ondertekening",
-                            Amount = remaining,
-                            Percentage = 100m,
-                            VatPercentage = detail.VatPercentage ?? 21m,
-                            ChangeOrderId = co.Id,
-                            ChangeOrderDetailId = detail.Id,
-                            ChangeOrderLabel = woLabel,
-                            ChangeOrderTitle = coTitle,
-                            LineDescription = detailDesc,
-                        });
+                            card.Rows.Add(new InvoicingPostRowV2
+                            {
+                                Kind = kind,
+                                Description = $"{woLabel} · {detailDesc}",
+                                SubText = signedSub,
+                                Moment = "na ondertekening",
+                                Amount = remaining,
+                                Percentage = 100m,
+                                VatPercentage = detail.VatPercentage ?? 21m,
+                                ChangeOrderId = co.Id,
+                                ChangeOrderDetailId = detail.Id,
+                                ChangeOrderLabel = woLabel,
+                                ChangeOrderTitle = coTitle,
+                                LineDescription = detailDesc,
+                            });
+                            continue;
+                        }
+
+                        foreach (var t in terms)
+                        {
+                            if (remaining <= 0m) break;
+                            if (invoicedTermPairs.Contains((t.Id, detail.Id))) continue;
+                            if (!planFacts.TermTriggered.GetValueOrDefault(t.Id)) continue;
+
+                            var pct = t.Percentage ?? (woTotal != 0m ? Math.Round((t.FixedAmount ?? 0m) / woTotal * 100m, 4, MidpointRounding.AwayFromZero) : 0m);
+                            var amount = Math.Min(remaining, Math.Round(total * pct / 100m, 2, MidpointRounding.AwayFromZero));
+                            if (amount <= 0m) continue;
+                            remaining -= amount;
+
+                            var termName = t.Kind switch { 1 => "Voorschot", 3 => "Saldo", _ => "Tussentijds" };
+                            var moment = t.TriggerType switch
+                            {
+                                1 => "na ondertekening",
+                                2 when t.Kind != 3 && t.TriggerStageId.HasValue => "bij schijf " + (stageNames.GetValueOrDefault(t.TriggerStageId.Value) ?? "onbekend"),
+                                2 => "bij de laatste schijf",
+                                _ => "vrijgegeven",
+                            };
+                            card.Rows.Add(new InvoicingPostRowV2
+                            {
+                                Kind = kind,
+                                Description = $"{woLabel} · {detailDesc}",
+                                SubText = signedSub,
+                                Moment = moment,
+                                Amount = amount,
+                                Percentage = pct,
+                                VatPercentage = detail.VatPercentage ?? 21m,
+                                ChangeOrderId = co.Id,
+                                ChangeOrderDetailId = detail.Id,
+                                ChangeOrderPaymentTermId = t.Id,
+                                ChangeOrderLabel = woLabel,
+                                ChangeOrderTitle = coTitle,
+                                LineDescription = $"{termName} · {detailDesc}",
+                            });
+                        }
                     }
                 }
             }

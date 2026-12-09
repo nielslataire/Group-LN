@@ -17,6 +17,7 @@
     Public Property UtilityCost As Boolean        ' bit
     Public Property UtilityIsAdvance As Boolean
     Public Property ChangeOrderDetailId As Integer?
+    Public Property ChangeOrderPaymentTermId As Integer?
 
     Public Property VatTypeId As Integer?
     Public Property VatCode As String
