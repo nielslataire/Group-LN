@@ -2,9 +2,9 @@
 title: Een punt toevoegen en op een plan aanduiden
 topic: punten-verslagen
 role: Werfleider
-device: Desktop · tablet
+device: Desktop · tablet · gsm
 minutes: 4
-updated: 2026-10-14
+updated: 2026-12-10
 screens: issues-index
 synonyms: nieuw punt, plan, pin, locatie, foto, grondplan, aannemer, deadline
 description: snel een punt ingeven met foto en plaats op het plan
@@ -24,7 +24,7 @@ faq:
   - q: Welke aannemers kan ik kiezen?
     a: Enkel aannemers met een contract voor dit project.
   - q: Kan ik een plaats op het plan later nog wijzigen?
-    a: Ja. Open het punt om te bewerken en klik op het plan om de plaats opnieuw aan te duiden, of kies Locatie wissen.
+    a: Ja. Op de pagina Op plan sleep je de pin naar de juiste plek. Op een aanraakscherm houd je de pin eerst even ingedrukt. Je kunt ook het punt bewerken en de plaats opnieuw aanduiden, of Locatie wissen kiezen.
 ---
 ## Het paneel Nieuw punt openen
 
@@ -66,6 +66,39 @@ Klik op **Toevoegen & gebruiken**. Het plan wordt bij de plannen van het project
 Op een gsm kies je bij **Hoort bij** tussen **Eenheid** en **Algemeen**. Je kunt het plan ook fotograferen met **Foto van plan** of een bestand kiezen met **Bestand kiezen**. Na een foto kun je het plan rechttrekken: sleep de vier hoeken naar de hoeken van het plan en tik op **Rechttrekken**. Staat de foto al recht, tik dan op **Overslaan**. De knop onderaan heet dan **Toevoegen & kiezen**. Met **Terug** ga je terug naar de lijst met plannen.
 
 Wil je de plaats wissen, kies dan **Locatie wissen**. Het punt blijft bestaan, maar staat niet meer op het plan.
+
+## Werken op de pagina Op plan
+
+![De pagina Op plan](/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/5-op-plan.png)
+
+Open bij **Punten** de weergave **Op plan**. Het plan vult het scherm. De knoppen staan erboven.
+
+### Een ander plan kiezen
+
+![De lijst met plannen](/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/6-plannen.png)
+
+1. Klik bovenaan op de naam van het plan.
+2. Kies een plan uit de lijst. Je kunt zoeken op eenheid of naam, bijvoorbeeld "L3 gv".
+3. Met **Met punten** zie je alleen de plannen met open punten. Met **Recent** zie je de plannen die je laatst bekeek.
+
+Op een computer met een breed scherm staat links ook een smalle strook met de plannen. Met de toets / zoek je meteen een plan.
+
+### Kiezen welke punten je ziet
+
+Standaard zie je alleen de open punten. Afgesloten en afgewezen punten staan uit.
+
+- Klik op **Open punten** om statussen aan of uit te zetten. De kleuren zijn dezelfde als die van de pins.
+- Met **Eenheid**, **Aannemer** en **Van mij** toon je minder punten. **Van mij** zijn de punten die je zelf ingaf.
+- Op een gsm tik je op het trechtericoon voor alle filters.
+
+### Zoomen, bekijken en verplaatsen
+
+1. Zoom met het scrollwiel of met de knoppen plus en min. Op een aanraakscherm zoom je met twee vingers.
+2. Sleep het plan om een ander deel te zien.
+3. Klik op een pin om het punt te bekijken. Met de pijltjes ga je naar het vorige of volgende punt. Met **Openen** zie je alle gegevens.
+4. Wil je een punt verplaatsen, sleep dan de pin. Op een aanraakscherm houd je de pin eerst even ingedrukt. De nieuwe plaats wordt meteen bewaard. Een afgesloten punt kun je niet verslepen.
+
+Klik op een lege plek op het plan om daar een nieuw punt te maken. Op een gsm kan dat ook met de knop **Punt**.
 
 ## Meer gegevens invullen
 

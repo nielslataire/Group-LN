@@ -2,6 +2,9 @@
 // Gebruik:  var v = PuntPlanViewer.create(containerEl, { onPlace(page, x, y), onPick(pin), onPage(page, total) });
 //           v.load(url, page) · v.setPins([{id, page, x, y, status, label, selected, movable}]) · v.setMarker({page, x, y} | null) · v.refresh()
 // Gebaren: slepen = scrollen (native), twee vingers = pinch-zoom, pin lang indrukken en slepen = verplaatsen (opts.onMove(pin, page, x, y) -> Promise<{ok}> | undefined).
+// Opties voor een schermvullende weergave (pagina "Op plan"): bar:false (eigen knoppen via zoomBy/fit/goto + onZoom), wheelZoom (scrollwiel = zoomen),
+// mousePan (slepen met de muis = verschuiven), mouseDrag (pin met de muis meteen slepen, zonder lang indrukken). Padding op .gl-v2-pv-scroll telt niet mee
+// voor "100% = het hele plan past", zodat zwevende knoppen het plan niet bedekken.
 // Canvas-resolutie is begrensd (MAX_SIDE / MAX_PIXELS) zodat zware plannen (A0) iPhone en iPad niet laten crashen.
 // x en y zijn genormaliseerd (0..1) ten opzichte van de pagina, dus onafhankelijk van zoom of schermgrootte.
 (function () {
@@ -40,7 +43,15 @@
         var layer = el("div", "gl-v2-pv-pins");
         var msg = el("div", "gl-v2-pv-msg", "Kies een plan.");
         stage.appendChild(canvas); stage.appendChild(layer); scroll.appendChild(stage); scroll.appendChild(msg);
-        host.appendChild(bar); host.appendChild(scroll);
+        if (opts.bar !== false) host.appendChild(bar);
+        host.appendChild(scroll);
+
+        // beschikbare ruimte voor het plan (zonder de padding van het scrollvlak)
+        function room() {
+            var cs = window.getComputedStyle(scroll);
+            var px = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), py = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+            return { w: (scroll.clientWidth || host.clientWidth || 600) - px, h: scroll.clientHeight ? scroll.clientHeight - py : 0 };
+        }
 
         var pdf = null, isImage = false, imgEl = null, page = 1, zoom = 1, pins = [], marker = null, renderToken = 0;
 
@@ -54,24 +65,34 @@
         }
 
         function attachDrag(b, p) {
-            var timer = null, sx = 0, sy = 0, dragging = false, pid = null, lift = 0;
+            var timer = null, sx = 0, sy = 0, dragging = false, pid = null, lift = 0, mouse = false;
             function cancelTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+            function startDrag(x, y) {
+                cancelTimer(); dragging = true; lastGesture = Date.now();
+                b.classList.add("is-dragging");
+                try { b.setPointerCapture(pid); } catch (e) { }
+                var q = pointOnStage(x, y - lift); b.style.left = (q.x * 100) + "%"; b.style.top = (q.y * 100) + "%";
+            }
             b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
             b.addEventListener("pointerdown", function (e) {
                 if (e.button > 0) return;
                 sx = e.clientX; sy = e.clientY; pid = e.pointerId; lift = e.pointerType === "touch" ? DRAG_LIFT_PX : 0;
+                mouse = !!opts.mouseDrag && e.pointerType === "mouse";
                 cancelTimer();
+                if (mouse) { try { b.setPointerCapture(pid); } catch (x) { } return; }   // muis: slepen begint zodra je beweegt
                 timer = setTimeout(function () {
-                    timer = null; dragging = true; lastGesture = Date.now();
-                    b.classList.add("is-dragging");
-                    try { b.setPointerCapture(pid); } catch (x) { }
                     if (navigator.vibrate) { try { navigator.vibrate(15); } catch (x) { } }
-                    var q = pointOnStage(sx, sy - lift); b.style.left = (q.x * 100) + "%"; b.style.top = (q.y * 100) + "%";
+                    startDrag(sx, sy);
                 }, LONG_PRESS_MS);
             });
             b.addEventListener("pointermove", function (e) {
                 if (e.pointerId !== pid) return;
-                if (!dragging) { if (Math.abs(e.clientX - sx) > MOVE_TOLERANCE || Math.abs(e.clientY - sy) > MOVE_TOLERANCE) cancelTimer(); return; }
+                if (!dragging) {
+                    var moved = Math.abs(e.clientX - sx) > MOVE_TOLERANCE || Math.abs(e.clientY - sy) > MOVE_TOLERANCE;
+                    if (mouse && (e.buttons & 1) && moved) startDrag(e.clientX, e.clientY);
+                    else if (moved) cancelTimer();
+                    return;
+                }
                 e.preventDefault();
                 var q = pointOnStage(e.clientX, e.clientY - lift); b.style.left = (q.x * 100) + "%"; b.style.top = (q.y * 100) + "%";
             });
@@ -100,6 +121,7 @@
             layer.innerHTML = "";
             pins.filter(function (p) { return (p.page || 1) === page; }).forEach(function (p) {
                 var b = el("button", "gl-v2-pv-pin" + (p.selected ? " is-selected" : "") + (opts.onMove && p.movable ? " is-movable" : ""));
+                if (p.text) { var t = el("span", "gl-v2-pv-pin-nr"); t.textContent = p.text; b.appendChild(t); }
                 b.type = "button"; b.dataset.status = p.status; b.style.left = (p.x * 100) + "%"; b.style.top = (p.y * 100) + "%";
                 b.title = p.label || ""; b.setAttribute("aria-label", p.label || "Punt");
                 b.addEventListener("click", function (e) { e.stopPropagation(); if (Date.now() - lastGesture < 350) return; if (opts.onPick) opts.onPick(p); });
@@ -117,11 +139,11 @@
             prev.disabled = page <= 1; next.disabled = (!pdf && !isImage) || page >= total;
             zLbl.textContent = Math.round(zoom * 100) + "%";
             zout.disabled = zoom <= MIN_ZOOM; zin.disabled = zoom >= MAX_ZOOM;
+            if (opts.onZoom) opts.onZoom(zoom);
         }
 
         function renderImage() {
-            var w = scroll.clientWidth || host.clientWidth || 600;
-            var h = scroll.clientHeight || 0;
+            var space = room(), w = space.w, h = space.h;
             var fit = h > 40 ? Math.min((w - 2) / imgEl.naturalWidth, (h - 2) / imgEl.naturalHeight) : (w - 2) / imgEl.naturalWidth;   // op 100% past het hele plan in het kader
             var scale = fit * zoom, cw = imgEl.naturalWidth * scale, ch = imgEl.naturalHeight * scale, os = outScaleFor(cw, ch);
             canvas.width = Math.floor(cw * os); canvas.height = Math.floor(ch * os);
@@ -138,9 +160,8 @@
             updateBar();
             return pdf.getPage(page).then(function (pg) {
                 if (token !== renderToken) return;
-                var w = scroll.clientWidth || host.clientWidth || 600;
+                var space = room(), w = space.w, h = space.h;
                 var base = pg.getViewport({ scale: 1 });
-                var h = scroll.clientHeight || 0;
                 var fit = h > 40 ? Math.min((w - 2) / base.width, (h - 2) / base.height) : (w - 2) / base.width;   // op 100% past het hele plan in het kader
                 var scale = fit * zoom;
                 var css = pg.getViewport({ scale: scale });
@@ -162,10 +183,56 @@
             if (opts.onPage) opts.onPage(page, pdf.numPages);
         }
 
+        // zoomen rond een punt op het scherm (zonder punt: het midden van het kader); dat punt blijft op zijn plaats
+        function zoomTo(z, cx, cy) {
+            z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +z.toFixed(3)));
+            if ((!pdf && !isImage) || Math.abs(z - zoom) < 0.005) return;
+            var box = scroll.getBoundingClientRect(), r = stage.getBoundingClientRect();
+            if (cx == null) { cx = box.left + box.width / 2; cy = box.top + box.height / 2; }
+            var fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
+            zoom = z;
+            render().then(function () {
+                var n = stage.getBoundingClientRect();
+                scroll.scrollLeft += (n.left + fx * n.width) - cx;
+                scroll.scrollTop += (n.top + fy * n.height) - cy;
+            });
+        }
+
         prev.addEventListener("click", function () { setPage(page - 1); });
         next.addEventListener("click", function () { setPage(page + 1); });
-        zin.addEventListener("click", function () { zoom = Math.min(MAX_ZOOM, +(zoom + 0.25).toFixed(2)); render(); });
-        zout.addEventListener("click", function () { zoom = Math.max(MIN_ZOOM, +(zoom - 0.25).toFixed(2)); render(); });
+        zin.addEventListener("click", function () { zoomTo(zoom + 0.25); });
+        zout.addEventListener("click", function () { zoomTo(zoom - 0.25); });
+
+        if (opts.wheelZoom) {
+            var wheelFactor = 1, wheelTimer = null;
+            scroll.addEventListener("wheel", function (e) {
+                if (!pdf && !isImage) return;
+                e.preventDefault();
+                wheelFactor *= e.deltaY < 0 ? 1.12 : 1 / 1.12;
+                var cx = e.clientX, cy = e.clientY;
+                clearTimeout(wheelTimer);
+                wheelTimer = setTimeout(function () { var f = wheelFactor; wheelFactor = 1; zoomTo(zoom * f, cx, cy); }, 60);
+            }, { passive: false });
+        }
+
+        if (opts.mousePan) {
+            var pan = null;
+            scroll.addEventListener("pointerdown", function (e) {
+                if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest(".gl-v2-pv-pin")) return;
+                pan = { x: e.clientX, y: e.clientY, l: scroll.scrollLeft, t: scroll.scrollTop, moved: false };
+            });
+            window.addEventListener("pointermove", function (e) {
+                if (!pan || e.pointerType !== "mouse") return;
+                var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+                if (!pan.moved && Math.abs(dx) < MOVE_TOLERANCE && Math.abs(dy) < MOVE_TOLERANCE) return;
+                pan.moved = true; scroll.classList.add("is-panning");
+                scroll.scrollLeft = pan.l - dx; scroll.scrollTop = pan.t - dy;
+            });
+            window.addEventListener("pointerup", function () {
+                if (pan && pan.moved) lastGesture = Date.now();   // na het verschuiven geen nieuw punt plaatsen
+                pan = null; scroll.classList.remove("is-panning");
+            });
+        }
 
         // ── pinch-zoom met twee vingers: tijdens het gebaar schaalt CSS het bestaande beeld, bij loslaten volgt één scherpe herrender ──
         var touches = {}, pinch = null;
@@ -250,6 +317,8 @@
             setMarker: function (m) { marker = m; if (m && pdf && (m.page || 1) !== page) setPage(m.page || 1); else drawPins(); },
             goto: setPage,
             refresh: render,
+            zoomBy: function (d) { zoomTo(zoom + d); },
+            fit: function () { zoom = 1; scroll.scrollLeft = 0; scroll.scrollTop = 0; render(); },
             page: function () { return page; }
         };
     }

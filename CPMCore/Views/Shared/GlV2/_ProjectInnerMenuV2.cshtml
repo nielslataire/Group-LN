@@ -138,7 +138,7 @@
 }
 @if (Model.Mode == GlV2ProjectMenuMode.Outer)
 {
-    <div class="gl-v2-project-menu">
+    <div class="gl-v2-project-menu @(Model.Compact ? "is-compact" : "")">
 
         @* ── Desktop (≥1400px, design-handoff 9a): vast paneel, kop+zoek vast, groepen scrollen ── *@
         <aside class="gl-v2-pm-desktop" aria-label="Projectmenu">
@@ -148,6 +148,10 @@
                     <span class="gl-v2-pm-name">@Model.ProjectName</span>
                     <span class="gl-v2-pm-sub">@Model.ProjectSubtitle</span>
                 </span>
+                @if (Model.Compact)
+                {
+                    <button type="button" class="gl-v2-pm-compact-btn js-gl-v2-pm-compact" aria-label="Projectmenu inklappen"><i class="ph ph-caret-double-left" aria-hidden="true"></i></button>
+                }
             </div>
             @if (showSearch)
             {
@@ -188,6 +192,10 @@
                 <i class="ph ph-house" aria-hidden="true"></i>
                 <span class="gl-v2-pm-rail-tooltip" aria-hidden="true">@Model.ProjectName</span>
             </div>
+            @if (Model.Compact)
+            {
+                <button type="button" class="gl-v2-pm-rail-icon gl-v2-pm-rail-expand js-gl-v2-pm-compact" aria-label="Projectmenu openen"><i class="ph ph-list" aria-hidden="true"></i></button>
+            }
             @foreach (var group in groups)
             {
                 <div class="gl-v2-pm-rail-divider"></div>

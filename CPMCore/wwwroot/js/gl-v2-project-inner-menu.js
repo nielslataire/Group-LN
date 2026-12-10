@@ -22,7 +22,18 @@
         initSearch(root);
         initPhoneSheet(root);
         initTabletRailPeek(root);
+        initCompactToggle(root);
     });
+
+    // ── Compact menu op een breed scherm: de iconenbalk klapt uit tot het volledige paneel en terug. ──
+    function initCompactToggle(root) {
+        root.querySelectorAll(".js-gl-v2-pm-compact").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                root.classList.toggle("is-compact");
+                window.dispatchEvent(new Event("resize"));   // de inhoud wordt breder of smaller
+            });
+        });
+    }
 
     // ── Tablet iconenkolom (9b) — eerste tik toont het label, tweede tik navigeert. ──
     function initTabletRailPeek(root) {
@@ -38,7 +49,7 @@
             armed = null;
         }
 
-        rail.querySelectorAll(".gl-v2-pm-rail-icon").forEach(function (icon) {
+        rail.querySelectorAll("a.gl-v2-pm-rail-icon, div.gl-v2-pm-rail-icon").forEach(function (icon) {
             icon.addEventListener("click", function (e) {
                 if (armed === icon) {
                     // Tweede tik op dezelfde icoon: laat de <a> gewoon navigeren.
