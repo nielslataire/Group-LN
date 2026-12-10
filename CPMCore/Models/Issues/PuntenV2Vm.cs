@@ -198,6 +198,8 @@ public class PuntPinV2
     public string? Due { get; set; }
     public List<string> Photos { get; set; } = new();
     public string Url { get; set; } = "";
+    /// <summary>Door de huidige gebruiker ingegeven (filter "Van mij").</summary>
+    public bool Mine { get; set; }
 }
 
 public class PuntenPlanV2Vm

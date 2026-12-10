@@ -8102,3 +8102,13 @@ Geen migratie bovenop 177.
 - De AI levert enkel wijzigingen (`PlanningAanpassingen`: weglaten, omvang %, duur zonder norm, volgorde, nieuwe taken); `PlanningSjabloonAanpasser` past ze toe op een kopie en weigert kringen; duren en einde komen uit de planningsmotor.
 - De AI-aanvraag loopt als opdracht in het geheugen (`PlanningAanpassingOpdrachten`), de pagina vraagt elke 3 s de stand.
 - Oppervlaktes en wijzigingen worden niet bij de bewaarde keuze van het project opgeslagen.
+
+## Punten op plan: schermvullend plan met zwevende bediening (punt 70, 10/12/2026)
+
+`Views/Projecten/Issues/PlanV2.cshtml` + `gl-v2-projecten-punten-plan.css/.js`. Het plan (`.gl-v2-pp-stage`) vult de inhoud; de hoogte zet de JS.
+Alles zweeft erboven (`.gl-v2-pp-float`): plankiezer en filters linksboven (de statusfilter is ook de legende), smalle plannenstrook vanaf 1280px,
+plannenpaneel, pin-kaart rechts, zoom rechtsonder. Onder 768px worden paneel, filters en pin-kaart bottom sheets en komt er een zwevende knop **Punt**.
+
+- `GlV2ProjectMenuVm.Compact = true`: ook op brede schermen enkel de iconenbalk van het projectmenu, met een knop om het te openen.
+- `PuntPlanViewer`-opties voor schermvullend gebruik: `bar:false`, `wheelZoom`, `mousePan`, `mouseDrag`, `onZoom`; API `zoomBy`, `fit`, `goto`. Zonder opties gedraagt de viewer zich zoals voordien.
+

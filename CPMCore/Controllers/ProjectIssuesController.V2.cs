@@ -447,6 +447,7 @@ public partial class ProjectsIssuesController
             .Where(i => i.ProjectId == projectId && i.PlanDocumentId != null && i.PlanXnormalized != null && i.PlanYnormalized != null).ToListAsync();
         var photos = await _db.ConstructionIssueMedia.AsNoTracking().Where(m => pins.Select(p => p.Id).Contains(m.IssueId)).OrderBy(m => m.Id).ToListAsync();
         var rowBy = idx.Rows.ToDictionary(r => r.Id);
+        var userId = User.FindFirst(CpmClaims.UserId)?.Value;
         var vm = new PuntenPlanV2Vm { Index = idx, Plans = plans };
         foreach (var i in pins)
         {
@@ -460,6 +461,7 @@ public partial class ProjectsIssuesController
                 Status = PuntenWeergave.Canon(i.Status), StatusLabel = row.StatusLabel, StatusTone = row.StatusTone, Closed = row.IsClosed,
                 Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
                 Url = Url.Action(nameof(Details), "ProjectsIssues", new { projectId, id = i.Id })!,
+                Mine = !string.IsNullOrEmpty(userId) && i.CreatedByUserId == userId,
             });
         }
         vm.SelectedKey = plans.Any(p => p.Key == key) ? key
