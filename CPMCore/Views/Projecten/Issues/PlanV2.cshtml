@@ -22,6 +22,9 @@
         canWrite = idx.CanWrite,
         selectedKey = Model.SelectedKey,
         selectedIssueId = Model.SelectedIssueId,
+        // welke statussen de pin-kaart per status aanbiedt (zelfde regels als de detailpagina)
+        statusNext = new[] { 8, 9, 10, 11, 12, 13, 5, 6 }.ToDictionary(s => s.ToString(),
+            s => CPMCore.Helpers.PuntenWeergave.Next(s).Select(n => new { status = (int)n, label = CPMCore.Helpers.PuntenWeergave.Label((int)n) })),
         // keuzes voor het snelle formulier; de rijen staan van nieuw naar oud, dus "recent" = de eerste
         quick = new
         {
@@ -33,7 +36,7 @@
             recentContractors = idx.Rows.Where(r => r.ContractorId.HasValue).Select(r => r.ContractorId!.Value).Distinct().Take(4)
         },
         plans = Model.Plans.Select(p => new { key = p.Key, unitId = p.UnitId, unitName = p.UnitName, planId = p.PlanId, name = p.Name, url = p.Url, kind = p.Kind, versie = p.Versie, latest = p.IsLatest }),
-        pins = Model.Pins.Select(p => new { id = p.Id, nr = p.Nr, title = p.Title, planKey = p.PlanKey, page = p.Page, x = p.X, y = p.Y, status = p.Status, statusLabel = p.StatusLabel, statusTone = p.StatusTone, closed = p.Closed, unit = p.Unit, zone = p.Zone, contractor = p.Contractor, due = p.Due, photos = p.Photos, url = p.Url, mine = p.Mine })
+        pins = Model.Pins.Select(p => new { id = p.Id, nr = p.Nr, title = p.Title, planKey = p.PlanKey, page = p.Page, x = p.X, y = p.Y, status = p.Status, statusLabel = p.StatusLabel, statusTone = p.StatusTone, closed = p.Closed, unit = p.Unit, zone = p.Zone, contractor = p.Contractor, due = p.Due, photos = p.Photos, url = p.Url, mine = p.Mine, created = p.Created })
     };
 }
 @section PageStyle
@@ -44,6 +47,7 @@
     <link rel="stylesheet" href="~/css/gl-v2-punt-plansheets-m.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-projecten-punten-plan.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-punt-snel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/gl-v2-punt-kaart.css" asp-append-version="true" />
 }
 @section PageActions
 {
@@ -114,7 +118,13 @@
         }
     </aside>
 
-    <aside class="gl-v2-pp-detail gl-v2-pp-float" id="pp-detail" aria-label="Punt" hidden></aside>
+    <aside class="gl-v2-pp-detail gl-v2-pp-float" id="pp-detail" aria-label="Punt" hidden
+           data-status-url="@Url.Action("StatusV2", "ProjectsIssues", new { projectId = idx.ProjectId, id = 0 })"
+           data-remark-url="@Url.Action("RemarkV2", "ProjectsIssues", new { projectId = idx.ProjectId, id = 0 })"
+           data-media-url="@Url.Action("AddMediaV2", "ProjectsIssues", new { projectId = idx.ProjectId, id = 0 })"></aside>
+    <div class="gl-v2-qp-bar" id="pk-bar" role="status" hidden>
+        <i class="ph ph-arrows-out-cardinal" aria-hidden="true"></i><span>Sleep de pin of tik op de nieuwe plaats</span><button type="button" id="pk-move-cancel">Annuleren</button><button type="button" class="is-primary" id="pk-move-ok">Hier zetten</button>
+    </div>
 
     <div class="gl-v2-pp-zoomctl gl-v2-pp-float">
         <button type="button" class="gl-v2-pp-icon" id="pp-zoom-in" aria-label="Inzoomen"><i class="ph ph-plus" aria-hidden="true"></i></button>
@@ -168,5 +178,6 @@
     <script src="~/js/gl-v2-punt-panel.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-plansheets-m.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-snel.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-punt-kaart.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-punten-plan.js" asp-append-version="true"></script>
 }

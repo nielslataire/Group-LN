@@ -14,7 +14,7 @@
 
     var data = JSON.parse(dataEl.textContent || "{}");
     var plans = data.plans || [], pins = data.pins || [];
-    var activeKey = null, activePin = null, currentPage = 1, totalPages = 0, viewer = null, quick = null;
+    var activeKey = null, activePin = null, currentPage = 1, totalPages = 0, viewer = null, quick = null, card = null;
 
     var STATUSES = [[8, "Concept"], [9, "Ter goedkeuring"], [13, "Goedgekeurd"], [10, "Doorgestuurd"], [11, "Gemeld uitgevoerd"], [12, "In de wacht"], [5, "Afgesloten"], [6, "Afgewezen"]];
     var OPEN_STATUSES = [8, 9, 13, 10, 11, 12];
@@ -58,7 +58,10 @@
         if (filter.contractor !== null && (p.contractor || "") !== filter.contractor) return false;
         return !filter.mine || p.mine;
     }
-    function visiblePins() { return pinsOf(activeKey).filter(function (p) { return matches(p) || (activePin && activePin.id === p.id); }); }
+    function visiblePins() {
+        var moving = card ? card.movingId() : 0;   // tijdens het verplaatsen staat de versleepbare pin er in de plaats
+        return pinsOf(activeKey).filter(function (p) { return p.id !== moving && (matches(p) || (activePin && activePin.id === p.id)); });
+    }
     function sameSet(a, b) { return a.length === b.length && a.every(function (v) { return b.indexOf(v) >= 0; }); }
     function statusText() {
         if (sameSet(filter.statuses, OPEN_STATUSES)) return "Open punten";
@@ -250,13 +253,14 @@
             bar: false, wheelZoom: true, mousePan: true, mouseDrag: true,
             onPick: function (pin) { pickPin(pin.id); },
             onPlace: data.canWrite ? function (page, x, y) {
+                if (card && card.movingId()) { card.moveTo(page, x, y); return; }
                 var pl = planByKey(activeKey); if (!pl || !quick) return;
                 if (activePin && !quick.isPlacing() && !quick.isOpen()) { closeDetail(); return; }   // eerst de open kaart sluiten, de volgende klik zet een punt
                 if (activePin) closeDetail();
                 quick.tap(pl, page, x, y);
             } : null,
-            onMarkerMove: data.canWrite ? function (page, x, y) { if (quick) quick.move(page, x, y); } : null,
-            onView: function () { if (quick) quick.position(); },
+            onMarkerMove: data.canWrite ? function (page, x, y) { if (card && card.movingId()) card.moved(page, x, y); else if (quick) quick.move(page, x, y); } : null,
+            onView: function () { if (quick) quick.position(); if (card) card.position(); },
             onMove: data.canWrite ? movePin : null,
             onPage: function (page, total) { currentPage = page; totalPages = total; updateHead(); },
             onZoom: function (z) { $("#pp-zoom").textContent = Math.round(z * 100) + "%"; }
@@ -272,6 +276,7 @@
     }
     function selectPlan(key, startPage) {
         if (key !== activeKey && !leaveQuick()) return;
+        if (key !== activeKey && card) card.cancelMove();
         var p = planByKey(key);
         activeKey = p ? key : null; activePin = null; currentPage = startPage || 1; totalPages = 0;
         if (p) {
@@ -288,10 +293,11 @@
         updateHead();
     }
 
-    // ── pin-detail ──
+    // ── pin-kaart (gl-v2-punt-kaart.js) ──
     function pickPin(id) {
         var pin = pins.filter(function (p) { return p.id === id; })[0]; if (!pin || !leaveQuick()) return;
         closePop(); setPanel(false);
+        if (card) card.cancelMove();
         if (pin.planKey !== activeKey) selectPlan(pin.planKey, pin.page);
         activePin = pin;
         refreshPins();
@@ -306,21 +312,8 @@
         pickPin(list[(i + dir + list.length) % list.length].id);
     }
     function renderDetail() {
-        var box = $("#pp-detail");
-        root.classList.toggle("has-detail", !!activePin);
-        box.hidden = !activePin;
-        if (!activePin) { box.innerHTML = ""; return; }
-        var p = activePin, html = '<div class="gl-v2-pp-d-body">';
-        html += '<div class="gl-v2-pp-d-head"><span class="gl-v2-pp-d-nr">' + esc(p.nr) + '</span><span class="gl-v2-badge ' + esc(p.statusTone) + '">' + esc(p.statusLabel) + '</span><button type="button" class="gl-v2-pp-icon" data-act="close" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button></div>';
-        html += '<h3 class="gl-v2-pp-d-title">' + esc(p.title) + "</h3>";
-        html += '<dl class="gl-v2-pp-d-dl"><div><dt>Eenheid</dt><dd>' + esc(p.unit) + "</dd></div><div><dt>Kamer / zone</dt><dd>" + esc(p.zone || "—") + "</dd></div><div><dt>Aannemer</dt><dd>" + esc(p.contractor || "—") + "</dd></div><div><dt>Deadline</dt><dd>" + esc(p.due || "—") + "</dd></div></dl>";
-        if (p.photos && p.photos.length) html += '<div class="gl-v2-pp-d-photos">' + p.photos.slice(0, 3).map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Foto bij het punt" loading="lazy"></a>'; }).join("") + "</div>";
-        if (p.status === 11) html += '<p class="gl-v2-pp-d-note">Aannemer meldde dit uitgevoerd. Controleer ter plaatse.</p>';
-        html += '</div><div class="gl-v2-pp-d-actions">';
-        if (data.canWrite && p.status === 11) html += '<button type="button" class="gl-v2-btn gl-v2-btn-secondary js-pp-status" data-status="10">Heropenen</button><button type="button" class="gl-v2-btn gl-v2-btn-primary js-pp-status" data-status="5">Goedkeuren &amp; afsluiten</button>';
-        html += '<a class="gl-v2-btn gl-v2-btn-' + (p.status === 11 ? "text" : "primary") + '" href="' + esc(p.url) + '"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Openen</a>';
-        html += '<span class="gl-v2-pp-d-nav"><button type="button" class="gl-v2-pp-icon" data-act="prev" aria-label="Vorig punt"><i class="ph ph-caret-left" aria-hidden="true"></i></button><button type="button" class="gl-v2-pp-icon" data-act="next" aria-label="Volgend punt"><i class="ph ph-caret-right" aria-hidden="true"></i></button></span></div>';
-        box.innerHTML = html;
+        if (!card) return;
+        if (activePin) card.show(activePin); else card.hide();
     }
 
     // ── events ──
@@ -376,14 +369,6 @@
         if (popType && !e.target.closest("#pp-pop, [data-filter]")) closePop();
     });
 
-    $("#pp-detail").addEventListener("click", function (e) {
-        var b = e.target.closest("button"); if (!b || !activePin) return;
-        if (b.dataset.act === "close") closeDetail();
-        else if (b.dataset.act === "prev") step(-1);
-        else if (b.dataset.act === "next") step(1);
-        else if (b.classList.contains("js-pp-status")) { $("#pp-status-id").value = activePin.id; $("#pp-status-value").value = b.dataset.status; $("#pp-status-form").submit(); }
-    });
-
     $("#pp-prev").addEventListener("click", function () { if (viewer) viewer.goto(currentPage - 1); });
     $("#pp-next").addEventListener("click", function () { if (viewer) viewer.goto(currentPage + 1); });
     $("#pp-zoom-in").addEventListener("click", function () { if (viewer) viewer.zoomBy(0.25); });
@@ -397,6 +382,7 @@
         if (quick && (quick.isOpen() || quick.isPlacing())) quick.close();
         else if (popType) closePop();
         else if (!$("#pp-panel").hidden) setPanel(false);
+        else if (card && card.movingId()) card.cancelMove();
         else if (activePin) closeDetail();
     });
 
@@ -425,6 +411,17 @@
         }).catch(function () { err.textContent = "Uploaden mislukt."; err.hidden = false; }).then(function () { btn.disabled = false; });
     });
 
+    // ── pin-kaart ──
+    if (window.PuntKaart) {
+        card = window.PuntKaart.create({
+            stage: root, canWrite: !!data.canWrite, statusNext: data.statusNext || {}, toast: toast, movePin: movePin,
+            viewer: function () { return viewer; },
+            token: function () { var t = document.querySelector("#pp-status-form input[name=__RequestVerificationToken]"); return t ? t.value : ""; },
+            onClose: closeDetail, onStep: step,
+            onChanged: function () { renderList(); renderStrip(); refreshPins(); updateHead(); }
+        });
+    }
+
     // ── nieuw punt ──
     if (data.canWrite && window.PuntSnel) {
         quick = window.PuntSnel.create({
@@ -437,6 +434,7 @@
     document.addEventListener("click", function (e) {
         if (!e.target.closest(".js-pp-new")) return;
         var pl = planByKey(activeKey);
+        if (card) card.cancelMove();
         if (!pl || !quick) { if (window.PuntPanel) window.PuntPanel.open("new", 0); return; }   // geen plan: het gewone formulier
         if (quick.isOpen()) return;
         closePop(); setPanel(false); if (activePin) closeDetail();

@@ -45,6 +45,8 @@ Volgorde: (1) nieuwe indeling (#25), (2) nieuw punt (#19), (3) pin-kaart (#20), 
 
 **Stap 2 gebouwd (10/12, #19):** snel formulier `_PuntSnelV2.cshtml` + `gl-v2-punt-snel.js/.css` (kaart / zijpaneel / blad), versleepbare nieuwe pin met vergrootglas, titelknopjes, laatst gebruikte aannemer, "Nog één", foto's verkleind tot 2048 px, versturen via `adapters` (later de offline wachtrij). Gebuild; opslaan en "Nog één" getest in headless Edge met nagebootste server, niet in de echte app of op een toestel. Afwijking van het ontwerp: op een plan van een eenheid ligt de eenheid vast (de server weigert een andere eenheid). Het oude zijpaneel blijft voor bewerken en voor een project zonder plan. Markeren op foto's zit niet in het snelle formulier.
 
+**Stap 3 gebouwd (10/12, #20):** pin-kaart `gl-v2-punt-kaart.js/.css` (naast de pin / rechts / blad) met Foto, Opmerking (altijd intern), Status… (zelfde overgangen als de detailpagina, reden bij Afgewezen en In de wacht), verplaatsen met bevestiging, vorig/volgend, Openen. Serveracties `StatusV2`, `RemarkV2`, `AddMediaV2`. Filters zaten al in stap 1; clusteren van pins uitgesteld. Gebuild en in headless Edge met nagebootste server getest, niet in de echte app of op een toestel.
+
 ## Fasen
 | Fase | Inhoud | Online/offline | Schatting |
 |---|---|---|---|

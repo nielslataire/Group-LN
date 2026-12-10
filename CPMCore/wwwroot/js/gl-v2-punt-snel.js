@@ -337,5 +337,5 @@
         };
     }
 
-    window.PuntSnel = { create: create };
+    window.PuntSnel = { create: create, adapters: adapters };
 })();

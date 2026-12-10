@@ -200,6 +200,8 @@ public class PuntPinV2
     public string Url { get; set; } = "";
     /// <summary>Door de huidige gebruiker ingegeven (filter "Van mij").</summary>
     public bool Mine { get; set; }
+    /// <summary>"Naam · dd/MM" van wie het punt ingaf.</summary>
+    public string Created { get; set; } = "";
 }
 
 public class PuntenPlanV2Vm
