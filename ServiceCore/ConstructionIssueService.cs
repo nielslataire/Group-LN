@@ -294,6 +294,68 @@ public class ConstructionIssueService : IConstructionIssueService
         };
     }
 
+    // ── Pins overzetten naar een nieuwe planversie (design-handoff 70h-j) ──────────────────────────────
+    private sealed record PinPlace(int Plan, int Page, decimal? X, decimal? Y);
+
+    public async Task<List<int>> TransferPins(int projectId, int fromPlanId, int toPlanId, IReadOnlyList<PinTransferItem> items, string comment, string? userId)
+    {
+        var ids = items.Select(i => i.Id).ToList();
+        var issues = await _db.ConstructionIssue.Where(x => x.ProjectId == projectId && x.PlanDocumentId == fromPlanId && ids.Contains(x.Id)).ToListAsync();
+        var moved = new List<int>();
+        foreach (var issue in issues)
+        {
+            // afgesloten punten blijven op de oude versie
+            if (issue.Status == (int)ConstructionIssueStatus.Closed || issue.Status == (int)ConstructionIssueStatus.Resolved) continue;
+            var item = items.First(i => i.Id == issue.Id);
+            var before = new PinPlace(fromPlanId, issue.PlanPageNumber ?? 1, issue.PlanXnormalized, issue.PlanYnormalized);
+            var after = new PinPlace(toPlanId, item.Page, item.X, item.Y);
+            Place(issue, after, userId);
+            AddTransferHistory(issue.Id, before, after, comment, userId);
+            moved.Add(issue.Id);
+        }
+        await _db.SaveChangesAsync();
+        return moved;
+    }
+
+    public async Task<List<int>> UndoPinTransfer(int projectId, int fromPlanId, int toPlanId, IReadOnlyList<int> issueIds, string? userId)
+    {
+        var issues = await _db.ConstructionIssue.Where(x => x.ProjectId == projectId && x.PlanDocumentId == toPlanId && issueIds.Contains(x.Id)).ToListAsync();
+        var ids = issues.Select(i => i.Id).ToList();
+        var history = await _db.ConstructionIssueHistory.AsNoTracking()
+            .Where(h => ids.Contains(h.IssueId) && h.Action == (int)ConstructionIssueHistoryAction.PlanTransferred)
+            .OrderByDescending(h => h.Id).ToListAsync();
+        var restored = new List<int>();
+        foreach (var issue in issues)
+        {
+            var last = history.FirstOrDefault(h => h.IssueId == issue.Id);
+            var before = string.IsNullOrEmpty(last?.OldValueJson) ? null : System.Text.Json.JsonSerializer.Deserialize<PinPlace>(last!.OldValueJson);
+            if (before == null || before.Plan != fromPlanId) continue;
+            var now = new PinPlace(toPlanId, issue.PlanPageNumber ?? 1, issue.PlanXnormalized, issue.PlanYnormalized);
+            Place(issue, before, userId);
+            AddTransferHistory(issue.Id, now, before, "Overzetten ongedaan gemaakt", userId);
+            restored.Add(issue.Id);
+        }
+        await _db.SaveChangesAsync();
+        return restored;
+    }
+
+    private static void Place(ConstructionIssue issue, PinPlace place, string? userId)
+    {
+        issue.PlanDocumentId = place.Plan;
+        issue.PlanPageNumber = place.Page;
+        issue.PlanXnormalized = place.X;
+        issue.PlanYnormalized = place.Y;
+        issue.LastUpdatedByUserId = userId;
+        issue.LastUpdatedDate = DateTime.UtcNow;
+    }
+
+    private void AddTransferHistory(int issueId, PinPlace before, PinPlace after, string comment, string? userId) =>
+        _db.ConstructionIssueHistory.Add(new ConstructionIssueHistory
+        {
+            IssueId = issueId, Action = (int)ConstructionIssueHistoryAction.PlanTransferred, UserId = userId, Timestamp = DateTime.UtcNow, IsInternal = true,
+            OldValueJson = System.Text.Json.JsonSerializer.Serialize(before), NewValueJson = System.Text.Json.JsonSerializer.Serialize(after), Comment = comment
+        });
+
     public async Task AddHistory(int issueId, int action, string? userId, string? oldValueJson, string? newValueJson, string? comment)
     {
         _db.ConstructionIssueHistory.Add(new ConstructionIssueHistory

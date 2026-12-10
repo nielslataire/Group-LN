@@ -3,6 +3,9 @@ using BOCore;
 
 namespace FacadeCore;
 
+/// <summary>Nieuwe plaats van een pin op een nieuwere versie van een plan.</summary>
+public sealed record PinTransferItem(int Id, int Page, decimal X, decimal Y);
+
 public interface IConstructionIssueService
 {
     Task<ConstructionIssue?> GetById(int projectId, int id);
@@ -14,6 +17,10 @@ public interface IConstructionIssueService
     Task<bool> PutOnHold(int projectId, int id, string? reason, DateOnly? followUp, string? userId);
     /// <summary>Bericht in de historiek (intern of zichtbaar voor de aannemer).</summary>
     Task<bool> AddMessage(int projectId, int id, string text, bool isInternal, string? userId);
+    /// <summary>Zet open punten van een planversie over naar een andere versie; de oude plaats blijft in de historiek. Geeft de overgezette punt-id's terug.</summary>
+    Task<List<int>> TransferPins(int projectId, int fromPlanId, int toPlanId, IReadOnlyList<PinTransferItem> items, string comment, string? userId);
+    /// <summary>Zet net overgezette punten terug op hun vorige versie en plaats (uit de historiek).</summary>
+    Task<List<int>> UndoPinTransfer(int projectId, int fromPlanId, int toPlanId, IReadOnlyList<int> issueIds, string? userId);
     Task<bool> AssignResponsible(int projectId, int id, int responsiblePartyType, int? responsiblePartyId, string? otherName, string? otherEmail, string? userId);
     Task AddHistory(int issueId, int action, string? userId, string? oldValueJson, string? newValueJson, string? comment);
     Task<int> BulkUpdate(int projectId, ConstructionIssueBulkUpdateBO dto, string? userId);

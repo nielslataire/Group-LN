@@ -47,6 +47,8 @@ Volgorde: (1) nieuwe indeling (#25), (2) nieuw punt (#19), (3) pin-kaart (#20), 
 
 **Stap 3 gebouwd (10/12, #20):** pin-kaart `gl-v2-punt-kaart.js/.css` (naast de pin / rechts / blad) met Foto, Opmerking (altijd intern), Status… (zelfde overgangen als de detailpagina, reden bij Afgewezen en In de wacht), verplaatsen met bevestiging, vorig/volgend, Openen. Serveracties `StatusV2`, `RemarkV2`, `AddMediaV2`. Filters zaten al in stap 1; clusteren van pins uitgesteld. Gebuild en in headless Edge met nagebootste server getest, niet in de echte app of op een toestel.
 
+**Stap 4 gebouwd (10/12, #24, ontwerp 70g-j):** versiebanner (goud op een oude versie, blauw op de nieuwste met punten achter), elk plan staat één keer in de lijst en opent op de versie met de punten, venster `gl-v2-punt-overzetten.js/.css` (1 op 1 of 2-3 herkenningspunten, voorbeeld met schuiflijn/doorzicht, Ongedaan maken). Serveracties `TransferPinsV2` / `UndoTransferV2`; geen migratie, de oude plaats staat in de historiek (nieuwe actie `PlanTransferred` = 10). Per pagina van het plan. Op de iPad tik je het herkenningspunt en sleep je het bij met de loep (de loep verschijnt niet al bij de eerste aanraking). Getest in headless Edge met nagebootste server, niet in de echte app of op een toestel.
+
 ## Fasen
 | Fase | Inhoud | Online/offline | Schatting |
 |---|---|---|---|

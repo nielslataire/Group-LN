@@ -153,6 +153,7 @@ public partial class ProjectsIssuesController
                 case ConstructionIssueHistoryAction.Assigned: item.Text = "Aannemer gewijzigd"; break;
                 case ConstructionIssueHistoryAction.AttachmentAdded: item.Text = "Foto toegevoegd"; break;
                 case ConstructionIssueHistoryAction.AttachmentRemoved: item.Text = "Foto verwijderd"; break;
+                case ConstructionIssueHistoryAction.PlanTransferred: item.Text = h.Comment ?? "Pin overgezet"; break;
                 default: continue; // Updated / PriorityChanged: ruis, niet tonen
             }
             history.Add(item);
@@ -363,6 +364,45 @@ public partial class ProjectsIssuesController
         if (saved == 0) return Json(new { ok = false, error = "De foto kon niet opgeslagen worden." });
         var photos = (await _service.GetMedia(projectId, id)).OrderBy(m => m.Id).Select(m => GetSignedAssetUrlByFileName(m.FileId, "pictures")).Where(u => u != null).ToList();
         return Json(new { ok = true, photos });
+    }
+
+    // ── Pins overzetten naar een nieuwe planversie (70h-j) ─────────────────────────────────────────────
+
+    /// <summary>Beide plannen moeten van dit project zijn en versies van hetzelfde plan (zelfde eenheid en naam), de doelversie nieuwer.</summary>
+    private async Task<(UnitExecutionPlan From, UnitExecutionPlan To)?> VersionPair(int projectId, int fromPlanId, int toPlanId)
+    {
+        var plans = await _db.UnitExecutionPlan.AsNoTracking().Where(p => (p.Id == fromPlanId || p.Id == toPlanId) && p.DeletedDate == null).ToListAsync();
+        var from = plans.FirstOrDefault(p => p.Id == fromPlanId);
+        var to = plans.FirstOrDefault(p => p.Id == toPlanId);
+        if (from == null || to == null || from.UnitId != to.UnitId || !string.Equals(from.Name, to.Name, StringComparison.OrdinalIgnoreCase) || to.Versie <= from.Versie) return null;
+        if (!await PlanBelongs(projectId, from.UnitId, from.Id) || !await PlanBelongs(projectId, to.UnitId, to.Id)) return null;
+        return (from, to);
+    }
+
+    [HttpPost("TransferPinsV2")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> TransferPinsV2(int projectId, int fromPlanId, int toPlanId, string? items)
+    {
+        var pair = await VersionPair(projectId, fromPlanId, toPlanId);
+        if (pair == null) return Json(new { ok = false, error = "Deze plannen zijn geen twee versies van hetzelfde plan." });
+        List<PinTransferItem>? list = null;
+        try { list = System.Text.Json.JsonSerializer.Deserialize<List<PinTransferItem>>(items ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+        catch (System.Text.Json.JsonException) { }
+        if (list == null || list.Count == 0 || list.Any(i => i.X < 0 || i.X > 1 || i.Y < 0 || i.Y > 1 || i.Page < 1))
+            return Json(new { ok = false, error = "Er is niets om over te zetten." });
+        var moved = await _service.TransferPins(projectId, fromPlanId, toPlanId, list,
+            $"Pin overgezet van versie {pair.Value.From.Versie} naar versie {pair.Value.To.Versie}", User.FindFirst(CpmClaims.UserId)?.Value);
+        return Json(new { ok = moved.Count > 0, ids = moved, error = moved.Count > 0 ? null : "Er is niets overgezet. Herlaad de pagina." });
+    }
+
+    [HttpPost("UndoTransferV2")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UndoTransferV2(int projectId, int fromPlanId, int toPlanId, string? ids)
+    {
+        if (await VersionPair(projectId, fromPlanId, toPlanId) == null) return Json(new { ok = false, error = "Plan niet gevonden." });
+        var list = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).ToList();
+        var restored = await _service.UndoPinTransfer(projectId, fromPlanId, toPlanId, list, User.FindFirst(CpmClaims.UserId)?.Value);
+        return Json(new { ok = restored.Count > 0, ids = restored, error = restored.Count > 0 ? null : "Ongedaan maken is niet gelukt." });
     }
 
     /// <summary>Enkel de pin van een punt verplaatsen (lang indrukken en slepen op het plan). Plan en pagina blijven, alleen x/y veranderen.</summary>
