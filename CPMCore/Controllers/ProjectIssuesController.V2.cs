@@ -261,7 +261,8 @@ public partial class ProjectsIssuesController
         var files = ResolveMediaFiles(mediaFiles);
         var saved = await AddIssueMedia(projectId, created.Id, files);
         var warn = (files?.Count(f => f?.Length > 0) ?? 0) > 0 && saved == 0 ? "Het punt is bewaard, maar de foto('s) konden niet opgeslagen worden (bestandsopslag of formaat). Voeg ze later toe via Bewerken." : null;
-        return Json(new { ok = true, id = created.Id, nr = "P-" + (created.PuntNr ?? created.Id).ToString("000"), saved, warning = warn });
+        var url = Url.Action(nameof(Details), "ProjectsIssues", new { projectId, id = created.Id });
+        return Json(new { ok = true, id = created.Id, nr = "P-" + (created.PuntNr ?? created.Id).ToString("000"), url, saved, warning = warn });
     }
 
     /// <summary>Bewerken (zelfde paneel als snel ingeven): enkel de velden uit het paneel veranderen, status/plan/historiek blijven.</summary>

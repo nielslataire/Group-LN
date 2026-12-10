@@ -3,7 +3,8 @@
 //           v.load(url, page) · v.setPins([{id, page, x, y, status, label, selected, movable}]) · v.setMarker({page, x, y} | null) · v.refresh()
 // Gebaren: slepen = scrollen (native), twee vingers = pinch-zoom, pin lang indrukken en slepen = verplaatsen (opts.onMove(pin, page, x, y) -> Promise<{ok}> | undefined).
 // Opties voor een schermvullende weergave (pagina "Op plan"): bar:false (eigen knoppen via zoomBy/fit/goto + onZoom), wheelZoom (scrollwiel = zoomen),
-// mousePan (slepen met de muis = verschuiven), mouseDrag (pin met de muis meteen slepen, zonder lang indrukken). Padding op .gl-v2-pv-scroll telt niet mee
+// mousePan (slepen met de muis = verschuiven), mouseDrag (pin met de muis meteen slepen, zonder lang indrukken), onMarkerMove(page, x, y) (de nieuwe pin
+// van setMarker is dan versleepbaar, met vergrootglas op een aanraakscherm), onView() (na zoomen, schuiven of hertekenen; markerRect() geeft de plaats). Padding op .gl-v2-pv-scroll telt niet mee
 // voor "100% = het hele plan past", zodat zwevende knoppen het plan niet bedekken.
 // Canvas-resolutie is begrensd (MAX_SIDE / MAX_PIXELS) zodat zware plannen (A0) iPhone en iPad niet laten crashen.
 // x en y zijn genormaliseerd (0..1) ten opzichte van de pagina, dus onafhankelijk van zoom of schermgrootte.
@@ -18,6 +19,8 @@
         var dpr = Math.min(window.devicePixelRatio || 1, 3);
         return Math.max(0.25, Math.min(dpr, MAX_SIDE / Math.max(cw, ch, 1), Math.sqrt(MAX_PIXELS / Math.max(cw * ch, 1))));
     }
+
+    var LOUPE = 132, LOUPE_ZOOM = 2.2;
 
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
 
@@ -64,7 +67,28 @@
             return { x: Math.max(0, Math.min(1, (clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (clientY - r.top) / r.height)) };
         }
 
-        function attachDrag(b, p) {
+        // vergrootglas boven de vinger: het stuk plan rond de punt van de pin, met een kruisje op de exacte plaats
+        var loupe = null;
+        function showLoupe(q, cx, cy) {
+            if (!loupe) {
+                loupe = el("canvas", "gl-v2-pv-loupe"); loupe.width = LOUPE * 2; loupe.height = LOUPE * 2;
+                document.body.appendChild(loupe);
+            }
+            var g = loupe.getContext("2d"), shown = parseFloat(canvas.style.width) || 1, ratio = canvas.width / shown;
+            var src = (LOUPE / LOUPE_ZOOM) * ratio;
+            g.fillStyle = "#fff"; g.fillRect(0, 0, loupe.width, loupe.height);
+            g.drawImage(canvas, q.x * canvas.width - src / 2, q.y * canvas.height - src / 2, src, src, 0, 0, loupe.width, loupe.height);
+            g.strokeStyle = "#00532D"; g.lineWidth = 3; g.beginPath();
+            g.moveTo(LOUPE - 18, LOUPE); g.lineTo(LOUPE + 18, LOUPE); g.moveTo(LOUPE, LOUPE - 18); g.lineTo(LOUPE, LOUPE + 18); g.stroke();
+            var top = cy - DRAG_LIFT_PX - LOUPE - 50, left = cx - LOUPE / 2;
+            if (top < 8) { top = cy - DRAG_LIFT_PX - LOUPE / 2; left = cx > window.innerWidth / 2 ? cx - LOUPE - 60 : cx + 60; }
+            loupe.style.left = Math.max(8, Math.min(window.innerWidth - LOUPE - 8, left)) + "px";
+            loupe.style.top = Math.max(8, top) + "px";
+        }
+        function hideLoupe() { if (loupe) { loupe.remove(); loupe = null; } }
+
+        // isMarker: de nieuwe pin, meteen versleepbaar (geen lang indrukken)
+        function attachDrag(b, p, isMarker) {
             var timer = null, sx = 0, sy = 0, dragging = false, pid = null, lift = 0, mouse = false;
             function cancelTimer() { if (timer) { clearTimeout(timer); timer = null; } }
             function startDrag(x, y) {
@@ -77,7 +101,7 @@
             b.addEventListener("pointerdown", function (e) {
                 if (e.button > 0) return;
                 sx = e.clientX; sy = e.clientY; pid = e.pointerId; lift = e.pointerType === "touch" ? DRAG_LIFT_PX : 0;
-                mouse = !!opts.mouseDrag && e.pointerType === "mouse";
+                mouse = isMarker || (!!opts.mouseDrag && e.pointerType === "mouse");
                 cancelTimer();
                 if (mouse) { try { b.setPointerCapture(pid); } catch (x) { } return; }   // muis: slepen begint zodra je beweegt
                 timer = setTimeout(function () {
@@ -89,16 +113,19 @@
                 if (e.pointerId !== pid) return;
                 if (!dragging) {
                     var moved = Math.abs(e.clientX - sx) > MOVE_TOLERANCE || Math.abs(e.clientY - sy) > MOVE_TOLERANCE;
-                    if (mouse && (e.buttons & 1) && moved) startDrag(e.clientX, e.clientY);
+                    if (mouse && moved && (isMarker || (e.buttons & 1))) startDrag(e.clientX, e.clientY);
                     else if (moved) cancelTimer();
                     return;
                 }
                 e.preventDefault();
                 var q = pointOnStage(e.clientX, e.clientY - lift); b.style.left = (q.x * 100) + "%"; b.style.top = (q.y * 100) + "%";
+                if (e.pointerType === "touch") showLoupe(q, e.clientX, e.clientY);
+                if (isMarker && opts.onView) opts.onView();
             });
             function end(e, commit) {
                 if (e.pointerId !== pid) return;
                 cancelTimer();
+                hideLoupe();
                 if (!dragging) return;
                 dragging = false; lastGesture = Date.now(); b.classList.remove("is-dragging");
                 try { b.releasePointerCapture(pid); } catch (x) { }
@@ -106,6 +133,7 @@
                 function revert() { b.style.left = (oldX * 100) + "%"; b.style.top = (oldY * 100) + "%"; }
                 if (!commit) { revert(); return; }
                 p.x = +q.x.toFixed(5); p.y = +q.y.toFixed(5);
+                if (isMarker) { opts.onMarkerMove(p.page || page, p.x, p.y); if (opts.onView) opts.onView(); return; }
                 var res = opts.onMove ? opts.onMove(p, page, p.x, p.y) : null;
                 if (res && typeof res.then === "function") {
                     b.classList.add("is-saving");
@@ -129,8 +157,16 @@
                 layer.appendChild(b);
             });
             if (marker && (marker.page || 1) === page) {
-                var m = el("span", "gl-v2-pv-marker"); m.style.left = (marker.x * 100) + "%"; m.style.top = (marker.y * 100) + "%"; layer.appendChild(m);
+                var drag = !!opts.onMarkerMove;
+                var m = el(drag ? "button" : "span", "gl-v2-pv-marker" + (drag ? " is-draggable" : ""));
+                m.style.left = (marker.x * 100) + "%"; m.style.top = (marker.y * 100) + "%"; layer.appendChild(m);
+                if (drag) {
+                    m.type = "button"; m.setAttribute("aria-label", "Nieuwe pin, sleep om te verschuiven");
+                    m.addEventListener("click", function (e) { e.stopPropagation(); });
+                    attachDrag(m, marker, true);
+                }
             }
+            if (opts.onView) opts.onView();
         }
 
         function updateBar() {
@@ -287,6 +323,8 @@
             opts.onPlace(page, +x.toFixed(5), +y.toFixed(5));
         });
 
+        scroll.addEventListener("scroll", function () { if (opts.onView) opts.onView(); }, { passive: true });
+
         var resizeTimer = null;
         window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { if (host.offsetParent) render(); }, 150); });
 
@@ -318,6 +356,7 @@
             goto: setPage,
             refresh: render,
             zoomBy: function (d) { zoomTo(zoom + d); },
+            markerRect: function () { var m = layer.querySelector(".gl-v2-pv-marker"); return m ? m.getBoundingClientRect() : null; },
             fit: function () { zoom = 1; scroll.scrollLeft = 0; scroll.scrollTop = 0; render(); },
             page: function () { return page; }
         };

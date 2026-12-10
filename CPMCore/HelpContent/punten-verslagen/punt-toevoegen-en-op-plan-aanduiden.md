@@ -98,7 +98,20 @@ Standaard zie je alleen de open punten. Afgesloten en afgewezen punten staan uit
 3. Klik op een pin om het punt te bekijken. Met de pijltjes ga je naar het vorige of volgende punt. Met **Openen** zie je alle gegevens.
 4. Wil je een punt verplaatsen, sleep dan de pin. Op een aanraakscherm houd je de pin eerst even ingedrukt. De nieuwe plaats wordt meteen bewaard. Een afgesloten punt kun je niet verslepen.
 
-Klik op een lege plek op het plan om daar een nieuw punt te maken. Op een gsm kan dat ook met de knop **Punt**.
+## Snel een punt ingeven op het plan
+
+![Het formulier Nieuw punt naast de pin](/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/7-snel-punt.png)
+
+1. Klik of tik op de plek van het punt. Je kunt ook eerst op **Punt toevoegen** of **Punt** klikken en dan de plek kiezen.
+2. Staat de pin niet juist, sleep hem dan. Op een aanraakscherm zie je tijdens het slepen een vergrootglas.
+3. Typ de titel. Eerder gebruikte titels verschijnen als knopjes terwijl je typt. Met de microfoon kun je de titel inspreken.
+4. Kies de **Kamer / zone** en de **Aannemer**. De aannemer die je het laatst koos, staat al aangeduid. Weet je het nog niet, kies dan **Later**.
+5. Voeg met **Foto** een foto toe. Onder **Meer** vind je de beschrijving, de deadline en de prioriteit.
+6. Klik op **Bewaren**. Wil je meteen het volgende punt zetten, klik dan op **Nog één**. De kamer en de aannemer blijven dan staan.
+
+Het punt wordt bewaard als **Concept**. Op een plan van een eenheid hoort het punt altijd bij die eenheid. Op een algemeen plan kies je de eenheid zelf.
+
+Lukt het bewaren niet, bijvoorbeeld door een slechte verbinding, dan blijft alles wat je invulde staan. Probeer dan opnieuw.
 
 ## Meer gegevens invullen
 

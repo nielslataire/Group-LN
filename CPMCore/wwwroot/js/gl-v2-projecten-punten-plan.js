@@ -1,6 +1,6 @@
 // gl-v2 — Punten, Op plan (design-handoff punt 70b/c/e/f): het plan vult de pagina; plankiezer, filters (= legende), plannenlijst,
-// pin-detail en zoom zweven erboven (gsm: bottom sheets). Klikken op het plan opent het gedeelde zijpaneel (gl-v2-punt-panel.js)
-// met eenheid + plan + locatie al ingevuld.
+// pin-detail en zoom zweven erboven (gsm: bottom sheets). Klikken op het plan opent het snelle formulier (gl-v2-punt-snel.js);
+// het zijpaneel (gl-v2-punt-panel.js) blijft voor een project zonder plan.
 (function () {
     "use strict";
     var root = document.getElementById("gl-v2-pp-root"), dataEl = document.getElementById("pp-data");
@@ -14,7 +14,7 @@
 
     var data = JSON.parse(dataEl.textContent || "{}");
     var plans = data.plans || [], pins = data.pins || [];
-    var activeKey = null, activePin = null, currentPage = 1, totalPages = 0, viewer = null;
+    var activeKey = null, activePin = null, currentPage = 1, totalPages = 0, viewer = null, quick = null;
 
     var STATUSES = [[8, "Concept"], [9, "Ter goedkeuring"], [13, "Goedgekeurd"], [10, "Doorgestuurd"], [11, "Gemeld uitgevoerd"], [12, "In de wacht"], [5, "Afgesloten"], [6, "Afgewezen"]];
     var OPEN_STATUSES = [8, 9, 13, 10, 11, 12];
@@ -250,18 +250,28 @@
             bar: false, wheelZoom: true, mousePan: true, mouseDrag: true,
             onPick: function (pin) { pickPin(pin.id); },
             onPlace: data.canWrite ? function (page, x, y) {
-                var pl = planByKey(activeKey); if (!pl || !window.PuntPanel) return;
-                if (activePin) { closeDetail(); return; }   // eerst de open kaart sluiten, de volgende klik zet een punt
-                viewer.setMarker({ page: page, x: x, y: y });
-                window.PuntPanel.open("new", 0, { unitId: pl.unitId == null ? 0 : pl.unitId, planKey: pl.key, page: page, x: x, y: y });
+                var pl = planByKey(activeKey); if (!pl || !quick) return;
+                if (activePin && !quick.isPlacing() && !quick.isOpen()) { closeDetail(); return; }   // eerst de open kaart sluiten, de volgende klik zet een punt
+                if (activePin) closeDetail();
+                quick.tap(pl, page, x, y);
             } : null,
+            onMarkerMove: data.canWrite ? function (page, x, y) { if (quick) quick.move(page, x, y); } : null,
+            onView: function () { if (quick) quick.position(); },
             onMove: data.canWrite ? movePin : null,
             onPage: function (page, total) { currentPage = page; totalPages = total; updateHead(); },
             onZoom: function (z) { $("#pp-zoom").textContent = Math.round(z * 100) + "%"; }
         });
         return viewer;
     }
+    // een half ingevuld nieuw punt niet zomaar weggooien
+    function leaveQuick() {
+        if (!quick) return true;
+        if (quick.isDirty()) { toast("Bewaar of sluit eerst het nieuwe punt."); return false; }
+        quick.close();
+        return true;
+    }
     function selectPlan(key, startPage) {
+        if (key !== activeKey && !leaveQuick()) return;
         var p = planByKey(key);
         activeKey = p ? key : null; activePin = null; currentPage = startPage || 1; totalPages = 0;
         if (p) {
@@ -280,7 +290,7 @@
 
     // ── pin-detail ──
     function pickPin(id) {
-        var pin = pins.filter(function (p) { return p.id === id; })[0]; if (!pin) return;
+        var pin = pins.filter(function (p) { return p.id === id; })[0]; if (!pin || !leaveQuick()) return;
         closePop(); setPanel(false);
         if (pin.planKey !== activeKey) selectPlan(pin.planKey, pin.page);
         activePin = pin;
@@ -384,7 +394,8 @@
         var typing = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
         if (e.key === "/" && !typing && !document.querySelector(".modal.show")) { e.preventDefault(); setPanel(true, true); return; }
         if (e.key !== "Escape") return;
-        if (popType) closePop();
+        if (quick && (quick.isOpen() || quick.isPlacing())) quick.close();
+        else if (popType) closePop();
         else if (!$("#pp-panel").hidden) setPanel(false);
         else if (activePin) closeDetail();
     });
@@ -412,6 +423,24 @@
             if (!j.ok) { err.textContent = j.error || "Uploaden mislukt."; err.hidden = false; return; }
             window.location.href = window.location.pathname + "?key=" + encodeURIComponent(j.key);
         }).catch(function () { err.textContent = "Uploaden mislukt."; err.hidden = false; }).then(function () { btn.disabled = false; });
+    });
+
+    // ── nieuw punt ──
+    if (data.canWrite && window.PuntSnel) {
+        quick = window.PuntSnel.create({
+            stage: root, data: data.quick, toast: toast,
+            viewer: function () { return viewer; },
+            token: function () { var t = document.querySelector("#pp-status-form input[name=__RequestVerificationToken]"); return t ? t.value : ""; },
+            onSaved: function (pin) { pins.push(pin); renderList(); renderStrip(); refreshPins(); updateHead(); }
+        });
+    }
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest(".js-pp-new")) return;
+        var pl = planByKey(activeKey);
+        if (!pl || !quick) { if (window.PuntPanel) window.PuntPanel.open("new", 0); return; }   // geen plan: het gewone formulier
+        if (quick.isOpen()) return;
+        closePop(); setPanel(false); if (activePin) closeDetail();
+        quick.place(pl);
     });
 
     // bij veel plannen staat enkel de gekozen eenheid open
