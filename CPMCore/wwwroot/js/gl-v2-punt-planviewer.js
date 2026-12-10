@@ -150,7 +150,7 @@
             pins.filter(function (p) { return (p.page || 1) === page; }).forEach(function (p) {
                 var b = el("button", "gl-v2-pv-pin" + (p.selected ? " is-selected" : "") + (opts.onMove && p.movable ? " is-movable" : ""));
                 if (p.text) { var t = el("span", "gl-v2-pv-pin-nr"); t.textContent = p.text; b.appendChild(t); }
-                b.type = "button"; b.dataset.status = p.status; b.style.left = (p.x * 100) + "%"; b.style.top = (p.y * 100) + "%";
+                b.type = "button"; b.dataset.status = p.status; b.dataset.id = p.id; b.style.left = (p.x * 100) + "%"; b.style.top = (p.y * 100) + "%";
                 b.title = p.label || ""; b.setAttribute("aria-label", p.label || "Punt");
                 b.addEventListener("click", function (e) { e.stopPropagation(); if (Date.now() - lastGesture < 350) return; if (opts.onPick) opts.onPick(p); });
                 if (opts.onMove && p.movable) attachDrag(b, p);
@@ -356,6 +356,7 @@
             goto: setPage,
             refresh: render,
             zoomBy: function (d) { zoomTo(zoom + d); },
+            pinRect: function (id) { var b = layer.querySelector('.gl-v2-pv-pin[data-id="' + id + '"]'); return b ? b.getBoundingClientRect() : null; },
             markerRect: function () { var m = layer.querySelector(".gl-v2-pv-marker"); return m ? m.getBoundingClientRect() : null; },
             fit: function () { zoom = 1; scroll.scrollLeft = 0; scroll.scrollTop = 0; render(); },
             page: function () { return page; }

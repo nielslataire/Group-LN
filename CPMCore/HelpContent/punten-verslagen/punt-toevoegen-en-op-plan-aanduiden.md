@@ -95,8 +95,20 @@ Standaard zie je alleen de open punten. Afgesloten en afgewezen punten staan uit
 
 1. Zoom met het scrollwiel of met de knoppen plus en min. Op een aanraakscherm zoom je met twee vingers.
 2. Sleep het plan om een ander deel te zien.
-3. Klik op een pin om het punt te bekijken. Met de pijltjes ga je naar het vorige of volgende punt. Met **Openen** zie je alle gegevens.
+3. Klik op een pin om het punt te bekijken.
 4. Wil je een punt verplaatsen, sleep dan de pin. Op een aanraakscherm houd je de pin eerst even ingedrukt. De nieuwe plaats wordt meteen bewaard. Een afgesloten punt kun je niet verslepen.
+
+## Een punt bekijken en bijwerken op het plan
+
+![De kaart van een punt](/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/8-pin-kaart.png)
+
+Klik op een pin. De kaart toont de eenheid, de aannemer, de deadline, wie het punt ingaf en de foto's. Met de pijltjes ga je naar het vorige of volgende punt.
+
+- Met **Foto** voeg je meteen een foto toe.
+- Met **Opmerking** schrijf je een notitie bij het punt. Die is enkel intern zichtbaar, de aannemer ziet ze niet.
+- Met **Status…** kies je de volgende status. Bij **Afgewezen** vul je een reden in voor de aannemer. Bij **In de wacht** kun je een reden en een datum om op te volgen invullen.
+- Met het pijlenkruis verplaats je de pin. Sleep hem of tik op de nieuwe plaats en klik op **Hier zetten**.
+- Met **Openen** zie je alle gegevens en de historiek.
 
 ## Snel een punt ingeven op het plan
 

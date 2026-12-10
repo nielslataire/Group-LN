@@ -322,6 +322,49 @@ public partial class ProjectsIssuesController
         return Json(new { ok = true, id, saved, warning = warn });
     }
 
+    // ── Pin-kaart op het plan (70b/e/f): snelle acties die op het plan blijven (JSON, geen redirect) ──────
+
+    [HttpPost("StatusV2/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StatusV2(int projectId, int id, int newStatus, string? reason, DateOnly? followUp)
+    {
+        var issue = await _service.GetById(projectId, id);
+        if (issue == null) return Json(new { ok = false, error = "Punt niet gevonden." });
+        var current = PuntenWeergave.Canon(issue.Status);
+        // zelfde overgangen als op de detailpagina; "Heropenen" / "Hervatten" gaat terug naar Doorgestuurd
+        var reopen = newStatus == (int)ConstructionIssueStatus.Forwarded && (current == (int)ConstructionIssueStatus.Reported || current == (int)ConstructionIssueStatus.OnHold);
+        if (!reopen && !PuntenWeergave.Next(current).Any(s => (int)s == newStatus)) return Json(new { ok = false, error = "Die status kan hier niet. Herlaad de pagina." });
+        if (newStatus == (int)ConstructionIssueStatus.Rejected && string.IsNullOrWhiteSpace(reason)) return Json(new { ok = false, error = "Geef een reden voor de aannemer." });
+
+        var userId = User.FindFirst(CpmClaims.UserId)?.Value;
+        var done = newStatus == (int)ConstructionIssueStatus.OnHold
+            ? await _service.PutOnHold(projectId, id, reason, followUp, userId)
+            : await _service.ChangeStatus(projectId, id, newStatus, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(), userId, null);
+        if (!done) return Json(new { ok = false, error = "Status wijzigen mislukt." });
+        return Json(new { ok = true, status = PuntenWeergave.Canon(newStatus), statusLabel = PuntenWeergave.Label(newStatus), statusTone = PuntenWeergave.Tone(newStatus), closed = PuntenWeergave.IsClosed(newStatus) });
+    }
+
+    /// <summary>Opmerking vanaf de pin-kaart: altijd intern (een bericht aan de aannemer gaat via de detailpagina).</summary>
+    [HttpPost("RemarkV2/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemarkV2(int projectId, int id, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return Json(new { ok = false, error = "Typ eerst een opmerking." });
+        var done = await _service.AddMessage(projectId, id, text, true, User.FindFirst(CpmClaims.UserId)?.Value);
+        return Json(new { ok = done, error = done ? null : "Punt niet gevonden." });
+    }
+
+    [HttpPost("AddMediaV2/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddMediaV2(int projectId, int id, List<IFormFile>? mediaFiles)
+    {
+        if (await _service.GetById(projectId, id) == null) return Json(new { ok = false, error = "Punt niet gevonden." });
+        var saved = await AddIssueMedia(projectId, id, ResolveMediaFiles(mediaFiles));
+        if (saved == 0) return Json(new { ok = false, error = "De foto kon niet opgeslagen worden." });
+        var photos = (await _service.GetMedia(projectId, id)).OrderBy(m => m.Id).Select(m => GetSignedAssetUrlByFileName(m.FileId, "pictures")).Where(u => u != null).ToList();
+        return Json(new { ok = true, photos });
+    }
+
     /// <summary>Enkel de pin van een punt verplaatsen (lang indrukken en slepen op het plan). Plan en pagina blijven, alleen x/y veranderen.</summary>
     [HttpPost("MovePinV2/{id:int}")]
     [ValidateAntiForgeryToken]
@@ -449,6 +492,17 @@ public partial class ProjectsIssuesController
         var photos = await _db.ConstructionIssueMedia.AsNoTracking().Where(m => pins.Select(p => p.Id).Contains(m.IssueId)).OrderBy(m => m.Id).ToListAsync();
         var rowBy = idx.Rows.ToDictionary(r => r.Id);
         var userId = User.FindFirst(CpmClaims.UserId)?.Value;
+        // "Ingegeven door" op de pin-kaart
+        var creatorKeys = pins.Select(p => p.CreatedByUserId).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
+        var creatorIntKeys = creatorKeys.Where(k => int.TryParse(k, out _)).Select(k => int.Parse(k!)).ToList();
+        var creators = await _db.Users.AsNoTracking().Where(u => creatorKeys.Contains(u.UserId) || creatorIntKeys.Contains(u.Id))
+            .Select(u => new { u.UserId, u.Id, Name = (u.Voornaam + " " + u.Familienaam).Trim() }).ToListAsync();
+        string Created(ConstructionIssue i)
+        {
+            var name = creators.FirstOrDefault(u => u.UserId == i.CreatedByUserId || u.Id.ToString() == i.CreatedByUserId)?.Name;
+            var date = i.CreatedDate.ToLocalTime().ToString("dd/MM");
+            return string.IsNullOrEmpty(name) ? date : name + " · " + date;
+        }
         var vm = new PuntenPlanV2Vm { Index = idx, Plans = plans };
         foreach (var i in pins)
         {
@@ -463,6 +517,7 @@ public partial class ProjectsIssuesController
                 Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
                 Url = Url.Action(nameof(Details), "ProjectsIssues", new { projectId, id = i.Id })!,
                 Mine = !string.IsNullOrEmpty(userId) && i.CreatedByUserId == userId,
+                Created = Created(i),
             });
         }
         vm.SelectedKey = plans.Any(p => p.Key == key) ? key

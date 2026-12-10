@@ -1,0 +1,39 @@
+/* gl-v2 — Punten op plan: pin-kaart (design-handoff 70b/e/f). Bouwt op .gl-v2-pp-detail / .gl-v2-pp-d-* (gl-v2-projecten-punten-plan.css). */
+/* de onderste rij (Openen, Status, verplaatsen, vorig/volgend) past op één regel */
+.gl-v2-pp-detail[data-layout="card"], .gl-v2-pp-detail[data-layout="side"] { width: 350px; }
+.gl-v2-pp-detail .gl-v2-pp-d-actions { gap: 6px; padding-left: 12px; padding-right: 10px; }
+.gl-v2-pp-detail .gl-v2-pp-d-actions .gl-v2-btn { padding-left: 12px; padding-right: 12px; }
+.gl-v2-pp-detail .gl-v2-pp-d-nav { gap: 0; }
+.gl-v2-pp-stage.is-moving .gl-v2-pp-detail, .gl-v2-pp-stage.is-moving .gl-v2-pp-hint, .gl-v2-pp-stage.is-moving .gl-v2-pp-fab { display: none; }
+
+.gl-v2-pk-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.gl-v2-pk-row > * { flex: 1; justify-content: center; margin: 0; }
+.gl-v2-pk-photo { position: relative; cursor: pointer; }
+.gl-v2-pk-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.gl-v2-pk-photo:focus-within { box-shadow: 0 0 0 2px var(--gl-v2-primary); }
+.gl-v2-pk-label { font: 600 10px var(--gl-v2-font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gl-v2-muted); }
+.gl-v2-pk-options { display: flex; flex-direction: column; }
+.gl-v2-pk-option { min-height: 40px; padding: 0 10px; border: 0; border-bottom: 1px solid var(--gl-v2-hairline-soft); background: transparent; text-align: left; font: 500 13px var(--gl-v2-font-sans); color: var(--gl-v2-ink); cursor: pointer; }
+.gl-v2-pk-option:last-child { border-bottom: 0; }
+.gl-v2-pk-option:hover { background: var(--gl-v2-hover-tint); }
+.gl-v2-pk-option.is-danger { color: var(--gl-v2-danger); }
+.gl-v2-pk-textarea.gl-v2-field-box { height: auto; }
+.gl-v2-pk-textarea textarea { resize: vertical; padding-top: 8px; padding-bottom: 8px; }
+.gl-v2-pk-err { margin: 0; font: 500 12px var(--gl-v2-font-sans); color: var(--gl-v2-danger); }
+.gl-v2-pk-grow { flex: 1; justify-content: center; }
+
+.gl-v2-qp-bar button.is-primary { background: #fff; color: #1f2b1e; }
+
+@media (pointer: coarse) {
+    .gl-v2-pp-d-actions .gl-v2-btn, .gl-v2-pk-row .gl-v2-btn { min-height: 46px; }
+    .gl-v2-pk-option { min-height: 48px; }
+}
+/* gsm: verplaatsen, status en openen als grote knoppen; vorig/volgend boven de gegevens */
+@media (max-width: 767.98px) {
+    .gl-v2-pp-detail .gl-v2-pk-move { order: -2; border: 1px solid var(--gl-v2-hairline); }
+    .gl-v2-pp-detail .gl-v2-pk-status { order: -1; flex: 1; justify-content: center; }
+    .gl-v2-pp-detail .gl-v2-pk-open { flex: 1; justify-content: center; }
+    .gl-v2-pp-d-actions { flex-wrap: nowrap; }
+    .gl-v2-pp-d-nav { margin-left: 0; }
+    .gl-v2-qp-bar span { line-height: 1.3; }
+}
