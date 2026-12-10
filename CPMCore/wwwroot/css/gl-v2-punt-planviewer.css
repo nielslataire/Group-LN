@@ -46,3 +46,7 @@
 .gl-v2-pv-pin[data-status="5"] { background: var(--gl-v2-primary); }
 .gl-v2-pv-pin[data-status="6"] { background: var(--gl-v2-danger); }
 .gl-v2-pv-pin[data-status="12"] { background: #A8B3A6; }
+/* de nieuwe pin is versleepbaar; vergrootglas tijdens het slepen op een aanraakscherm (hangt aan <body>, dus vaste kleuren) */
+.gl-v2-pv-marker.is-draggable { pointer-events: auto; cursor: grab; touch-action: none; }
+.gl-v2-pv-marker.is-draggable::before { content: ""; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); border-radius: 50%; }
+.gl-v2-pv-loupe { position: fixed; z-index: 4000; width: 132px; height: 132px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 6px 20px rgba(18, 28, 18, .45); pointer-events: none; }

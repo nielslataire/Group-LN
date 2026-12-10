@@ -41,7 +41,9 @@ Later een ontwerp van Niels nodig: pins overzetten naar een nieuwe planversie, e
 
 Volgorde: (1) nieuwe indeling (#25), (2) nieuw punt (#19), (3) pin-kaart (#20), (4) versiebanner samen met overzetten (#24).
 
-**Stand 10/12:** stap 1 gebouwd op branch `punten-plan-70`; gebuild en in headless Edge met nagebootste gegevens bekeken (computer en gsm-breedte), niet in de echte app of op een toestel getest. Nieuw punt opent nog het oude zijpaneel; de pin-kaart is nog de eenvoudige versie rechtsboven.
+**Stand 10/12:** stap 1 gebouwd op branch `punten-plan-70`; gebuild en in headless Edge met nagebootste gegevens bekeken (computer en gsm-breedte), niet in de echte app of op een toestel getest. De pin-kaart is nog de eenvoudige versie rechtsboven.
+
+**Stap 2 gebouwd (10/12, #19):** snel formulier `_PuntSnelV2.cshtml` + `gl-v2-punt-snel.js/.css` (kaart / zijpaneel / blad), versleepbare nieuwe pin met vergrootglas, titelknopjes, laatst gebruikte aannemer, "Nog één", foto's verkleind tot 2048 px, versturen via `adapters` (later de offline wachtrij). Gebuild; opslaan en "Nog één" getest in headless Edge met nagebootste server, niet in de echte app of op een toestel. Afwijking van het ontwerp: op een plan van een eenheid ligt de eenheid vast (de server weigert een andere eenheid). Het oude zijpaneel blijft voor bewerken en voor een project zonder plan. Markeren op foto's zit niet in het snelle formulier.
 
 ## Fasen
 | Fase | Inhoud | Online/offline | Schatting |

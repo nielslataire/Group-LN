@@ -22,6 +22,16 @@
         canWrite = idx.CanWrite,
         selectedKey = Model.SelectedKey,
         selectedIssueId = Model.SelectedIssueId,
+        // keuzes voor het snelle formulier; de rijen staan van nieuw naar oud, dus "recent" = de eerste
+        quick = new
+        {
+            projectId = idx.ProjectId,
+            units = idx.Units.Select(u => new { id = u.Key, name = u.Value }),
+            contractors = idx.ProjectContractors.Select(c => new { id = c.Key, name = c.Value }),
+            zones = idx.RecentZones,
+            titles = idx.Rows.Select(r => r.Title).Distinct().Take(200),
+            recentContractors = idx.Rows.Where(r => r.ContractorId.HasValue).Select(r => r.ContractorId!.Value).Distinct().Take(4)
+        },
         plans = Model.Plans.Select(p => new { key = p.Key, unitId = p.UnitId, unitName = p.UnitName, planId = p.PlanId, name = p.Name, url = p.Url, kind = p.Kind, versie = p.Versie, latest = p.IsLatest }),
         pins = Model.Pins.Select(p => new { id = p.Id, nr = p.Nr, title = p.Title, planKey = p.PlanKey, page = p.Page, x = p.X, y = p.Y, status = p.Status, statusLabel = p.StatusLabel, statusTone = p.StatusTone, closed = p.Closed, unit = p.Unit, zone = p.Zone, contractor = p.Contractor, due = p.Due, photos = p.Photos, url = p.Url, mine = p.Mine })
     };
@@ -33,6 +43,7 @@
     <link rel="stylesheet" href="~/css/gl-v2-projecten-punten.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-punt-plansheets-m.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-projecten-punten-plan.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/gl-v2-punt-snel.css" asp-append-version="true" />
 }
 @section PageActions
 {
@@ -43,7 +54,7 @@
     @if (idx.CanWrite)
     {
         <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="pp-upload-open"><i class="ph ph-upload-simple" aria-hidden="true"></i><span>Plan uploaden</span></button>
-        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pt-new"><i class="ph ph-plus" aria-hidden="true"></i><span>Punt toevoegen</span></button>
+        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pp-new"><i class="ph ph-plus" aria-hidden="true"></i><span>Punt toevoegen</span></button>
     }
 }
 @section MobileTopbarAction
@@ -114,7 +125,8 @@
     @if (idx.CanWrite)
     {
         <p class="gl-v2-pp-hint">Klik op het plan = nieuw punt hier · sleep een pin = verplaatsen · scroll = zoomen</p>
-        <button type="button" class="gl-v2-pp-fab js-pt-new"><i class="ph ph-plus" aria-hidden="true"></i>Punt</button>
+        <button type="button" class="gl-v2-pp-fab js-pp-new"><i class="ph ph-plus" aria-hidden="true"></i>Punt</button>
+        @await Html.PartialAsync("Partials/_PuntSnelV2", idx)
     }
 </div>
 
@@ -155,5 +167,6 @@
     <script src="~/js/gl-v2-punt-planviewer.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-panel.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-plansheets-m.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-punt-snel.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-punten-plan.js" asp-append-version="true"></script>
 }
