@@ -32,4 +32,7 @@ Public Enum ConstructionIssueHistoryAction As Integer
     <Display(Name:="Commentaar toegevoegd")>
     ReminderSent = 9
 
+    <Display(Name:="Pin overgezet")>
+    PlanTransferred = 10
+
 End Enum

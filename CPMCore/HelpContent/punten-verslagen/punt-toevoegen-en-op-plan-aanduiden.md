@@ -125,6 +125,25 @@ Het punt wordt bewaard als **Concept**. Op een plan van een eenheid hoort het pu
 
 Lukt het bewaren niet, bijvoorbeeld door een slechte verbinding, dan blijft alles wat je invulde staan. Probeer dan opnieuw.
 
+## Een nieuwe versie van een plan
+
+Laad je een plan op met dezelfde naam, dan wordt dat een nieuwe versie. De punten blijven eerst op de oude versie staan. CPM opent het plan op die versie en toont bovenaan een gele melding met **Naar versie**.
+
+Bekijk je de nieuwe versie, dan zie je een blauwe melding met het aantal open punten op de oude versie. Met **Pins overzetten** neem je ze mee. Dat kan enkel met verbinding.
+
+![De keuze tussen de twee manieren](/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/9-overzetten-manier.png)
+
+1. Kies een manier en klik op **Volgende**.
+   - **1 op 1 overnemen** zet elke pin op dezelfde plek op het blad. Dat kan alleen als beide pagina's even groot zijn.
+   - **Met herkenningspunten** gebruik je als het plan groter, kleiner of verschoven is.
+2. Bij herkenningspunten tik je dezelfde plek aan op het oude en op het nieuwe plan, bijvoorbeeld een hoek van de buitenmuur. Twee punten is genoeg, drie is nauwkeuriger. Sleep een letter om hem te verschuiven.
+3. Kijk in het voorbeeld of de pins juist staan. Sleep de lijn om oud en nieuw te vergelijken. Het oude plan is rood getekend.
+4. Klik op **pins overzetten**. Pas dan verandert er iets.
+
+![Het voorbeeld met de schuiflijn](/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/10-overzetten-voorbeeld.png)
+
+Meteen daarna kun je het terugdraaien met **Ongedaan maken**. Afgesloten punten blijven op de oude versie. Heeft een plan meerdere pagina's met punten, dan zet je ze pagina per pagina over.
+
 ## Meer gegevens invullen
 
 Klik op **Meer** voor een beschrijving, categorie, type, fase, prioriteit en deadline. Kies prioriteit **Kritiek** voor wat niet kan wachten.

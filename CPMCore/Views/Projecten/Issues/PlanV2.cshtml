@@ -35,7 +35,7 @@
             titles = idx.Rows.Select(r => r.Title).Distinct().Take(200),
             recentContractors = idx.Rows.Where(r => r.ContractorId.HasValue).Select(r => r.ContractorId!.Value).Distinct().Take(4)
         },
-        plans = Model.Plans.Select(p => new { key = p.Key, unitId = p.UnitId, unitName = p.UnitName, planId = p.PlanId, name = p.Name, url = p.Url, kind = p.Kind, versie = p.Versie, latest = p.IsLatest }),
+        plans = Model.Plans.Select(p => new { key = p.Key, unitId = p.UnitId, unitName = p.UnitName, planId = p.PlanId, name = p.Name, url = p.Url, kind = p.Kind, versie = p.Versie, latest = p.IsLatest, datum = p.Datum }),
         pins = Model.Pins.Select(p => new { id = p.Id, nr = p.Nr, title = p.Title, planKey = p.PlanKey, page = p.Page, x = p.X, y = p.Y, status = p.Status, statusLabel = p.StatusLabel, statusTone = p.StatusTone, closed = p.Closed, unit = p.Unit, zone = p.Zone, contractor = p.Contractor, due = p.Due, photos = p.Photos, url = p.Url, mine = p.Mine, created = p.Created })
     };
 }
@@ -48,6 +48,7 @@
     <link rel="stylesheet" href="~/css/gl-v2-projecten-punten-plan.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-punt-snel.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-punt-kaart.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/gl-v2-punt-overzetten.css" asp-append-version="true" />
 }
 @section PageActions
 {
@@ -93,6 +94,7 @@
             <button type="button" class="gl-v2-pp-chip is-wide" id="pp-mine" aria-pressed="false">Van mij</button>
             <button type="button" class="gl-v2-pp-icon gl-v2-pp-allfilters" data-filter="all" aria-label="Alle filters" aria-haspopup="dialog" aria-expanded="false"><i class="ph ph-funnel-simple" aria-hidden="true"></i><span class="gl-v2-pp-badge" id="pp-filter-count" hidden></span></button>
         </div>
+        <div class="gl-v2-pp-version-row" id="pp-version" hidden></div>
     </div>
 
     <div class="gl-v2-pp-backdrop" id="pp-backdrop" aria-hidden="true"></div>
@@ -142,6 +144,9 @@
 
 @if (idx.CanWrite)
 {
+    @* Pins overzetten naar een nieuwe planversie (70h-j); de inhoud komt uit gl-v2-punt-overzetten.js *@
+    <div class="gl-v2-po" id="po" hidden data-transfer-url="@Url.Action("TransferPinsV2", "ProjectsIssues", new { projectId = idx.ProjectId })" data-undo-url="@Url.Action("UndoTransferV2", "ProjectsIssues", new { projectId = idx.ProjectId })"></div>
+
     @await Html.PartialAsync("Partials/_PuntPanelV2", idx)
 
     <form method="post" id="pp-status-form" action="@Url.Action("ChangeStatus", "ProjectsIssues", new { projectId = idx.ProjectId })" hidden>
@@ -179,5 +184,6 @@
     <script src="~/js/gl-v2-punt-plansheets-m.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-snel.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-kaart.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-punt-overzetten.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-punten-plan.js" asp-append-version="true"></script>
 }

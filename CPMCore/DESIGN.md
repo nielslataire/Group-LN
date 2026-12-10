@@ -8113,3 +8113,4 @@ plannenpaneel, pin-kaart rechts, zoom rechtsonder. Onder 768px worden paneel, fi
 - `PuntPlanViewer`-opties voor schermvullend gebruik: `bar:false`, `wheelZoom`, `mousePan`, `mouseDrag`, `onZoom`; API `zoomBy`, `fit`, `goto`. Zonder opties gedraagt de viewer zich zoals voordien.
 
 Nieuw punt op het plan: `_PuntSnelV2.cshtml` + `gl-v2-punt-snel.css/.js` (`.gl-v2-qp-*`): zwevende kaart (computer), zijpaneel 360 (tablet), bottom sheet (gsm); keuzes als knopjes (`.gl-v2-qp-chip`, `.is-last` = goud "Laatst").
+Planversies: banner `.gl-v2-pp-banner` (goud / `.is-blue`) en het venster `.gl-v2-po-*` (`gl-v2-punt-overzetten.css/.js`, ontwerp 70h-j).

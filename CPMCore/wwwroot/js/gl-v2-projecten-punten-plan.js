@@ -14,7 +14,7 @@
 
     var data = JSON.parse(dataEl.textContent || "{}");
     var plans = data.plans || [], pins = data.pins || [];
-    var activeKey = null, activePin = null, currentPage = 1, totalPages = 0, viewer = null, quick = null, card = null;
+    var activeKey = null, activePin = null, currentPage = 1, totalPages = 0, viewer = null, quick = null, card = null, transfer = null;
 
     var STATUSES = [[8, "Concept"], [9, "Ter goedkeuring"], [13, "Goedgekeurd"], [10, "Doorgestuurd"], [11, "Gemeld uitgevoerd"], [12, "In de wacht"], [5, "Afgesloten"], [6, "Afgewezen"]];
     var OPEN_STATUSES = [8, 9, 13, 10, 11, 12];
@@ -29,6 +29,21 @@
     function planTitle(p) { return p.unitId == null ? p.name : p.unitName + " · " + p.name; }
     function groupOf(p) { return p.unitId == null ? "Algemeen" : p.unitName; }
     function openCount(key) { return pinsOf(key).filter(function (x) { return !x.closed; }).length; }
+
+    // ── planversies: hetzelfde plan (eenheid + naam) opnieuw opgeladen. In de lijst staat elk plan één keer. ──
+    function familyOf(p) { return (p.unitId == null ? 0 : p.unitId) + "|" + String(p.name).toLowerCase(); }
+    function versionsOf(p) { return plans.filter(function (x) { return familyOf(x) === familyOf(p); }).sort(function (a, b) { return a.versie - b.versie; }); }
+    function latestOf(p) { var v = versionsOf(p); return v[v.length - 1]; }
+    // de oudere versie waar nog open punten op staan (die wachten op overzetten)
+    function sourceOf(p) {
+        var latest = latestOf(p);
+        return versionsOf(p).filter(function (x) { return x !== latest && openCount(x.key) > 0; }).pop();
+    }
+    // zolang niet overgezet is, opent het plan op de versie met de punten
+    function currentOf(p) { return sourceOf(p) || latestOf(p); }
+    function listPlans() { return plans.filter(function (p) { return currentOf(p) === p; }); }
+    function familyOpen(p) { return versionsOf(p).reduce(function (n, x) { return n + openCount(x.key); }, 0); }
+    function isActive(p) { var a = planByKey(activeKey); return !!a && familyOf(a) === familyOf(p); }
     function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
     function groups(list) {
         var out = [], by = {};
@@ -49,7 +64,7 @@
         var m = /^verdieping\s*(\d+)/i.exec(name); if (m) return "V" + m[1];
         return name.slice(0, 3).toUpperCase();
     }
-    function version(p) { return p.versie > 1 || !p.latest ? ' <em class="gl-v2-pp-version">v' + p.versie + "</em>" : ""; }
+    function version(p) { return p.versie > 1 ? ' <em class="gl-v2-pp-version">v' + p.versie + "</em>" : ""; }
 
     // ── filters ──
     function matches(p) {
@@ -97,6 +112,25 @@
         var mine = $("#pp-mine"); mine.classList.toggle("is-on", filter.mine); mine.setAttribute("aria-pressed", filter.mine ? "true" : "false");
         var count = activeFilterCount(), badge = $("#pp-filter-count");
         badge.hidden = !count; badge.textContent = count;
+        renderVersion();
+    }
+    // goud: je kijkt naar een oudere versie · blauw: je kijkt naar de nieuwste en er staan nog punten op een oudere
+    function renderVersion() {
+        var host = $("#pp-version"), p = planByKey(activeKey), html = "";
+        if (p) {
+            var latest = latestOf(p), source = sourceOf(p), day = function (x) { return (x.datum || "").slice(0, 5); };
+            if (p !== latest) {
+                html = '<div class="gl-v2-pp-banner"><i class="ph ph-stack" aria-hidden="true"></i><span class="is-long">Je bekijkt <b>versie ' + p.versie + "</b> van " + esc(day(p)) + " · er is een nieuwere <b>versie " + latest.versie + "</b> van " + esc(day(latest)) + '</span><span class="is-short"><b>v' + p.versie + "</b> · nieuwere v" + latest.versie + "</span>" +
+                    '<button type="button" data-version="' + esc(latest.key) + '">Naar versie ' + latest.versie + "</button></div>";
+            } else if (source) {
+                var n = openCount(source.key);
+                html = '<div class="gl-v2-pp-banner is-blue"><i class="ph ph-stack" aria-hidden="true"></i><span class="is-long">Je bekijkt <b>versie ' + p.versie + "</b> · <b>" + plural(n, "open punt staat", "open punten staan") + "</b> nog op versie " + source.versie + '</span><span class="is-short">' + n + " nog op v" + source.versie + "</span>" +
+                    (data.canWrite ? '<button type="button" class="is-primary" data-transfer="1">Pins overzetten</button>' : "") +
+                    '<button type="button" data-version="' + esc(source.key) + '">Terug naar v' + source.versie + "</button></div>";
+            }
+        }
+        host.hidden = !html;
+        if (host.innerHTML !== html) host.innerHTML = html;
     }
 
     // ── filtermenu (gsm: bottom sheet) ──
@@ -160,28 +194,29 @@
 
     // ── plannen: paneel (gsm: bottom sheet) ──
     function planRow(p, withUnit) {
-        var n = openCount(p.key);
-        return '<button type="button" class="gl-v2-pp-item' + (p.key === activeKey ? " is-active" : "") + '" data-key="' + esc(p.key) + '"><span class="gl-v2-pp-thumb" aria-hidden="true">' + esc(shortPlan(p.name)) + "</span>" +
+        var n = familyOpen(p);
+        return '<button type="button" class="gl-v2-pp-item' + (isActive(p) ? " is-active" : "") + '" data-key="' + esc(p.key) + '"><span class="gl-v2-pp-thumb" aria-hidden="true">' + esc(shortPlan(p.name)) + "</span>" +
             '<span class="gl-v2-pp-item-name">' + esc(p.name) + version(p) + (withUnit ? "<small>" + esc(groupOf(p)) + "</small>" : "") + "</span>" +
             '<span class="gl-v2-pp-item-count' + (n ? " has-pins" : "") + '">' + n + "</span></button>";
     }
     function renderList() {
         var q = ($("#pp-search").value || "").trim().toLowerCase(), host = $("#pp-list"), html = "";
-        $("#pp-panel-title").textContent = "Plannen · " + plans.length;
-        $('#pp-tabs [data-tab="all"]').textContent = "Alle " + plans.length;
-        $('#pp-tabs [data-tab="pins"]').textContent = "Met punten " + plans.filter(function (p) { return openCount(p.key); }).length;
-        var found = plans.filter(function (p) {
-            if (tab === "pins" && !openCount(p.key)) return false;
+        var all = listPlans();
+        $("#pp-panel-title").textContent = "Plannen · " + all.length;
+        $('#pp-tabs [data-tab="all"]').textContent = "Alle " + all.length;
+        $('#pp-tabs [data-tab="pins"]').textContent = "Met punten " + all.filter(familyOpen).length;
+        var found = all.filter(function (p) {
+            if (tab === "pins" && !familyOpen(p)) return false;
             if (!q) return true;
             var hay = (groupOf(p) + " " + p.name + " " + shortUnit(groupOf(p)) + " " + shortPlan(p.name)).toLowerCase();
             return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });   // ook "L3 gv"
         });
-        var recentPlans = recent.map(planByKey).filter(function (p) { return p && found.indexOf(p) >= 0; });
+        var recentPlans = recent.map(planByKey).filter(Boolean).map(currentOf).filter(function (p, i, list) { return found.indexOf(p) >= 0 && list.indexOf(p) === i; });
         if (tab === "recent") {
             html = recentPlans.map(function (p) { return planRow(p, true); }).join("");
         } else {
             if (tab === "all" && !q) {
-                var others = recentPlans.filter(function (p) { return p.key !== activeKey; }).slice(0, 2);
+                var others = recentPlans.filter(function (p) { return !isActive(p); }).slice(0, 2);
                 if (others.length) html += '<div class="gl-v2-pp-section">Recent bekeken</div>' + others.map(function (p) { return planRow(p, true); }).join("");
             }
             var list = groups(found);
@@ -190,27 +225,27 @@
                 html += '<div class="gl-v2-pp-section">Alle plannen<button type="button" data-act="toggle-all">' + (anyOpen ? "Alles inklappen" : "Alles uitklappen") + "</button></div>";
             }
             list.forEach(function (g) {
-                var open = !!q || !!openGroups[g.name], n = g.plans.reduce(function (s, p) { return s + openCount(p.key); }, 0);
+                var open = !!q || !!openGroups[g.name], n = g.plans.reduce(function (s, p) { return s + familyOpen(p); }, 0);
                 html += '<button type="button" class="gl-v2-pp-group" data-group="' + esc(g.name) + '" aria-expanded="' + (open ? "true" : "false") + '"><i class="ph ph-caret-' + (open ? "down" : "right") + '" aria-hidden="true"></i><b>' + esc(g.name) + "</b><span>" + plural(g.plans.length, "plan", "plannen") + " · " + plural(n, "punt", "punten") + "</span></button>";
                 if (open) html += g.plans.map(function (p) { return planRow(p, false); }).join("");
             });
         }
-        host.innerHTML = html || '<div class="gl-v2-pp-empty">' + (!plans.length ? "Nog geen plannen. Upload een PDF om punten op een plan aan te duiden." : tab === "recent" ? "Nog geen recent bekeken plannen." : "Geen plan gevonden.") + "</div>";
+        host.innerHTML = html || '<div class="gl-v2-pp-empty">' + (!all.length ? "Nog geen plannen. Upload een PDF om punten op een plan aan te duiden." : tab === "recent" ? "Nog geen recent bekeken plannen." : "Geen plan gevonden.") + "</div>";
     }
     // smalle strook (computer): enkel de gekozen eenheid staat open met haar plannen
     function renderStrip() {
         var html = '<button type="button" class="gl-v2-pp-icon" data-act="panel" aria-label="Plannen tonen"><i class="ph ph-sidebar-simple" aria-hidden="true"></i></button>' +
             '<button type="button" class="gl-v2-pp-icon" data-act="search" aria-label="Plan zoeken (/)"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button><div class="gl-v2-pp-strip-list">';
-        groups(plans).forEach(function (g) {
-            var n = g.plans.reduce(function (s, p) { return s + openCount(p.key); }, 0);
+        groups(listPlans()).forEach(function (g) {
+            var n = g.plans.reduce(function (s, p) { return s + familyOpen(p); }, 0);
             if (g.name !== stripGroup) {
                 html += '<button type="button" class="gl-v2-pp-strip-unit" data-group="' + esc(g.name) + '" title="' + esc(g.name) + '">' + esc(shortUnit(g.name)) + " · " + g.plans.length + (n ? '<span class="gl-v2-pp-badge">' + n + "</span>" : "") + "</button>";
                 return;
             }
             html += '<span class="gl-v2-pp-strip-label">' + esc(shortUnit(g.name)) + "</span>";
             g.plans.forEach(function (p) {
-                var c = openCount(p.key);
-                html += '<button type="button" class="gl-v2-pp-strip-plan' + (p.key === activeKey ? " is-active" : "") + '" data-key="' + esc(p.key) + '" title="' + esc(planTitle(p)) + '" aria-label="' + esc(planTitle(p)) + '">' + esc(shortPlan(p.name)) + (c ? '<span class="gl-v2-pp-badge">' + c + "</span>" : "") + "</button>";
+                var c = familyOpen(p);
+                html += '<button type="button" class="gl-v2-pp-strip-plan' + (isActive(p) ? " is-active" : "") + '" data-key="' + esc(p.key) + '" title="' + esc(planTitle(p)) + '" aria-label="' + esc(planTitle(p)) + '">' + esc(shortPlan(p.name)) + (c ? '<span class="gl-v2-pp-badge">' + c + "</span>" : "") + "</button>";
             });
         });
         html += "</div>";
@@ -333,7 +368,7 @@
         var g = e.target.closest(".gl-v2-pp-group");
         if (g) { openGroups[g.dataset.group] = !openGroups[g.dataset.group]; renderList(); return; }
         if (e.target.closest('[data-act="toggle-all"]')) {
-            var names = groups(plans).map(function (x) { return x.name; }), anyOpen = names.some(function (n) { return openGroups[n]; });
+            var names = groups(listPlans()).map(function (x) { return x.name; }), anyOpen = names.some(function (n) { return openGroups[n]; });
             names.forEach(function (n) { openGroups[n] = !anyOpen; });
             renderList();
         }
@@ -422,6 +457,34 @@
         });
     }
 
+    // ── planversies: banner en pins overzetten ──
+    function movedTo(plan, list, positions) {
+        list.forEach(function (m) {
+            var pin = pins.filter(function (p) { return p.id === m.id; })[0]; if (!pin) return;
+            var at = positions(m);
+            pin.planKey = plan.key; pin.page = at.page; pin.x = at.x; pin.y = at.y;
+        });
+        activePin = null;
+        selectPlan(plan.key, 1);
+    }
+    if (data.canWrite && window.PuntOverzetten) {
+        transfer = window.PuntOverzetten.create({
+            token: function () { var t = document.querySelector("#pp-status-form input[name=__RequestVerificationToken]"); return t ? t.value : ""; },
+            toast: toast,
+            onMoved: function (from, to, list) { movedTo(to, list, function (m) { return m; }); },
+            onUndone: function (from, to, list) { movedTo(from, list, function (m) { return m.before; }); }
+        });
+    }
+    $("#pp-version").addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.version) { if (card) card.cancelMove(); selectPlan(b.dataset.version, 1); return; }
+        var p = planByKey(activeKey), source = p && sourceOf(p);
+        if (!source || !transfer || !leaveQuick()) return;
+        if (card) card.cancelMove();
+        closePop(); setPanel(false); if (activePin) closeDetail();
+        transfer.open(source, latestOf(p), pinsOf(source.key));
+    });
+
     // ── nieuw punt ──
     if (data.canWrite && window.PuntSnel) {
         quick = window.PuntSnel.create({
@@ -446,6 +509,9 @@
     if (plans.length <= 12) groups(plans).forEach(function (g) { openGroups[g.name] = true; });
 
     if (data.selectedKey) {
+        // zonder gerichte link: de versie waar de punten staan
+        var first = planByKey(data.selectedKey);
+        if (first && !/[?&](key|issue)=/i.test(window.location.search)) data.selectedKey = currentOf(first).key;
         selectPlan(data.selectedKey, 1);
         if (data.selectedIssueId) pickPin(data.selectedIssueId);
     } else {

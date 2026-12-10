@@ -4,7 +4,7 @@
 // Gebaren: slepen = scrollen (native), twee vingers = pinch-zoom, pin lang indrukken en slepen = verplaatsen (opts.onMove(pin, page, x, y) -> Promise<{ok}> | undefined).
 // Opties voor een schermvullende weergave (pagina "Op plan"): bar:false (eigen knoppen via zoomBy/fit/goto + onZoom), wheelZoom (scrollwiel = zoomen),
 // mousePan (slepen met de muis = verschuiven), mouseDrag (pin met de muis meteen slepen, zonder lang indrukken), onMarkerMove(page, x, y) (de nieuwe pin
-// van setMarker is dan versleepbaar, met vergrootglas op een aanraakscherm), onView() (na zoomen, schuiven of hertekenen; markerRect() geeft de plaats). Padding op .gl-v2-pv-scroll telt niet mee
+// van setMarker is dan versleepbaar, met vergrootglas op een aanraakscherm), instantDrag (verplaatsbare pins meteen slepen, ook met de vinger), onView() (na zoomen, schuiven of hertekenen; markerRect() geeft de plaats). Padding op .gl-v2-pv-scroll telt niet mee
 // voor "100% = het hele plan past", zodat zwevende knoppen het plan niet bedekken.
 // Canvas-resolutie is begrensd (MAX_SIDE / MAX_PIXELS) zodat zware plannen (A0) iPhone en iPad niet laten crashen.
 // x en y zijn genormaliseerd (0..1) ten opzichte van de pagina, dus onafhankelijk van zoom of schermgrootte.
@@ -90,6 +90,7 @@
         // isMarker: de nieuwe pin, meteen versleepbaar (geen lang indrukken)
         function attachDrag(b, p, isMarker) {
             var timer = null, sx = 0, sy = 0, dragging = false, pid = null, lift = 0, mouse = false;
+            var instant = isMarker || !!opts.instantDrag;
             function cancelTimer() { if (timer) { clearTimeout(timer); timer = null; } }
             function startDrag(x, y) {
                 cancelTimer(); dragging = true; lastGesture = Date.now();
@@ -101,7 +102,7 @@
             b.addEventListener("pointerdown", function (e) {
                 if (e.button > 0) return;
                 sx = e.clientX; sy = e.clientY; pid = e.pointerId; lift = e.pointerType === "touch" ? DRAG_LIFT_PX : 0;
-                mouse = isMarker || (!!opts.mouseDrag && e.pointerType === "mouse");
+                mouse = instant || (!!opts.mouseDrag && e.pointerType === "mouse");
                 cancelTimer();
                 if (mouse) { try { b.setPointerCapture(pid); } catch (x) { } return; }   // muis: slepen begint zodra je beweegt
                 timer = setTimeout(function () {
@@ -113,7 +114,7 @@
                 if (e.pointerId !== pid) return;
                 if (!dragging) {
                     var moved = Math.abs(e.clientX - sx) > MOVE_TOLERANCE || Math.abs(e.clientY - sy) > MOVE_TOLERANCE;
-                    if (mouse && moved && (isMarker || (e.buttons & 1))) startDrag(e.clientX, e.clientY);
+                    if (mouse && moved && (instant || (e.buttons & 1))) startDrag(e.clientX, e.clientY);
                     else if (moved) cancelTimer();
                     return;
                 }
@@ -149,6 +150,7 @@
             layer.innerHTML = "";
             pins.filter(function (p) { return (p.page || 1) === page; }).forEach(function (p) {
                 var b = el("button", "gl-v2-pv-pin" + (p.selected ? " is-selected" : "") + (opts.onMove && p.movable ? " is-movable" : ""));
+                if (p.cls) b.classList.add(p.cls);
                 if (p.text) { var t = el("span", "gl-v2-pv-pin-nr"); t.textContent = p.text; b.appendChild(t); }
                 b.type = "button"; b.dataset.status = p.status; b.dataset.id = p.id; b.style.left = (p.x * 100) + "%"; b.style.top = (p.y * 100) + "%";
                 b.title = p.label || ""; b.setAttribute("aria-label", p.label || "Punt");

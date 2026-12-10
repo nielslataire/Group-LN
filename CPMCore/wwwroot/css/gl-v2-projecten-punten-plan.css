@@ -177,7 +177,10 @@
     .gl-v2-pp-filters { padding: 4px; }
     .gl-v2-pp-chip.is-wide { display: none; }
     .gl-v2-pp-viewer .gl-v2-pv-scroll { padding: 118px 8px 80px; }
-    .gl-v2-pp-zoomctl { display: none; }   /* zoomen met twee vingers */
+    /* zoomen met twee vingers; enkel "hele plan tonen" blijft, linksonder (70g) */
+    .gl-v2-pp-zoomctl { right: auto; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .gl-v2-pp-zoomctl > :not(#pp-zoom-fit) { display: none; }
+    .gl-v2-pp-stage.has-detail .gl-v2-pp-zoomctl { display: none; }
     .gl-v2-pp-fab { display: inline-flex; align-items: center; gap: 8px; position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 4; height: 52px; padding: 0 22px; border: 0; border-radius: 26px; background: var(--gl-v2-primary); color: #fff; font: 600 15px var(--gl-v2-font-sans); box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
     .gl-v2-pp-stage.has-detail .gl-v2-pp-fab { display: none; }
 
