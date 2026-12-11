@@ -260,6 +260,13 @@ Public Class ContractBO
     ''' <summary>Enkel het gl-v2-contractformulier post de keuze (verborgen veld). Het oude formulier kent ze niet en mag ze niet leegmaken.</summary>
     Public Property TienjarigeBronGepost() As Boolean
 
+    ''' <summary>Zijn er voor dit contract PID-attesten nodig (migratie 186)?</summary>
+    <Display(Name:="PID-attesten nodig")>
+    Public Property PidAttestNodig() As Boolean = True
+
+    ''' <summary>Enkel het gl-v2-contractformulier post de schakelaar (verborgen veld). Het oude formulier mag ze niet wijzigen.</summary>
+    Public Property PidAttestNodigGepost() As Boolean
+
     Private _pidAttest As Boolean
     <Display(Name:="PID-attesten")>
     Public Property PidAttest() As Boolean

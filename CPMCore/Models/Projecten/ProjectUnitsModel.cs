@@ -637,6 +637,9 @@ namespace CPMCore.Models.Projecten
         public string Name { get; set; } = string.Empty;
         public string FileId { get; set; } = string.Empty;
         public string? Url { get; set; }
+        public int Versie { get; set; } = 1;
+        /// <summary>Aantal punten met een pin op een versie van dit plan.</summary>
+        public int Pins { get; set; }
     }
 
     public class AddUnitLinkModel

@@ -20,4 +20,7 @@ Public Enum ConstructionIssueResponsiblePartyType As Integer
     <Display(Name:="Andere")>
     Other = 5
 
+    <Display(Name:="Intern")>
+    Internal = 6
+
 End Enum

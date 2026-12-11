@@ -140,6 +140,7 @@ public class ConstructionIssueService : IConstructionIssueService
         var entity = await _db.ConstructionIssue.FirstOrDefaultAsync(x => x.ProjectId == projectId && x.Id == id);
         if (entity == null) return false;
         entity.ResponsiblePartyType = type;
+        if (type != (int)ConstructionIssueResponsiblePartyType.Internal) entity.AssignedUserId = null;
         entity.ResponsiblePartyId = responsiblePartyId;
         entity.ResponsibleOtherName = otherName;
         entity.ResponsibleOtherEmail = otherEmail;
@@ -160,6 +161,7 @@ public class ConstructionIssueService : IConstructionIssueService
         {
             var old = JsonSerializer.Serialize(BuildIssueHistorySnapshot(issue));
             if (dto.ResponsiblePartyType.HasValue) issue.ResponsiblePartyType = dto.ResponsiblePartyType.Value;
+            if (dto.ResponsiblePartyType.HasValue && dto.ResponsiblePartyType.Value != (int)ConstructionIssueResponsiblePartyType.Internal) issue.AssignedUserId = null;
             if (dto.ResponsiblePartyType.HasValue || dto.ResponsiblePartyId.HasValue || dto.ResponsibleOtherName != null || dto.ResponsibleOtherEmail != null)
             {
                 issue.ResponsiblePartyId = dto.ResponsiblePartyId;

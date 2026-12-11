@@ -1,4 +1,5 @@
 @using BOCore
+@using CPMCore.Models.GlV2
 @using HtmlHelpers.BeginCollectionItemCore
 @model IncommingInvoiceDetailBO
 @*
@@ -18,8 +19,13 @@
         @Html.HiddenFor(m => m.IncommingInvoiceID)
 
         <span class="gln-ai-row-lot">@Model.ContractActivityText</span>
-        <div class="gl-v2-field-box gln-ai-row-type">
-            <select asp-for="IncommingInvoiceType" asp-items="Html.GetEnumSelectList(Model.IncommingInvoiceType.GetType())" class="gl-v2-field-input" data-row-type onchange="window.GlV2IncommingInvoiceAdd.onTypeChange(this)"></select>
+        <div class="gln-ai-row-type">
+            @await Html.PartialAsync("GlV2/_SelectList", new GlV2SelectListVm
+            {
+                Name = Html.NameFor(m => m.IncommingInvoiceType), Id = Html.IdFor(m => m.IncommingInvoiceType), Bare = true,
+                Value = ((int)Model.IncommingInvoiceType).ToString(),
+                Items = Html.GetEnumSelectList(Model.IncommingInvoiceType.GetType()).Select(o => new GlV2SelectItem { Value = o.Value, Text = o.Text }).ToList(),
+            })
         </div>
         <div class="gl-v2-field-box">
             <input asp-for="Description" class="gl-v2-field-input" placeholder="Omschrijving" />
@@ -29,10 +35,13 @@
             <input asp-for="Price" class="gl-v2-field-input Currencymask" data-currency value="@(Model.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
             <span class="gl-v2-field-suffix">€</span>
         </div>
-        <div class="gl-v2-field-box gln-ai-row-wo">
-            <select asp-for="ChangeOrderId" asp-items="@(new SelectList(Model.ChangeOrders, "ID", "Display", Model.ChangeOrderId))" class="gl-v2-field-input" data-row-wo disabled>
-                <option value="">n.v.t.</option>
-            </select>
+        <div class="gln-ai-row-wo">
+            @await Html.PartialAsync("GlV2/_SelectList", new GlV2SelectListVm
+            {
+                Name = Html.NameFor(m => m.ChangeOrderId), Id = Html.IdFor(m => m.ChangeOrderId), Bare = true,
+                Value = Model.ChangeOrderId?.ToString(), Placeholder = "n.v.t.", EmptyText = "n.v.t.",
+                Items = new SelectList(Model.ChangeOrders, "ID", "Display").Select(o => new GlV2SelectItem { Value = o.Value, Text = o.Text }).ToList(),
+            })
         </div>
         <button type="button" class="gl-v2-icon-btn is-danger gln-ai-row-del" data-row-delete aria-label="Rij verwijderen"><i class="ph ph-trash" aria-hidden="true"></i></button>
     }

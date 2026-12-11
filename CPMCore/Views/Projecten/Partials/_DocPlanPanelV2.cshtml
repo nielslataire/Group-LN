@@ -1,0 +1,80 @@
+@model CPMCore.Models.Projecten.DocPlanPanelVm
+@* Detailpaneel van een plan in de map Plannen of Verkoop: zelfde opbouw als _DocPanelV2. Het voorbeeld (eerste pagina) tekent gl-v2-projecten-detaildocs.js. *@
+@{
+    var p = Model.Plan;
+    var sales = p.Kind == "verkoop";
+    var unitUrl = p.UnitId == null ? null : Url.Action("EditUnit", "Projecten", new { projectid = Model.ProjectId, unitid = p.UnitId, returnUrl = Url.Action("DetailDocs", "Projecten", new { projectid = Model.ProjectId, folder = sales ? "verkoop" : "plannen" }) });
+}
+<div class="gl-v2-dd-panel-root">
+    <div class="gl-v2-dd-p-head">
+        <span class="gl-v2-dd-ext @(p.Ext == "PDF" ? "is-pdf" : "is-img")" aria-hidden="true">@p.Ext</span>
+        <div class="gl-v2-stack is-loose gl-v2-dd-p-title">
+            <span class="gl-v2-dd-p-name">@p.Name</span>
+            <span class="gl-v2-dd-p-sub">@(sales ? "Verkoop · verkoopplan" : "Plannen · uitvoeringsplan")</span>
+            <span>
+                @if (p.PinsOnOlderVersion > 0)
+                {
+                    <a class="gl-v2-badge is-attention" href="@p.TransferUrl">@p.PinsOnOlderVersion @(p.PinsOnOlderVersion == 1 ? "PIN" : "PINS") OVERZETTEN</a>
+                }
+                else if (p.OpenPins > 0)
+                {
+                    <span class="gl-v2-badge is-neutral">@p.OpenPins @(p.OpenPins == 1 ? "OPEN PUNT" : "OPEN PUNTEN")</span>
+                }
+                else
+                {
+                    <span class="gl-v2-badge is-positive">ACTUEEL</span>
+                }
+            </span>
+        </div>
+        <button type="button" class="gl-v2-icon-btn js-gl-v2-dd-close" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </div>
+
+    <div class="gl-v2-dd-p-preview" data-plan-preview="@p.Url" data-ext="@p.Ext">
+        <span class="gl-v2-dd-p-preview-ph"><i class="ph ph-blueprint" aria-hidden="true"></i><span data-plan-preview-text>Voorbeeld laden …</span></span>
+        @if (!string.IsNullOrEmpty(p.Url))
+        {
+            <div class="gl-v2-dd-p-preview-bar">
+                <span>@(sales ? "verkoopplan" : "versie " + p.Versie)</span>
+                <a href="@p.Url" target="_blank" rel="noopener">Openen</a>
+            </div>
+        }
+    </div>
+
+    <div class="gl-v2-dd-p-section">
+        <div class="gl-v2-dd-p-label">Gegevens</div>
+        <div class="gl-v2-dd-p-grid">
+            <div class="gl-v2-dd-p-kv"><span>Soort</span><b>@(sales ? "Verkoopplan" : "Uitvoeringsplan")</b></div>
+            @if (!sales)
+            {
+                <div class="gl-v2-dd-p-kv"><span>Versie</span><b>@p.Versie</b></div>
+                <div class="gl-v2-dd-p-kv"><span>Opgeladen op</span><b>@(p.Date?.ToLocalTime().ToString("dd/MM/yyyy") ?? "—")</b></div>
+            }
+            <div class="gl-v2-dd-p-kv"><span>Zichtbaar voor</span><b>@(sales ? "Intern en klant" : "Intern")</b></div>
+        </div>
+    </div>
+
+    <div class="gl-v2-dd-p-section">
+        <div class="gl-v2-dd-p-label">Gekoppeld aan</div>
+        <div class="gl-v2-dd-p-links">
+            @if (unitUrl != null)
+            {
+                <a class="gl-v2-dd-linkchip is-unit" href="@unitUrl">@p.UnitName</a>
+            }
+            else
+            {
+                <span class="gl-v2-dd-linkchip is-project">Project</span>
+            }
+        </div>
+    </div>
+
+    <div class="gl-v2-dd-panel-foot">
+        @if (Model.CanWrite)
+        {
+            <button type="button" class="gl-v2-btn gl-v2-btn-primary" data-plan-vervang="@p.Kind" data-id="@p.Id" data-project="@Model.ProjectId"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Plan vervangen</button>
+        }
+        @if (!string.IsNullOrEmpty(p.Url))
+        {
+            <a class="gl-v2-btn gl-v2-btn-secondary" href="@p.Url" target="_blank" rel="noopener"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Openen</a>
+        }
+    </div>
+</div>

@@ -181,7 +181,7 @@
         </a>
     }
     <button type="button" class="gl-v2-icon-btn gl-v2-du-topbar-menu-trigger js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-du-topbar-menu" aria-label="Meer acties">
-        <i class="ph ph-dots-three" aria-hidden="true"></i>
+        <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
     </button>
 }
 @section MobileQuickActions
@@ -469,7 +469,7 @@ else if (!vm.HasBasisakte)
                                         <td class="gl-v2-du-col-collapsible"><span class="gl-v2-badge @r.StatusTone">@r.Status.ToUpperInvariant()</span></td>
                                         <td>
                                             <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-du-menu-@r.UnitId" aria-label="Meer acties voor @r.Name">
-                                                <i class="ph ph-dots-three" aria-hidden="true"></i>
+                                                <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
                                             </button>
                                             <div class="gl-v2-menu" id="gl-v2-du-menu-@r.UnitId">
                                                 <a href="@editUrl" class="gl-v2-menu-item"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Bewerken</a>
@@ -570,7 +570,7 @@ else if (!vm.HasBasisakte)
                                         </span>
                                     </div>
                                     <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-du-menu-m-@r.UnitId" aria-label="Meer acties voor @r.Name">
-                                        <i class="ph ph-dots-three" aria-hidden="true"></i>
+                                        <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
                                     </button>
                                     <div class="gl-v2-menu" id="gl-v2-du-menu-m-@r.UnitId">
                                         <a href="@Url.Action("EditUnit", "Projecten", new { projectid = vm.ProjectId, unitid = r.UnitId })" class="gl-v2-menu-item"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Bewerken</a>

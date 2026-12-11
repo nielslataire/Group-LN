@@ -50,6 +50,16 @@ public static class PuntenWeergave
         _ => new[] { ConstructionIssueStatus.Reported, ConstructionIssueStatus.Closed, ConstructionIssueStatus.OnHold }
     };
 
+    /// <summary>De waarde van "Ikzelf" in de aannemerskeuze van de formulieren en filters.</summary>
+    public const int Ikzelf = -1;
+
+    /// <summary>Statusverloop van een punt voor jezelf: er is geen aannemer, dus niets om goed te keuren of door te sturen.</summary>
+    public static IEnumerable<(int Status, string Label)> NextEigen(int status) => IsClosed(status)
+        ? new[] { ((int)ConstructionIssueStatus.Concept, "Heropenen") }
+        : status == (int)ConstructionIssueStatus.OnHold
+            ? new[] { ((int)ConstructionIssueStatus.Concept, "Hervatten"), ((int)ConstructionIssueStatus.Closed, "Klaar") }
+            : new[] { ((int)ConstructionIssueStatus.Closed, "Klaar"), ((int)ConstructionIssueStatus.OnHold, "In de wacht") };
+
     /// <summary>De nieuwe status waarop een legacy-waarde valt (voor filters/tellers, ook als de migratie nog niet draaide).</summary>
     public static int Canon(int status) => (ConstructionIssueStatus)status switch
     {

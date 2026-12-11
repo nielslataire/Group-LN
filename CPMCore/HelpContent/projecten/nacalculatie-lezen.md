@@ -4,7 +4,7 @@ topic: projecten
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-10
+updated: 2026-12-11
 screens: nacalculatie-overzicht, nacalculatie-detail
 synonyms: nacalculatie, begroot, gecontracteerd, gefactureerd, overschrijding, zonder contract, niet begroot, activiteit, categorie, factuur zoeken, zoeken
 newsTag: Nieuw
@@ -78,6 +78,7 @@ Een leeg vak toont de facturen die je recent geopend hebt en voorbeelden om te p
 3. Heeft de categorie meerdere activiteiten, dan filter je met de knoppen onder **Activiteit**. Zijn het er meer dan zes, dan kies je uit een lijst met zoekveld.
 4. Per leverancier zie je een strook met **Contract**, **Meerwerk**, **Gefactureerd**, **Saldo**, **Borg** en **Betaaltermijn**. Daaronder staan de facturen per soort.
 5. Staat er een bedrag onder **Borg** dat vrij te geven is, dan kom je met een klik op dat bedrag bij het overzicht van de borgen.
+6. Met **Factuur** op de kaart van een leverancier voeg je een factuur van die leverancier toe. Staat de leverancier er nog niet, kies dan **Toevoegen** rechtsboven, net als op het overzicht.
 
 ## Let op
 Het saldo van een leverancier is het contractbedrag min wat al gefactureerd is. Meerwerk zit al in het gefactureerde bedrag. Een negatief saldo betekent meer dan contract plus wijzigingsopdrachten.

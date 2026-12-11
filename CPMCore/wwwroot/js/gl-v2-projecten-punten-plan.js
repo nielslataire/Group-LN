@@ -309,6 +309,14 @@
         quick.close();
         return true;
     }
+    // het gekozen plan staat in het adres, zodat je na een punt openen (of verwijderen) op hetzelfde plan terugkomt
+    function rememberInUrl(key) {
+        try {
+            var url = new URL(window.location.href);
+            url.searchParams.set("key", key); url.searchParams.delete("issue");
+            window.history.replaceState(window.history.state, "", url.pathname + url.search);
+        } catch (e) { /* oude browser: dan opent het standaardplan */ }
+    }
     function selectPlan(key, startPage) {
         if (key !== activeKey && !leaveQuick()) return;
         if (key !== activeKey && card) card.cancelMove();
@@ -318,6 +326,7 @@
             recent = [key].concat(recent.filter(function (k) { return k !== key; })).slice(0, 6);
             store(recentKey, recent);
             stripGroup = groupOf(p); openGroups[stripGroup] = true;
+            rememberInUrl(key);
         }
         filter.unit = null; filter.contractor = null;   // die keuzes horen bij de punten van één plan
         renderList(); renderStrip(); renderDetail();
@@ -449,7 +458,7 @@
     // ── pin-kaart ──
     if (window.PuntKaart) {
         card = window.PuntKaart.create({
-            stage: root, canWrite: !!data.canWrite, statusNext: data.statusNext || {}, toast: toast, movePin: movePin,
+            stage: root, canWrite: !!data.canWrite, statusNext: data.statusNext || {}, statusNextOwn: data.statusNextOwn || {}, toast: toast, movePin: movePin,
             viewer: function () { return viewer; },
             token: function () { var t = document.querySelector("#pp-status-form input[name=__RequestVerificationToken]"); return t ? t.value : ""; },
             onClose: closeDetail, onStep: step,
@@ -514,6 +523,12 @@
         if (first && !/[?&](key|issue)=/i.test(window.location.search)) data.selectedKey = currentOf(first).key;
         selectPlan(data.selectedKey, 1);
         if (data.selectedIssueId) pickPin(data.selectedIssueId);
+        // na "Pins overzetten?" bij het vervangen van een plan (?transfer=1): meteen de wizard openen
+        if (/[?&]transfer=1/i.test(window.location.search)) {
+            var go = $("#pp-version [data-transfer]");
+            window.history.replaceState(null, "", window.location.href.replace(/([?&])transfer=1&?/i, "$1").replace(/[?&]$/, ""));
+            if (go) go.click();
+        }
     } else {
         selectPlan(null);
         if (!plans.length) setPanel(true);

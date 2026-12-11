@@ -57,7 +57,13 @@ Tik op **N punten bewaren**. De punten zijn nu concepten. Ze gaan pas naar de aa
 
 ## Enkel de titel inspreken
 
-Typ je een punt zelf, dan staat in het titelveld een microfoon. Tik erop, spreek de titel in en tik nog eens. CPM vult de titel in.
+Typ je een punt zelf, dan staat in het titelveld een microfoon. Tik erop en spreek de titel in. De tekst verschijnt terwijl je spreekt en stopt vanzelf als je zwijgt.
+
+Op iPad en iPhone staat er eerst even **Even wachten**. Spreek pas als er **Spreek maar** staat.
+
+Bewaar je het punt, dan stopt de opname.
+
+Je toestel herkent hierbij zelf je spraak. Zie je de knop niet, gebruik dan de microfoon op je toetsenbord.
 
 ## Let op
 

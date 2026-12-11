@@ -71,7 +71,7 @@
             </a>
         }
         <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-sg-topbar-menu" aria-label="Meer acties">
-            <i class="ph ph-dots-three" aria-hidden="true"></i>
+            <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
         </button>
     </div>
 }
@@ -87,7 +87,7 @@
         </a>
     }
     <button type="button" class="gl-v2-mobile-quickaction js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-sg-topbar-menu">
-        <i class="ph ph-dots-three" aria-hidden="true"></i>Meer
+        <i class="ph ph-dots-three-outline" aria-hidden="true"></i>Meer
     </button>
 }
 @section ProjectMenu
@@ -280,7 +280,7 @@ else if (isClosed && !string.IsNullOrWhiteSpace(c.CloseReason))
                             @if (CanAct(p))
                             {
                                 <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Acties voor @p.DisplayName">
-                                    <i class="ph ph-dots-three" aria-hidden="true"></i>
+                                    <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
                                 </button>
                                 <div class="gl-v2-menu" id="@menuId">
                                     <form method="post" asp-action="Remind" class="gl-v2-sg-inline-form">

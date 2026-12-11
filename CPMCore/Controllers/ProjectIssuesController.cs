@@ -357,10 +357,12 @@ public partial class ProjectsIssuesController : BaseController
 
     [HttpPost("Delete/{id:int}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int projectId, int id)
+    public async Task<IActionResult> Delete(int projectId, int id, string? returnUrl = null)
     {
         var deleted = await _service.Delete(projectId, id, User.FindFirst(CpmClaims.UserId)?.Value);
         AddMessage(deleted ? "success" : "error", deleted ? "Punt verwijderd." : "Punt niet gevonden.", deleted ? "Geslaagd" : "Fout");
+        // terug naar de pagina van waaruit het punt geopend werd (op plan, lijst, dashboard, ...)
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
         return RedirectToAction(nameof(Index), new { projectId });
     }
 
@@ -401,7 +403,8 @@ public partial class ProjectsIssuesController : BaseController
             priorityLabel = GetEnumDisplayName<ConstructionIssuePriority>(issue.Priority),
             status = issue.Status,
             statusLabel = GetEnumDisplayName<ConstructionIssueStatus>(issue.Status),
-            issue.ResponsiblePartyId,
+            // een punt voor jezelf staat in het bewerkformulier als de keuze "Ikzelf"
+            ResponsiblePartyId = issue.AssignedUserId != null && issue.AssignedUserId == User.GetCpmUserId() ? CPMCore.Helpers.PuntenWeergave.Ikzelf : issue.ResponsiblePartyId,
             issue.ResponsibleOtherName,
             issue.ResponsibleOtherEmail,
             dueDate = issue.DueDate?.ToString("yyyy-MM-dd"),

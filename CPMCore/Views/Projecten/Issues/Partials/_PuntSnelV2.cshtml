@@ -3,9 +3,7 @@
     gl-v2 — Punten: snel een nieuw punt op een plan (design-handoff 70d/e/f). Computer: zwevende kaart naast de nieuwe pin; tablet:
     zijpaneel rechts; gsm: bottom sheet. De keuzeknopjes worden gevuld door wwwroot/js/gl-v2-punt-snel.js. Bewerken gebeurt in _PuntPanelV2.
 *@
-<section class="gl-v2-qp" id="qp" role="dialog" aria-labelledby="qp-title-head" data-create-url="@Url.Action("CreateV2", "ProjectsIssues", new { projectId = Model.ProjectId })"
-         data-voice-status-url="@Url.Action("SpraakStatusV2", "ProjectsIssues", new { projectId = Model.ProjectId })"
-         data-voice-url="@Url.Action("SpraakTranscribeV2", "ProjectsIssues", new { projectId = Model.ProjectId })" hidden>
+<section class="gl-v2-qp" id="qp" role="dialog" aria-labelledby="qp-title-head" data-create-url="@Url.Action("CreateV2", "ProjectsIssues", new { projectId = Model.ProjectId })" hidden>
     <header class="gl-v2-qp-head">
         <h2 id="qp-title-head">Nieuw punt</h2>
         <span class="gl-v2-badge is-neutral">Concept</span>
@@ -16,7 +14,6 @@
             <label class="gl-v2-field-label" for="qp-title">Titel *</label>
             <div class="gl-v2-field-box">
                 <input class="gl-v2-field-input" id="qp-title" maxlength="200" placeholder="Wat moet er gebeuren?" autocomplete="off" enterkeyhint="done" />
-                <button type="button" class="gl-v2-qp-mic" id="qp-mic" aria-label="Titel inspreken" aria-pressed="false" hidden><i class="ph ph-microphone" aria-hidden="true"></i></button>
             </div>
             <span class="gl-v2-field-help gl-v2-qp-err" id="qp-title-err" role="alert" hidden></span>
             <div class="gl-v2-qp-chips" id="qp-titles" hidden></div>

@@ -50,8 +50,13 @@ public partial class ProjectsIssuesController
         var verslagBy = verslagLinks.GroupBy(w => w.IssueId).ToDictionary(g => g.Key, g => string.Join(",", g.Select(x => x.VerslagId)));
         var verslagen = await _db.Werfverslag.AsNoTracking().Where(v => v.ProjectId == projectId).OrderByDescending(v => v.Datum).ThenByDescending(v => v.Id).Select(v => new { v.Id, v.Naam, v.Status }).ToListAsync();
         var today = DateOnly.FromDateTime(DateTime.Today);
+        var me = User.GetCpmUserId();
+        var internalIds = issues.Where(i => i.AssignedUserId.HasValue).Select(i => i.AssignedUserId!.Value).Distinct().ToList();
+        var internalNames = internalIds.Count == 0 ? new Dictionary<int, string>() : await _db.Users.AsNoTracking().Where(u => internalIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => (u.Voornaam + " " + u.Familienaam).Trim());
         var rows = issues.Select(i =>
         {
+            var own = i.AssignedUserId.HasValue && i.AssignedUserId == me;
             var closed = PuntenWeergave.IsClosed(i.Status);
             photoBy.TryGetValue(i.Id, out var ph);
             return new PuntRowV2
@@ -66,8 +71,11 @@ public partial class ProjectsIssuesController
                 Zone = PuntenWeergave.Zone(i.RoomOrZone),
                 Phase = i.IssuePhase,
                 PhaseLabel = GetEnumDisplayName<ConstructionIssuePhase>(i.IssuePhase),
-                ContractorId = i.ResponsiblePartyId,
-                Contractor = PuntenWeergave.Aannemer(i.ResponsiblePartyId.HasValue && names.TryGetValue(i.ResponsiblePartyId.Value, out var n) ? n : (i.ResponsibleOtherName ?? "")),
+                ContractorId = own ? PuntenWeergave.Ikzelf : i.ResponsiblePartyId,
+                Contractor = own ? "Ikzelf"
+                    : i.AssignedUserId.HasValue ? internalNames.GetValueOrDefault(i.AssignedUserId.Value, "Intern")
+                    : PuntenWeergave.Aannemer(i.ResponsiblePartyId.HasValue && names.TryGetValue(i.ResponsiblePartyId.Value, out var n) ? n : (i.ResponsibleOtherName ?? "")),
+                IsInternal = i.AssignedUserId.HasValue,
                 Status = i.Status,
                 StatusLabel = PuntenWeergave.Label(i.Status),
                 StatusTone = PuntenWeergave.Tone(i.Status),
@@ -171,6 +179,12 @@ public partial class ProjectsIssuesController
         var puntenNode = new MvcBreadcrumbNode("Index", "ProjectsIssues", "Punten") { Parent = projectNode, RouteValues = new { projectId } };
         ViewData["BreadcrumbNode"] = new MvcBreadcrumbNode("Details", "ProjectsIssues", nr) { Parent = puntenNode, RouteValues = new { projectId, id = issue.Id } };
         contractor = PuntenWeergave.Aannemer(contractor);
+        if (issue.AssignedUserId.HasValue)
+        {
+            contractor = issue.AssignedUserId == User.GetCpmUserId() ? "Ikzelf"
+                : await _db.Users.AsNoTracking().Where(u => u.Id == issue.AssignedUserId).Select(u => (u.Voornaam + " " + u.Familienaam).Trim()).FirstOrDefaultAsync() ?? "Intern";
+            contact = ""; email = ""; phone = "";
+        }
         var zone = PuntenWeergave.Zone(issue.RoomOrZone);
         var unit = issue.Unit?.Name ?? "Algemeen";
         var created = issue.CreatedDate.ToLocalTime();
@@ -200,6 +214,7 @@ public partial class ProjectsIssuesController
             OnHoldSince = issue.OnHoldSince?.ToLocalTime(),
             OnHoldReason = issue.OnHoldReason,
             FollowUpDate = issue.FollowUpDate,
+            IsInternal = issue.AssignedUserId.HasValue,
             ContractorName = contractor,
             ContractorContact = contact,
             ContractorEmail = email,
@@ -214,7 +229,8 @@ public partial class ProjectsIssuesController
             PlanY = (double)(issue.PlanYnormalized ?? 0),
             History = history,
             Reminders = notifications.Count,
-            NextStatuses = PuntenWeergave.Next(issue.Status).Select(s => ((int)s, PuntenWeergave.Label((int)s))).ToList(),
+            NextStatuses = issue.AssignedUserId.HasValue ? PuntenWeergave.NextEigen(issue.Status).ToList()
+                : PuntenWeergave.Next(issue.Status).Select(s => ((int)s, PuntenWeergave.Label((int)s))).ToList(),
         };
     }
 
@@ -246,9 +262,10 @@ public partial class ProjectsIssuesController
             IssueType = issueType ?? 0,
             IssuePhase = phase ?? 0,
             Priority = priority ?? (int)ConstructionIssuePriority.Normal,
-            Status = approve ? (int)ConstructionIssueStatus.Approved : (int)ConstructionIssueStatus.Concept,
-            ResponsiblePartyType = (int)ConstructionIssueResponsiblePartyType.Contractor,
+            Status = approve && contractorId != PuntenWeergave.Ikzelf ? (int)ConstructionIssueStatus.Approved : (int)ConstructionIssueStatus.Concept,
+            ResponsiblePartyType = (int)(contractorId == PuntenWeergave.Ikzelf ? ConstructionIssueResponsiblePartyType.Internal : ConstructionIssueResponsiblePartyType.Contractor),
             ResponsiblePartyId = contractorId is > 0 ? contractorId : null,
+            AssignedUserId = contractorId == PuntenWeergave.Ikzelf ? User.GetCpmUserId() : null,
             DueDate = dueDate,
         };
         if (planId.HasValue)
@@ -284,6 +301,10 @@ public partial class ProjectsIssuesController
             if (unitName == "") return Json(new { ok = false, error = "Eenheid niet gevonden." });
         }
         var z = PuntenWeergave.Zone(zone);
+        var self = contractorId == PuntenWeergave.Ikzelf;
+        // het punt van een collega staat niet als keuze in het formulier: niets gekozen = het blijft van die collega
+        var keepInternal = !self && contractorId is not > 0 && issue.AssignedUserId.HasValue && issue.AssignedUserId != User.GetCpmUserId();
+        var internalPoint = self || keepInternal;
         var dto = new ConstructionIssueUpsertBO
         {
             Title = PuntenWeergave.Titel(title),
@@ -297,10 +318,12 @@ public partial class ProjectsIssuesController
             IssuePhase = phase ?? issue.IssuePhase,
             Priority = priority ?? issue.Priority,
             Status = issue.Status,
-            ResponsiblePartyType = issue.ResponsiblePartyType,
+            ResponsiblePartyType = internalPoint ? (int)ConstructionIssueResponsiblePartyType.Internal
+                : contractorId is > 0 || issue.AssignedUserId.HasValue ? (int)ConstructionIssueResponsiblePartyType.Contractor : issue.ResponsiblePartyType,
             ResponsiblePartyId = contractorId is > 0 ? contractorId : null,
-            ResponsibleOtherName = contractorId is > 0 ? null : issue.ResponsibleOtherName,
-            ResponsibleOtherEmail = contractorId is > 0 ? null : issue.ResponsibleOtherEmail,
+            AssignedUserId = self ? User.GetCpmUserId() : keepInternal ? issue.AssignedUserId : null,
+            ResponsibleOtherName = contractorId is > 0 || internalPoint ? null : issue.ResponsibleOtherName,
+            ResponsibleOtherEmail = contractorId is > 0 || internalPoint ? null : issue.ResponsibleOtherEmail,
             DueDate = dueDate,
             PlannedDate = issue.PlannedDate,
             PlanDocumentId = issue.PlanDocumentId,
@@ -334,7 +357,10 @@ public partial class ProjectsIssuesController
         var current = PuntenWeergave.Canon(issue.Status);
         // zelfde overgangen als op de detailpagina; "Heropenen" / "Hervatten" gaat terug naar Doorgestuurd
         var reopen = newStatus == (int)ConstructionIssueStatus.Forwarded && (current == (int)ConstructionIssueStatus.Reported || current == (int)ConstructionIssueStatus.OnHold);
-        if (!reopen && !PuntenWeergave.Next(current).Any(s => (int)s == newStatus)) return Json(new { ok = false, error = "Die status kan hier niet. Herlaad de pagina." });
+        var allowed = issue.AssignedUserId.HasValue
+            ? PuntenWeergave.NextEigen(current).Any(s => s.Status == newStatus)
+            : reopen || PuntenWeergave.Next(current).Any(s => (int)s == newStatus);
+        if (!allowed) return Json(new { ok = false, error = "Die status kan hier niet. Herlaad de pagina." });
         if (newStatus == (int)ConstructionIssueStatus.Rejected && string.IsNullOrWhiteSpace(reason)) return Json(new { ok = false, error = "Geef een reden voor de aannemer." });
 
         var userId = User.FindFirst(CpmClaims.UserId)?.Value;
@@ -554,7 +580,7 @@ public partial class ProjectsIssuesController
             {
                 Id = i.Id, Nr = row.NrLabel, Title = row.Title, PlanKey = planKey, Page = i.PlanPageNumber ?? 1, X = (double)i.PlanXnormalized!.Value, Y = (double)i.PlanYnormalized!.Value,
                 Status = PuntenWeergave.Canon(i.Status), StatusLabel = row.StatusLabel, StatusTone = row.StatusTone, Closed = row.IsClosed,
-                Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
+                Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Own = row.IsInternal, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
                 Url = Url.Action(nameof(Details), "ProjectsIssues", new { projectId, id = i.Id })!,
                 Mine = !string.IsNullOrEmpty(userId) && i.CreatedByUserId == userId,
                 Created = Created(i),
@@ -618,7 +644,7 @@ public partial class ProjectsIssuesController
             ProjectId = projectId, ProjectName = project, CanWrite = ps.HasWrite(PermissionCodes.ProjectsIssues), OnlyIds = only,
             PendingApproval = issues.Count(i => i.Status == (int)ConstructionIssueStatus.PendingApproval),
             OpenAtContractors = issues.Count(i => SendOpenStatuses.Contains(i.Status)),
-            WithoutContractor = issues.Count(i => !i.ResponsiblePartyId.HasValue && string.IsNullOrWhiteSpace(i.ResponsibleOtherEmail)),
+            WithoutContractor = issues.Count(i => !i.AssignedUserId.HasValue && !i.ResponsiblePartyId.HasValue && string.IsNullOrWhiteSpace(i.ResponsibleOtherEmail)),
         };
         foreach (var g in issues.Where(i => i.ResponsiblePartyId.HasValue || !string.IsNullOrWhiteSpace(i.ResponsibleOtherEmail)).GroupBy(SendGroupKey))
         {

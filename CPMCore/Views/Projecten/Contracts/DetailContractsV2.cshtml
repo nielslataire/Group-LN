@@ -64,6 +64,9 @@
         ? $"{c.GuaranteePercentage?.ToString("N2", be)} % {c.GuaranteeType.GetDisplayName()}"
         : c.GuaranteeType.GetDisplayName();
     string FmtSent(ContractBO c) => c.ContractSentDate?.ToString("dd/MM/yyyy", be) ?? "—";
+    string AlertLine(ContractMelding m) => string.IsNullOrWhiteSpace(m.Detail) ? m.Titel : $"{m.Titel} ({m.Detail})";
+    // Gsm: "niet getekend" staat daar al als groepstitel, dus die tellen we in de regel niet nog eens.
+    List<ContractMelding> MobileAlerts(ContractSupplierRowModel r) => r.Meldingen.Where(m => !m.Titel.StartsWith("Contract niet getekend")).ToList();
 }
 @section PageStyle
 {
@@ -93,7 +96,7 @@
             <a href="@Url.Action("AddContract", "Projecten", new { projectid = Model.ProjectId })" class="gl-v2-btn gl-v2-btn-primary gl-v2-pc-topbar-btn"><i class="ph ph-plus" aria-hidden="true"></i>Leverancier toevoegen</a>
         }
         <button type="button" class="gl-v2-icon-btn gl-v2-pc-topbar-menu-trigger js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-pc-topbar-menu" aria-label="Meer acties">
-            <i class="ph ph-dots-three" aria-hidden="true"></i>
+            <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
         </button>
     </div>
 }
@@ -215,8 +218,13 @@
                             <span class="gl-v2-m-lv-t"><b>@r.Company?.Display</b>@if (!string.IsNullOrWhiteSpace(r.Subtitle)) { <small>@r.Subtitle</small> }</span>
                             <span class="gl-v2-m-lv-a"><b>@MFmt(r.TotalContractPrice)</b><small>contract</small></span>
                         </a>
-                        @if (open) { <button type="button" class="gl-v2-m-roundbtn gl-v2-m-lv-more js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@MenuIdFor(r)" aria-label="Acties voor @r.Company?.Display"><i class="ph ph-dots-three" aria-hidden="true"></i></button> }
+                        @if (open) { <button type="button" class="gl-v2-m-roundbtn gl-v2-m-lv-more js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@MenuIdFor(r)" aria-label="Acties voor @r.Company?.Display"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button> }
                         <div class="gl-v2-m-lv-sub is-gold"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i><span>@Html.Raw(DaysOpenHtml(r))</span></div>
+                        @{ var alertsNg = MobileAlerts(r); }
+                        @if (alertsNg.Count > 0)
+                        {
+                            <a class="gl-v2-m-lv-sub is-gold gl-v2-pc-m-alerts" href="@detailUrlM"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>@string.Join(" · ", alertsNg.Select(m => m.Titel))</span></a>
+                        }
                     </div>
                 }
             </section>
@@ -243,8 +251,13 @@
                             </span>
                             <span class="gl-v2-m-lv-a"><b>@MFmt(r.TotalInvoiced)</b><small>van @MFmt(price)</small></span>
                         </a>
-                        @if (r.Company is not null) { <button type="button" class="gl-v2-m-roundbtn gl-v2-m-lv-more js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@MenuIdFor(r)" aria-label="Acties voor @r.Company?.Display"><i class="ph ph-dots-three" aria-hidden="true"></i></button> }
+                        @if (r.Company is not null) { <button type="button" class="gl-v2-m-roundbtn gl-v2-m-lv-more js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@MenuIdFor(r)" aria-label="Acties voor @r.Company?.Display"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button> }
                         <span class="gl-v2-m-lv-bar@(over ? " is-o" : "")"><i style="width:@(Math.Min(100, pctDone))%"></i></span>
+                        @{ var alerts = MobileAlerts(r); }
+                        @if (alerts.Count > 0)
+                        {
+                            <a class="gl-v2-m-lv-sub is-gold gl-v2-pc-m-alerts" href="@detailUrlM"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>@string.Join(" · ", alerts.Select(m => m.Titel))</span></a>
+                        }
                     </div>
                 }
                 <button type="button" class="gl-v2-m-all js-gl-v2-pc-more" data-label="getekende" hidden>Alle @mSigned.Count getekende<i class="ph ph-caret-down" aria-hidden="true"></i></button>
@@ -259,7 +272,7 @@
                     <div class="gl-v2-m-lv-z gl-v2-m-row" data-m-row data-search="@((r.Company?.Display ?? "").ToLowerInvariant())">
                         <a class="gl-v2-m-rt" href="@Url.Action("DetailSupplier", "Projecten", new { projectid = Model.ProjectId, companyid = r.Company?.ID })" style="text-decoration:none"><b>@r.Company?.Display</b></a>
                         <span class="gl-v2-m-lv-a"><b>@MFmt(r.TotalInvoiced)</b><small>gefactureerd</small></span>
-                        @if (r.Company is not null) { <button type="button" class="gl-v2-m-roundbtn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@MenuIdFor(r)" aria-label="Acties voor @r.Company?.Display"><i class="ph ph-dots-three" aria-hidden="true"></i></button> }
+                        @if (r.Company is not null) { <button type="button" class="gl-v2-m-roundbtn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@MenuIdFor(r)" aria-label="Acties voor @r.Company?.Display"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button> }
                     </div>
                 }
                 <button type="button" class="gl-v2-m-all js-gl-v2-pc-more" data-label="zonder contract" hidden>Alle @mNone.Count zonder contract<i class="ph ph-caret-down" aria-hidden="true"></i></button>
@@ -435,6 +448,15 @@
                                                 <span class="gl-v2-pc-supplier-sub">@row.Contracts.Count contracten</span>
                                             }
                                         </div>
+                                        @if (row.Meldingen.Count > 0)
+                                        {
+                                            var alertText = string.Join("\n", row.Meldingen.Select(m => "• " + AlertLine(m)));
+                                            var single = row.Meldingen.Count == 1;
+                                            <button type="button" class="gl-v2-pc-alerts js-gl-v2-pc-alerts@(row.Meldingen.Any(m => m.Dringend) ? " is-urgent" : "")" title="@alertText" aria-label="@(single ? "1 melding" : row.Meldingen.Count + " meldingen"): @alertText">
+                                                <i class="ph @(single ? row.Meldingen[0].Icon : "ph-warning-circle")" aria-hidden="true"></i>
+                                                @if (!single) { <span>@row.Meldingen.Count</span> }
+                                            </button>
+                                        }
                                     </div>
                                 </td>
                                 <td class="gl-v2-pc-col-collapsible">
@@ -516,7 +538,7 @@
                                     @if (row.Company is not null)
                                     {
                                         <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Meer acties">
-                                            <i class="ph ph-dots-three" aria-hidden="true"></i>
+                                            <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
                                         </button>
                                         <div class="gl-v2-menu" id="@menuId">
                                             <a href="@detailUrl" class="gl-v2-menu-item"><i class="ph ph-eye" aria-hidden="true"></i>Detail</a>

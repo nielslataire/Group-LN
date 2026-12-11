@@ -4,7 +4,7 @@ topic: aan-de-slag
 role: Boekhouding
 device: Desktop · tablet · gsm
 minutes: 5
-updated: 2026-11-05
+updated: 2026-12-11
 newsTag: Nieuw
 screens: dashboard
 related: dashboard-lezen, bedrijf-bewerken, meldingen-instellen, account-en-rol
@@ -25,7 +25,7 @@ faq:
   - q: Wat is een proforma?
     a: Een conceptfactuur aan een klant die al is opgemaakt maar nog geen definitief nummer heeft. Je maakt ze definitief via **Definitief maken**.
   - q: Wanneer staat iets onder Te factureren per klant?
-    a: Een schijf staat er als ze bereikt is, de akte van de klant verleden is en ze nog op geen enkele factuur of proforma staat. Een wijzigingsopdracht staat er als ze ondertekend is en er nog een bedrag van te factureren is. Wat op een proforma staat, staat bij de proforma's.
+    a: Een schijf staat er als ze bereikt is, de akte van de klant verleden is en ze nog op geen enkele factuur of proforma staat. Een wijzigingsopdracht staat er als ze ondertekend is en een deel van haar facturatieplan vrijgekomen is: bij ondertekening, bij een bereikte schijf of omdat je het zelf vrijgaf. Enkel dat deel telt mee in het bedrag. Wat op een proforma staat, staat bij de proforma's.
   - q: Waarom staat er bij Geblokkeerd altijd 0?
     a: Facturen die geblokkeerd zijn door een inhoudingsplicht of een ontbrekend attest tienjarige aansprakelijkheid kan CPM nog niet herkennen. Het tabblad is er al, maar blijft voorlopig leeg.
   - q: Waarom zijn sommige snelacties grijs?
@@ -79,7 +79,7 @@ De kaart **Openstaand bij klanten** toont het totaal en de verdeling naar verval
 De kaart **Klaar om te factureren** heeft twee delen. Bovenaan staat het totaalbedrag.
 
 - **PROFORMA'S**: conceptfacturen aan klanten die nog definitief gemaakt moeten worden. Klik op **Definitief maken** om de factuur te openen en af te werken.
-- **TE FACTUREREN PER KLANT**: per klantenaccount de schijven die bereikt zijn, waarvan de akte verleden is en die nog niet gefactureerd zijn, plus de ondertekende wijzigingsopdrachten waarvan nog een bedrag te factureren is. Je ziet het project, de eenheden, de schijven, de wijzigingsopdrachten, de aktedatum en het totaalbedrag. Klik op **Factuur maken** om naar de facturatie van dat project te gaan.
+- **TE FACTUREREN PER KLANT**: per klantenaccount de schijven die bereikt zijn, waarvan de akte verleden is en die nog niet gefactureerd zijn, plus het vrijgekomen deel van de ondertekende wijzigingsopdrachten, volgens hun facturatieplan. Het is dezelfde lijst als bij de facturatie van het project. Je ziet het project, de eenheden, de schijven, de wijzigingsopdrachten, de aktedatum en het totaalbedrag. Klik op **Factuur maken** om naar de facturatie van dat project te gaan.
 
 Beide lijsten tonen eerst vijf rijen. Met **Toon alle** zie je de rest. Een wijzigingsopdracht die nog niet ondertekend is, staat hier niet bij. Die vind je bij de facturatie van het project als geblokkeerd.
 

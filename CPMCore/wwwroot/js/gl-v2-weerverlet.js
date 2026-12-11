@@ -154,7 +154,7 @@
         readonly: !state.canWrite,
         armed: state.armedType,
         categories: {
-            rain: { label: "Regendag", bg: "#D7E6EF", fg: "#2E5F7E" },
+            rain: { label: "Vorst/regendag", bg: "#D7E6EF", fg: "#2E5F7E" },
             wind: { label: "Winddag", bg: "#F6E9CE", fg: "#8A5F12" }
         },
         locks: { vacation: { label: "Verlofdag", bg: "var(--gl-v2-primary-tint)", fg: "var(--gl-v2-primary)" } },
@@ -178,7 +178,7 @@
             if (stationYearEl) stationYearEl.textContent = (stationLabel ? stationLabel + " " : "") + info.year + " ·";
             setText("weer-year-rain", info.counts.rain || 0);
             setText("weer-year-wind", info.counts.wind || 0);
-            setText("weer-year-total", info.total);
+            setText("weer-year-total", info.days);
             setText("weer-count-rain-btn", info.counts.rain || 0);
             setText("weer-count-wind-btn", info.counts.wind || 0);
         }
@@ -191,7 +191,7 @@
 
     var legend = document.getElementById("weer-legend");
     if (legend) window.GlV2YearCal.renderLegend(legend, [
-        { text: "14", label: "regendag", bg: "#D7E6EF", fg: "#2E5F7E" },
+        { text: "14", label: "vorst/regendag", bg: "#D7E6EF", fg: "#2E5F7E" },
         { text: "15", label: "winddag", bg: "#F6E9CE", fg: "#8A5F12" },
         { text: "13", label: "beide", bg: "linear-gradient(135deg, #D7E6EF 0 50%, #F6E9CE 50% 100%)" },
         { text: "9", label: "verlofdag", bg: "var(--gl-v2-primary-tint)", fg: "var(--gl-v2-primary)" },

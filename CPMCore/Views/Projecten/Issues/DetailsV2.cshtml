@@ -15,6 +15,8 @@
 
     var be = CultureInfo.GetCultureInfo("nl-BE");
     var onHold = Model.Status == (int)BOCore.ConstructionIssueStatus.OnHold;
+    // hervatten: bij een aannemer terug naar Doorgestuurd, een eigen punt terug naar Concept
+    var resume = (int)(Model.IsInternal ? BOCore.ConstructionIssueStatus.Concept : BOCore.ConstructionIssueStatus.Forwarded);
     var menuVm = new GlV2ProjectMenuVm { ProjectId = Model.ProjectId, ProjectName = Model.ProjectName, ProjectSubtitle = "project · punten" };
     string Ago(DateTime t) => t.ToString("dd/MM · HH:mm", be);
 }
@@ -35,7 +37,7 @@
     {
         @if (onHold)
         {
-            <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pd-status" data-status="10"><i class="ph ph-play" aria-hidden="true"></i><span>Hervatten</span></button>
+            <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pd-status" data-status="@resume"><i class="ph ph-play" aria-hidden="true"></i><span>Hervatten</span></button>
         }
         @if (Model.NextStatuses.Count > 0)
         {
@@ -51,7 +53,7 @@
 {
     @if (Model.CanWrite && onHold)
     {
-        <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-primary js-pd-status" data-status="10"><i class="ph ph-play" aria-hidden="true"></i>Hervatten</button>
+        <button type="button" class="gl-v2-mobile-quickaction gl-v2-mobile-quickaction-primary js-pd-status" data-status="@resume"><i class="ph ph-play" aria-hidden="true"></i>Hervatten</button>
     }
     @if (Model.CanWrite && Model.NextStatuses.Count > 0)
     {
@@ -99,13 +101,13 @@
                 <i class="ph ph-pause-circle" aria-hidden="true"></i>
                 <div class="gl-v2-stack gl-v2-pd-notice-text">
                     <b>In de wacht@(Model.OnHoldSince.HasValue ? " sinds " + Model.OnHoldSince.Value.ToString("dd/MM", be) : "")@(string.IsNullOrWhiteSpace(Model.OnHoldReason) ? "" : " — " + Model.OnHoldReason)</b>
-                    <span>@(Model.FollowUpDate.HasValue ? "Opvolgen op " + Model.FollowUpDate.Value.ToString("dd/MM", be) + " (herinnering). " : "")De deadline telt niet door zolang het punt in de wacht staat; de aannemer ziet "in de wacht" in zijn portaal.</span>
+                    <span>@(Model.FollowUpDate.HasValue ? "Opvolgen op " + Model.FollowUpDate.Value.ToString("dd/MM", be) + " (herinnering). " : "")De deadline telt niet door zolang het punt in de wacht staat@(Model.IsInternal ? "." : "; de aannemer ziet \"in de wacht\" in zijn portaal.")</span>
                 </div>
                 @if (Model.CanWrite)
                 {
                     <div class="gl-v2-pd-notice-actions">
                         <button type="button" class="gl-v2-btn gl-v2-btn-secondary js-pd-hold">Reden wijzigen</button>
-                        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pd-status" data-status="10">Hervatten</button>
+                        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pd-status" data-status="@resume">Hervatten</button>
                     </div>
                 }
             </div>
@@ -144,7 +146,7 @@
                 <span class="gl-v2-card-header-icon"><i class="ph ph-chats-circle" aria-hidden="true"></i></span>
                 <h2 class="gl-v2-card-header-title">Historiek &amp; communicatie</h2>
                 <span class="gl-v2-field-divider"></span>
-                <span class="gl-v2-card-header-count">met aannemer en intern</span>
+                <span class="gl-v2-card-header-count">@(Model.IsInternal ? "enkel intern" : "met aannemer en intern")</span>
             </div>
             <div class="gl-v2-card-body">
                 <ol class="gl-v2-pd-history">
@@ -173,7 +175,7 @@
                         <input type="hidden" name="internalOnly" id="pd-internal" value="true" />
                         <div class="gl-v2-field gl-v2-field-full"><div class="gl-v2-field-box gl-v2-pd-textarea"><textarea class="gl-v2-field-input" name="text" id="pd-text" rows="2" placeholder="Schrijf een bericht…" aria-label="Bericht"></textarea></div></div>
                         <div class="gl-v2-pd-composer-row">
-                            <div class="gl-v2-segment gl-v2-pd-seg" role="group" aria-label="Zichtbaarheid">
+                            <div class="gl-v2-segment gl-v2-pd-seg" role="group" aria-label="Zichtbaarheid" hidden="@Model.IsInternal">
                                 <button type="button" class="gl-v2-pd-seg-btn is-active" data-internal="true">Intern</button>
                                 <button type="button" class="gl-v2-pd-seg-btn" data-internal="false">Naar aannemer</button>
                             </div>
@@ -201,7 +203,7 @@
         </section>
 
         <section class="gl-v2-card gl-v2-pd-card">
-            <div class="gl-v2-card-header"><span class="gl-v2-card-header-icon"><i class="ph ph-hard-hat" aria-hidden="true"></i></span><h2 class="gl-v2-card-header-title">Aannemer</h2></div>
+            <div class="gl-v2-card-header"><span class="gl-v2-card-header-icon"><i class="ph ph-hard-hat" aria-hidden="true"></i></span><h2 class="gl-v2-card-header-title">@(Model.IsInternal ? "Voor" : "Aannemer")</h2></div>
             <div class="gl-v2-card-body gl-v2-pd-contractor">
                 @if (string.IsNullOrWhiteSpace(Model.ContractorName))
                 {

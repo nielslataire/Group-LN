@@ -4,9 +4,9 @@ topic: punten-verslagen
 role: Werfleider
 device: Desktop · tablet
 minutes: 4
-updated: 2026-10-12
+updated: 2026-12-11
 screens: issues-index
-synonyms: filters, status, deadline, kritiek, bulkacties
+synonyms: filters, status, deadline, kritiek, bulkacties, tablet, ipad, groeperen, herinnering
 description: statussen, filters en bulkacties
 related: punt-met-spraakbericht, punten-afdrukken
 intro: |
@@ -34,6 +34,27 @@ De lijst toont standaard enkel open punten. Wil je ook afgesloten punten zien, z
 
 Een verwijderd punt kun je niet terugzetten. Het verdwijnt definitief, samen met de foto's, de historiek en de meldingen.
 [VRAAG: krijgt de aannemer een melding als je in de lijst Goedkeuren kiest? Bij Goedkeuren en doorsturen op de detailpagina mailt CPM de aannemer wel.]
+
+## De lijst op een tablet
+
+![De puntenlijst op een tablet met de statusknoppen en de rijen](/img/help/punten-verslagen/punten-lijst-overzicht/2-tablet.png)
+
+Op een tablet ziet de lijst er anders uit.
+
+- Bovenaan staan knoppen per status met het aantal, bijvoorbeeld **Open**, **Te controleren**, **Bij aannemers** of **Over deadline**. Tik erop om te filteren, tik nog eens om terug te gaan naar Open. Een status zonder punten staat er niet.
+- Heeft een aannemer een punt als uitgevoerd gemeld, dan staat dat in een groene regel. Tik op **Controleren**, of op **Later** om de regel te verbergen.
+- Elke rij toont de titel, daaronder het lot, de kamer, de fase en de aannemer, en rechts de status en de deadline. Een deadline in het rood is voorbij.
+- Er zijn geen pagina's: scrol naar beneden voor meer punten.
+
+Tik op een rij om rechts een paneel te openen met de foto's. Van daaruit kies je **Op plan**, **Status**, **Bewerken** of **Openen**.
+
+## Op een tablet groeperen en meerdere punten kiezen
+
+1. Tik op **Groeperen** en kies per aannemer, per lot of per status.
+2. Vink een groep aan om al zijn punten te kiezen. Zonder groepen houd je een rij even ingedrukt.
+3. Kies onderaan **Herinnering**, **Afdrukken**, **Status**, **Deadline** of **Aannemer**. Achter **Meer** zitten Goedkeuren, Doorsturen, Aan verslag en Verwijderen.
+
+Bij **Herinnering** vraagt CPM eerst een bevestiging en mailt daarna de aannemers van de gekozen punten.
 
 ## Punten afdrukken
 

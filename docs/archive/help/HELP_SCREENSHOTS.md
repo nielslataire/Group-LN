@@ -125,7 +125,7 @@ Alle paden onder `CPMCore/wwwroot/img/help/projecten/<slug>/`. Nog geen `![...]`
 | eenheid-koppelen | Koppelen vanuit de lijst | .../eenheid-koppelen/1-koppeldialoog.png | idem, Eenheid koppelen | het dialoogvenster | geen |
 | eenheid-bewerken | Het formulier openen | .../eenheid-bewerken/1-sectielijst.png | Projecten/EditUnit?projectid=X&unitid=Y | sectielijst links + eerste sectie | adres |
 | eenheid-bewerken | 3. Bedragen | .../eenheid-bewerken/3-bedragen.png | idem | sectie Bedragen met kaart VERKOOPPRIJS | geen |
-| slechtweerdagen-registreren | Een dag registreren | .../slechtweerdagen-registreren/1-kalender.png | Projecten/Weather | toolbar + twee maanden met regen/wind | geen |
+| slechtweerdagen-registreren | Een dag registreren | .../slechtweerdagen-registreren/1-kalender.png | Projecten/Weather | opnieuw nemen: toolbar (Vorst/regendag, verletdagen) + twee maanden met vorst/regen en wind | geen |
 
 
 # Schermafbeeldingen te maken (w4)
@@ -311,3 +311,5 @@ Gemaakt met Playwright op een eigen instantie (poort 7047), project 81 (testproj
 | punt-toevoegen-en-op-plan-aanduiden | Een punt bekijken en bijwerken op het plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/8-pin-kaart.png | Projects/{id}/Issues/Plan, klik op een pin | kaart naast de pin | namen van aannemers, personen en project |
 | punt-toevoegen-en-op-plan-aanduiden | Een nieuwe versie van een plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/9-overzetten-manier.png | Projects/{id}/Issues/Plan, plan met twee versies, Pins overzetten | venster stap 1 | namen van project |
 | punt-toevoegen-en-op-plan-aanduiden | Een nieuwe versie van een plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/10-overzetten-voorbeeld.png | idem, stap 3 | venster met schuiflijn | namen van project en punten |
+| documenten-beheren | De plannen van het project en de eenheden | `CPMCore/wwwroot/img/help/projecten/documenten-beheren/4-plannen.png` | /Projecten/DetailDocs?projectid=…&folder=plannen | mappenpaneel + tabel van de map Plannen | eenheids- en projectnamen |
+| punten-lijst-overzicht | De lijst op een tablet | .../punten-lijst-overzicht/2-tablet.png | ProjectsIssues/Index (tabletbreedte 1100) | kop, statusknoppen, groene regel en enkele rijen | namen van aannemers |

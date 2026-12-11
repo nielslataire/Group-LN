@@ -80,6 +80,7 @@ Voor meerdere punten tegelijk kies je in de balk onderaan **Status**.
 
 Open het punt en klik op **Verwijderen**. Op een gsm staat die knop in de balk onderaan. CPM vraagt eerst een bevestiging.
 Het punt wordt definitief verwijderd, met de foto's en de historiek. Je ziet deze knop alleen als je verwijderrechten hebt.
+Daarna kom je terug op de pagina van waar je het punt opende, bijvoorbeeld het plan of de puntenlijst. Ook de pijl terug bovenaan brengt je daarheen.
 
 ## Een punt afwijzen
 

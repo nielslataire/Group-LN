@@ -76,65 +76,9 @@ namespace CPMCore.Controllers
                 }
             }
 
-            // ── Triggers: "bij schijf" is vervuld zodra die schijf bereikt is voor een eenheid van de klant
-            //    (zelfde IsReached-regel als PaymentStagesV2: schijf-breed factureerbaar OF per eenheid
-            //    aangeduid). Zonder StageId = de structureel laatste schijf van de betalingsgroep (saldo).
-            var clientIds = orders.Select(o => o.ClientAccountId).Distinct().ToList();
-            var units = await _db.Units.AsNoTracking()
-                .Where(u => u.ProjectId == projectId && u.ClientAccountId.HasValue && clientIds.Contains(u.ClientAccountId.Value))
-                .Select(u => new
-                {
-                    u.Id,
-                    ClientAccountId = u.ClientAccountId.Value,
-                    GroupIds = u.UnitConstructionValue.Where(v => v.PaymentGroupId.HasValue).Select(v => v.PaymentGroupId.Value).ToList(),
-                })
-                .ToListAsync(ct);
-            var stages = await _db.InvoicingPaymentStages.AsNoTracking()
-                .Where(s => s.Group.ProjectId == projectId)
-                .Select(s => new { s.Id, s.GroupId, s.Invoicable })
-                .ToListAsync(ct);
-            var unitIds = units.Select(u => u.Id).ToList();
-            var reachedRows = await _db.UnitPaymentStageReached.AsNoTracking()
-                .Where(r => unitIds.Contains(r.UnitId))
-                .Select(r => new { r.UnitId, r.PaymentStageId })
-                .ToListAsync(ct);
-            var reached = reachedRows.Select(r => (r.UnitId, r.PaymentStageId)).ToHashSet();
-
-            bool StageReachedFor(int clientAccountId, int? stageId)
-            {
-                foreach (var u in units.Where(x => x.ClientAccountId == clientAccountId))
-                {
-                    if (stageId.HasValue)
-                    {
-                        var st = stages.FirstOrDefault(s => s.Id == stageId.Value);
-                        if (st is null || !u.GroupIds.Contains(st.GroupId)) continue;
-                        if (st.Invoicable || reached.Contains((u.Id, st.Id))) return true;
-                    }
-                    else
-                    {
-                        foreach (var groupId in u.GroupIds)
-                        {
-                            var last = stages.Where(s => s.GroupId == groupId).OrderBy(s => s.Id).LastOrDefault();
-                            if (last != null && (last.Invoicable || reached.Contains((u.Id, last.Id)))) return true;
-                        }
-                    }
-                }
-                return false;
-            }
-
-            foreach (var co in orders)
-            {
-                foreach (var t in co.ChangeOrderPaymentTerm)
-                {
-                    facts.TermTriggered[t.Id] = co.DateAgreement.HasValue && t.TriggerType switch
-                    {
-                        1 => true,
-                        2 => StageReachedFor(co.ClientAccountId, t.TriggerStageId),
-                        3 => t.ReleasedAt.HasValue,
-                        _ => false,
-                    };
-                }
-            }
+            // ── Triggers van het facturatieplan (gedeeld met Facturatie en het boekhouddashboard).
+            foreach (var t in await CPMCore.Helpers.WoFacturatieplan.TermijnTriggersAsync(_db, orders, ct))
+                facts.TermTriggered[t.Key] = t.Value;
 
             // ── Facturen: per termijn (LineType 'ChangeOrderTerm') en — voor oudere WO's — per regel.
             var termToOrder = orders.SelectMany(o => o.ChangeOrderPaymentTerm.Select(t => new { t.Id, OrderId = o.Id })).ToDictionary(x => x.Id, x => x.OrderId);

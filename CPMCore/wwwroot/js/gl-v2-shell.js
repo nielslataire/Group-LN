@@ -312,7 +312,7 @@ window.GlV2.byId = function (id) { return document.getElementById(id); };
             more.setAttribute("aria-haspopup", "dialog");
             more.setAttribute("aria-expanded", "false");
             more.setAttribute("aria-controls", "gl-v2-quickactions-sheet");
-            more.innerHTML = '<i class="ph ph-dots-three" aria-hidden="true"></i><span>Meer</span>';
+            more.innerHTML = '<i class="ph ph-dots-three-outline" aria-hidden="true"></i><span>Meer</span>';
             more.addEventListener("pointerdown", function () { if (navigator.vibrate) { try { navigator.vibrate(10); } catch (_) { } } });
             bar.appendChild(more);   // Meer staat altijd uiterst rechts
             more.addEventListener("click", function () { setOpen(sheet.hidden); });
@@ -1005,6 +1005,60 @@ window.GlV2.byId = function (id) { return document.getElementById(id); };
             panel.style.maxHeight = Math.min(320, Math.max(onder, 120)) + "px";
         }
     }
+
+    // Vangnet voor pagina's met een eigen select-script dat het paneel enkel .is-open geeft: zonder plek valt het
+    // (position:fixed) over het veld zelf. Na hun klik-handler zetten we het hier onder/boven het veld en binnen het
+    // scherm. Panelen die zichzelf positioneren (eigen inline top/bottom) blijven ongemoeid; < 768px is het een bottom sheet.
+    function glV2SelectAutoPosition(trigger, panel) {
+        if (!panel.classList.contains("is-open")) return;
+        var auto = panel.hasAttribute("data-gl-v2-autopos");
+        if (!auto && (panel.style.top || panel.style.bottom || panel.style.left)) return;
+        if (window.innerWidth < 768) {
+            if (auto) { panel.style.top = panel.style.bottom = panel.style.left = panel.style.width = panel.style.maxHeight = ""; }
+            return;
+        }
+        if (window.getComputedStyle(panel).position !== "fixed") return;
+        panel.setAttribute("data-gl-v2-autopos", "");
+        glV2SelectPosition(trigger, panel);
+    }
+    function glV2SelectPanelOf(trigger) {
+        var wrap = trigger.closest(".gl-v2-select");
+        return document.getElementById(trigger.getAttribute("aria-controls") || "") || (wrap && wrap.querySelector(".gl-v2-select-panel"));
+    }
+    document.addEventListener("click", function (e) {
+        var trigger = e.target.closest && e.target.closest(".gl-v2-select-trigger");
+        if (!trigger) return;
+        window.setTimeout(function () {
+            var panel = glV2SelectPanelOf(trigger);
+            if (panel && !panel.hasAttribute("data-gl-v2-owned")) glV2SelectAutoPosition(trigger, panel);
+        }, 0);
+    }, true);
+    function glV2SelectFollow(e) {
+        if (e && e.target && e.target.closest && e.target.closest(".gl-v2-select-panel")) return;
+        document.querySelectorAll(".gl-v2-select-panel.is-open[data-gl-v2-autopos]").forEach(function (panel) {
+            var wrap = panel.closest(".gl-v2-select");
+            var trigger = (panel.id && document.querySelector('.gl-v2-select-trigger[aria-controls="' + panel.id + '"]')) || (wrap && wrap.querySelector(".gl-v2-select-trigger"));
+            if (trigger) glV2SelectAutoPosition(trigger, panel);
+        });
+    }
+    window.addEventListener("scroll", glV2SelectFollow, true);
+    window.addEventListener("resize", glV2SelectFollow);
+
+    // Klik naast een open keuzelijst sluit ze, ook voor pagina's met een eigen select-script (die sloten enkel via de
+    // backdrop, en die bestaat alleen op gsm). Capture: een stopPropagation op de pagina houdt dit niet tegen.
+    document.addEventListener("click", function (e) {
+        document.querySelectorAll(".gl-v2-select-panel.is-open:not([data-gl-v2-owned]):not([data-gl-v2-dp-owned])").forEach(function (panel) {
+            var wrap = panel.closest(".gl-v2-select");
+            if (!wrap || wrap.contains(e.target) || panel.contains(e.target)) return;
+            if (panel.id && e.target.closest && e.target.closest('[aria-controls="' + panel.id + '"]')) return;
+            panel.classList.remove("is-open");
+            wrap.querySelectorAll(".gl-v2-select-backdrop.is-open").forEach(function (b) { b.classList.remove("is-open"); });
+            wrap.querySelectorAll(".gl-v2-select-trigger").forEach(function (t) {
+                t.classList.remove("is-open");
+                t.setAttribute("aria-expanded", "false");
+            });
+        });
+    }, true);
 
     // Bedraadt elke nog niet bedraade .gl-v2-select[data-gl-v2-select] binnen scope. Ook publiek
     // (window.GlV2Select.init) voor keuzelijsten die pas na het laden in de DOM komen (bv. een

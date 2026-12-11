@@ -139,7 +139,7 @@
             "<label class=\"gl-v2-sjs-check\" title=\"Eén schijf per bouwlaag\"><input type=\"checkbox\" class=\"gl-v2-toggle-switch js-verd\" aria-label=\"Per verdieping herhalen\"" + (s.perVerd ? " checked" : "") + " /></label>" +
             "<span class=\"gl-v2-sjs-gv\">" + sel("js-voorw", VOORW.map(function (o) { return { v: o[0], t: o[1] }; }), s.voorw || "", "Enkel bij", s.voorw ? " is-cond" : "") + "</span>" +
             "<span class=\"gl-v2-sjs-res\"></span>" +
-            "<span class=\"gl-v2-sjs-menucel\"><button type=\"button\" class=\"gl-v2-icon-btn js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"sjs-rijmenu\" aria-label=\"Acties voor schijf " + (i + 1) + "\" title=\"Meer acties\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button></span>" +
+            "<span class=\"gl-v2-sjs-menucel\"><button type=\"button\" class=\"gl-v2-icon-btn js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"sjs-rijmenu\" aria-label=\"Acties voor schijf " + (i + 1) + "\" title=\"Meer acties\"><i class=\"ph ph-dots-three-outline\" aria-hidden=\"true\"></i></button></span>" +
             wachtHtml(s) + "</li>";
     }
     function renderRijen() {

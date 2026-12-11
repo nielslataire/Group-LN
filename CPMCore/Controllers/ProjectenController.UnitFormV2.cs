@@ -282,8 +282,7 @@ namespace CPMCore.Controllers
             UnitFormV2Vm model,
             IFormFile? file,
             List<IFormFile>? executionPlanFiles,
-            List<string>? executionPlanNames,
-            List<int>? deleteExecutionPlanIds)
+            List<string>? executionPlanNames)
         {
             var isNew = model.Unit.Id == 0;
             var projectId = model.ProjectId;
@@ -409,7 +408,7 @@ namespace CPMCore.Controllers
             {
                 SyncUnitFinishingOptionsV2(unitId, isNew, model.FinishingOptions, model.BaseConstructionValues);
                 SyncUnitRoomsV2(unitId, isNew, model.Rooms);
-                await SyncUnitExecutionPlansV2(unitId, executionPlanFiles, executionPlanNames, deleteExecutionPlanIds);
+                await SyncUnitExecutionPlansV2(unitId, executionPlanFiles, executionPlanNames);
             }
             catch (Exception ex)
             {
@@ -568,16 +567,9 @@ namespace CPMCore.Controllers
             if (removed.Count > 0) _unitService.DeleteRooms(removed);
         }
 
-        private async Task SyncUnitExecutionPlansV2(int unitId, List<IFormFile>? files, List<string>? names, List<int>? deleteIds)
+        private async Task SyncUnitExecutionPlansV2(int unitId, List<IFormFile>? files, List<string>? names)
         {
-            if (deleteIds != null && deleteIds.Count > 0)
-            {
-                var toDelete = await _db.UnitExecutionPlan
-                    .Where(x => x.UnitId == unitId && deleteIds.Contains(x.Id))
-                    .ToListAsync();
-                if (toDelete.Count > 0) _db.UnitExecutionPlan.RemoveRange(toDelete);
-            }
-
+            var existing = await _db.UnitExecutionPlan.Where(x => x.UnitId == unitId && x.DeletedDate == null).ToListAsync();
             if (files != null && files.Count > 0)
             {
                 var enteredNames = names ?? new List<string>();
@@ -589,14 +581,21 @@ namespace CPMCore.Controllers
                         throw new ApplicationException("Uitvoeringsplan upload naar storage API mislukt.");
 
                     var entered = index < enteredNames.Count ? enteredNames[index] : null;
-                    _db.UnitExecutionPlan.Add(new UnitExecutionPlan
+                    var name = string.IsNullOrWhiteSpace(entered) ? Path.GetFileNameWithoutExtension(planFile.FileName) : entered.Trim();
+                    // zelfde naam als een bestaand plan = nieuwe versie
+                    var versie = existing.Where(x => x.DeletedDate == null && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))
+                        .Select(x => x.Versie).DefaultIfEmpty(0).Max() + 1;
+                    var added = new UnitExecutionPlan
                     {
                         UnitId = unitId,
-                        Name = string.IsNullOrWhiteSpace(entered) ? Path.GetFileNameWithoutExtension(planFile.FileName) : entered.Trim(),
+                        Name = name,
+                        Versie = versie,
                         FileId = uploaded,
                         CreatedDate = DateTime.UtcNow,
                         CreatedByUserId = User.FindFirst(CpmClaims.UserId)?.Value
-                    });
+                    };
+                    _db.UnitExecutionPlan.Add(added);
+                    existing.Add(added);
                     index++;
                 }
             }
