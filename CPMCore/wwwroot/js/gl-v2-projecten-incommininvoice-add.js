@@ -291,13 +291,24 @@
     });
 
     // ── Rij-type-toggle (WO-kolom enkel actief bij Meerwerk klant, value "3") ───────────────────
-    window.GlV2IncommingInvoiceAdd = window.GlV2IncommingInvoiceAdd || {};
-    window.GlV2IncommingInvoiceAdd.onTypeChange = function (select) {
-        var row = select.closest('[data-row]');
-        if (!row) return;
-        var wo = row.querySelector('[data-row-wo]');
-        if (wo) wo.disabled = select.value !== '3';
-    };
+    // Beide zijn gl-v2-keuzelijsten: de waarde zit in een verborgen input; uitgeschakeld wordt die niet meegestuurd.
+    function syncWo(row) {
+        var type = row && row.querySelector('.gln-ai-row-type input[type=hidden]');
+        var wo = row && row.querySelector('.gln-ai-row-wo');
+        if (!type || !wo) return;
+        var uit = type.value !== '3';
+        var hidden = wo.querySelector('input[type=hidden]');
+        var trigger = wo.querySelector('.gl-v2-select-trigger');
+        if (hidden) hidden.disabled = uit;
+        if (trigger) {
+            trigger.setAttribute('aria-disabled', uit ? 'true' : 'false');
+            trigger.tabIndex = uit ? -1 : 0;
+        }
+    }
+    document.querySelectorAll('#DetailRows [data-row]').forEach(syncWo);
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.gln-ai-row-type')) syncWo(e.target.closest('[data-row]'));
+    });
 
     // ── Somcontrole (42e punt 05) ────────────────────────────────────────────────────────────────
     function recomputeSomcontrole() {
@@ -619,6 +630,44 @@
         syncDuePost();
     });
 
+    // ── Dubbele factuur: enkel bij een nieuwe factuur (cfg.duplicateUrl). Op de klik, vóór de submit-afhandelingen die de
+    // velden herschrijven. Bestaat ze al, dan beslist de gebruiker; lukt de controle niet, dan gaat het opslaan gewoon door.
+    if (hoofdForm && cfg.duplicateUrl) {
+        var dubbelOk = false, dubbelBezig = false;
+        hoofdForm.addEventListener('click', function (e) {
+            var knop = e.target.closest('button[type=submit]');
+            if (!knop) return;
+            if (dubbelOk) { dubbelOk = false; return; }
+            e.preventDefault();
+            if (dubbelBezig) return;
+            dubbelBezig = true;
+            var metContract = isMetContract();
+            var datum = document.getElementById('IncommingInvoice_IncommingInvoiceDate');
+            var query = new URLSearchParams({
+                contractId: (metContract && contractHidden && contractHidden.value) || '0',
+                companyId: (!metContract && companyHidden && companyHidden.value) || '0',
+                nummer: document.getElementById('IncommingInvoice_InvoiceExternalId').value,
+                bedrag: String(bedragVan(document.getElementById('IncommingInvoice_InvoicePrice'))),
+                datum: datum ? datum.value.slice(0, 10) : ''
+            });
+            fetch(cfg.duplicateUrl + '?' + query.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.ok ? r.json() : { treffers: [] }; })
+                .catch(function () { return { treffers: [] }; })
+                .then(function (data) {
+                    if (!data.treffers.length || !window.GlV2Bevestig) return true;
+                    return window.GlV2Bevestig({
+                        title: 'Deze factuur lijkt al te bestaan',
+                        desc: 'Bij deze leverancier staat al: ' + data.treffers.join(' — ') + '.',
+                        ok: 'Toch opslaan', tone: 'warning'
+                    });
+                })
+                .then(function (door) {
+                    dubbelBezig = false;
+                    if (door) { dubbelOk = true; knop.click(); }
+                });
+        });
+    }
+
     // ── Met/zonder contract (design-handoff 42c: "je kiest in het formulier", geen twee aparte
     // 42a-menu-items meer) + Contract/Leverancier/Activiteiten — gl-v2-native componenten
     // (GlV2/_SelectList → window.GlV2Select, GlV2/_GlV2Combo → window.GlV2Combo), geen select2/jQuery
@@ -744,6 +793,8 @@
                     var row = tpl.content.firstElementChild;
                     if (!row) return;
                     document.getElementById('DetailRows').appendChild(row);
+                    if (window.GlV2Select) window.GlV2Select.init(row);
+                    syncWo(row);
                     if (window.CurrencyMask) window.CurrencyMask.init(row.querySelectorAll('.Currencymask'));
                     recomputeSomcontrole();
                     hervalideer();

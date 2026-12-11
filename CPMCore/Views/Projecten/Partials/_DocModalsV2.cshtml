@@ -30,6 +30,9 @@
     var docTypeItems = ServiceCore.Documents.DocumentRules.DocTypeOptions.Where(t => t.Value != 1).Select(t => new GlV2SelectItem { Value = t.Value.ToString(), Text = t.Name }).ToList();
     var docTypeEditItems = ServiceCore.Documents.DocumentRules.DocTypeOptions.Select(t => new GlV2SelectItem { Value = t.Value.ToString(), Text = t.Name }).ToList();
     var unitItems = ov.Units.Select(u => new GlV2SelectItem { Value = u.Id.ToString(), Text = u.Name }).ToList();
+    // "Uitvoeringsplan" is geen gewoon document: de upload gaat dan naar DocumentPlanUploadV2 en hangt aan één eenheid of aan het project.
+    var uploadTypeItems = docTypeItems.Prepend(new GlV2SelectItem { Value = "plan", Text = "Uitvoeringsplan" }).ToList();
+    var planUnitItems = unitItems.Prepend(new GlV2SelectItem { Value = "0", Text = "Project (geen eenheid)" }).ToList();
     var companyItems = ov.Companies.Select(c => new GlV2SelectItem { Value = c.Id.ToString(), Text = c.Name }).ToList();
     var clientItems = ov.Clients.Select(c => new GlV2SelectItem { Value = c.Id.ToString(), Text = c.Name }).ToList();
     var linkItems = ov.Units.Select(u => new GlV2SelectItem { Value = "unit:" + u.Id, Text = u.Name, Group = "Eenheden" })
@@ -76,19 +79,23 @@
                             @await Html.PartialAsync("GlV2/_SelectList", Sel("gl-v2-dd-up-folder", "folderId", "MAP", activeFolderId > 0 ? activeFolderId.ToString() : null, folderItems, "Kies een map …", required: true))
                         </div>
                         <div data-dd-new-only>
-                            @await Html.PartialAsync("GlV2/_SelectList", Sel("gl-v2-dd-up-type", "docType", "SOORT DOCUMENT", "", docTypeItems, "Geen soort", "Geen soort"))
+                            @await Html.PartialAsync("GlV2/_SelectList", Sel("gl-v2-dd-up-type", "docType", "SOORT DOCUMENT", "", uploadTypeItems, "Geen soort", "Geen soort"))
                         </div>
-                        <div>
+                        <div class="gl-v2-field gl-v2-field-full" data-dd-plan-only hidden>
+                            @await Html.PartialAsync("GlV2/_SelectList", Sel("gl-v2-dd-up-planunit", "planUnitId", "EENHEID", "0", planUnitItems))
+                            <span class="gl-v2-field-help">Bestaat er bij deze eenheid al een plan met dezelfde naam, dan wordt dit de nieuwe versie.</span>
+                        </div>
+                        <div data-dd-not-plan>
                             @await Html.PartialAsync("GlV2/_DateField", DateVm("gl-v2-dd-up-date", "docDate", "DOCUMENTDATUM", today))
                         </div>
-                        <div>
+                        <div data-dd-not-plan>
                             @await Html.PartialAsync("GlV2/_DateField", DateVm("gl-v2-dd-up-expires", "expiresOn", "VERVALT OP", null))
                         </div>
-                        <div class="gl-v2-field" data-dd-new-only>
+                        <div class="gl-v2-field" data-dd-new-only data-dd-not-plan>
                             <label class="gl-v2-field-label" for="gl-v2-dd-up-number">DOCUMENTNR.</label>
                             <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" name="number" id="gl-v2-dd-up-number" maxlength="50" /></div>
                         </div>
-                        <div class="gl-v2-field gl-v2-field-full" data-dd-new-only>
+                        <div class="gl-v2-field gl-v2-field-full" data-dd-new-only data-dd-not-plan>
                             <label class="gl-v2-field-label" for="gl-v2-dd-up-author">OPGESTELD DOOR</label>
                             <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" name="authoredBy" id="gl-v2-dd-up-author" maxlength="150" placeholder="bv. Studiebureau Arcade" /></div>
                         </div>
@@ -105,13 +112,13 @@
                                 <div class="gl-v2-field-box"><span class="gl-v2-field-prefix">€</span><input type="text" class="gl-v2-field-input" name="amount" id="gl-v2-dd-up-amount" inputmode="decimal" placeholder="0,00" /></div>
                             </div>
                         </div>
-                        <div class="gl-v2-field gl-v2-field-full">
+                        <div class="gl-v2-field gl-v2-field-full" data-dd-not-plan>
                             <label class="gl-v2-field-label" for="gl-v2-dd-up-note">OMSCHRIJVING VAN DE WIJZIGING</label>
                             <div class="gl-v2-field-box"><input type="text" class="gl-v2-field-input" name="note" id="gl-v2-dd-up-note" maxlength="500" placeholder="bv. Wapening aangepast na grondsondering" /></div>
                         </div>
                     </div>
 
-                    <div class="gl-v2-field gl-v2-field-full" id="gl-v2-dd-up-links-field">
+                    <div class="gl-v2-field gl-v2-field-full" id="gl-v2-dd-up-links-field" data-dd-not-plan>
                         <span class="gl-v2-field-label">GEKOPPELD AAN</span>
                         <div class="gl-v2-dd-linkpicker" id="gl-v2-dd-up-links">
                             <span class="gl-v2-dd-linkchip is-project"><i class="ph ph-buildings" aria-hidden="true"></i>&nbsp;Project</span>
@@ -127,7 +134,7 @@
                         </div>
                     </div>
 
-                    <div class="gl-v2-field gl-v2-field-full">
+                    <div class="gl-v2-field gl-v2-field-full" data-dd-not-plan>
                         <span class="gl-v2-field-label">DELEN</span>
                         <div class="gl-v2-toggle-grid">
                             <label class="gl-v2-toggle-row">
@@ -141,7 +148,7 @@
                         </div>
                     </div>
 
-                    <div class="gl-v2-field-full">
+                    <div class="gl-v2-field-full" data-dd-not-plan>
                         @await Html.PartialAsync("GlV2/_SelectList", Sel("gl-v2-dd-up-status", "status", "STATUS NA OPSLAAN", "2", new[]
                         {
                             new GlV2SelectItem { Value = "2", Text = "Goedgekeurd" },

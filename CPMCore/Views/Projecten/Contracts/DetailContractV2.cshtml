@@ -211,7 +211,8 @@
     string FmtGuarantee(ContractBO c) => c.GuaranteeType == ContractGuaranteeType.FinancialGuarantee
         ? $"{c.GuaranteePercentage?.ToString("N2", be)} % {c.GuaranteeType.GetDisplayName()}"
         : c.GuaranteeType.GetDisplayName();
-    string ReminderMailto(ContractBO c, string subject) => !string.IsNullOrWhiteSpace(company?.Email)
+    var attestUrl = Url.Action("DetailInsurances", "Projecten", new { projectid = Model.ProjectId, tab = "attesten" });
+    string ReminderMailto(ContractBO c, string subject) =>!string.IsNullOrWhiteSpace(company?.Email)
         ? $"mailto:{company.Email}?subject={Uri.EscapeDataString(subject)}"
         : null;
 
@@ -246,15 +247,18 @@
         {
             attention.Items.Add(new GlV2VraagtActieItem { Severity = "u", Type = "Bankwaarborg ontbreekt", Icon = "ph-shield-warning", Categorie = "Contract", Extra = "het waarborgdocument is nog niet ontvangen", BekijkUrl = editHref });
         }
-        if (!contract.PidAttest)
+        foreach (var m in ContractMeldingen.Attesten(Model.Attesten.GetValueOrDefault(contract.Id)))
         {
-            var pidUrl = ReminderMailto(contract, $"PID-attesten opvragen — {companyName}, {Model.ProjectName}");
-            attention.Items.Add(new GlV2VraagtActieItem { Severity = "a", Type = "PID-attesten ontbreken", Icon = "ph-shield-warning", Categorie = "Attesten", BekijkUrl = pidUrl, Extra = "nodig vóór oplevering" + (pidUrl != null ? " · klik om ze op te vragen" : "") });
+            attention.Items.Add(new GlV2VraagtActieItem
+            {
+                Severity = "a", Type = m.Titel, Icon = m.Icon, Categorie = "Attesten", BekijkUrl = attestUrl,
+                Extra = m.Detail + " · klik om het attest op te vragen of vast te leggen"
+            });
         }
-        if (missingSiteManager && canWrite)
-        {
-            attention.Items.Add(new GlV2VraagtActieItem { Severity = "a", Type = "Geen verantwoordelijke werfleider", Icon = "ph-hard-hat", Categorie = "Werf", Extra = "nodig voor werfpunten en verslagen", BekijkUrl = editHref });
-        }
+        // PID-attesten: enkel een klein regeltje onder de kaart, niet in "Vraagt actie".
+        // PID-attesten vraag je pas als de aannemer volgens de planning klaar is.
+        var pidOpen = contract.PidAttestNodig && !contract.PidAttest && Model.WerkenAfgerondOp.HasValue;
+        var pidUrl = !pidOpen ? null : ReminderMailto(contract, $"PID-attesten opvragen — {companyName}, {Model.ProjectName}");
         attention.Categories = attention.Items.Select(i => i.Categorie).Distinct().ToList();
         if (attention.Categories.Count < 2) { attention.Categories.Clear(); }
 
@@ -302,6 +306,15 @@
         @if (attention.Items.Any())
         {
             @Html.Partial("GlV2/_VraagtActie", attention)
+        }
+
+        @if (pidOpen)
+        {
+            <p class="gl-v2-pcd-minor">
+                <span>Werken afgerond op @Model.WerkenAfgerondOp!.Value.ToString("dd/MM/yyyy", be), nog geen PID-attesten
+                    @if (pidUrl != null) { <text> · </text><a href="@pidUrl">opvragen</a> }
+                </span>
+            </p>
         }
 
         <div class="gl-v2-pcd-grid">
@@ -446,10 +459,10 @@
                         <span class="gl-v2-pcd-check-label">VGM-charter</span>
                         <span class="gl-v2-pcd-check-value">@(contract.VgmCharter ? "ondertekend" : "ontbreekt")</span>
                     </div>
-                    <div class="gl-v2-pcd-check @(contract.PidAttest ? "is-ok" : "is-missing")">
-                        <span class="gl-v2-pcd-check-icon"><i class="ph @(contract.PidAttest ? "ph-check" : "ph-x")" aria-hidden="true"></i></span>
+                    <div class="gl-v2-pcd-check @(contract.PidAttest ? "is-ok" : contract.PidAttestNodig ? "is-missing" : "")">
+                        <span class="gl-v2-pcd-check-icon"><i class="ph @(contract.PidAttest ? "ph-check" : contract.PidAttestNodig ? "ph-x" : "ph-minus")" aria-hidden="true"></i></span>
                         <span class="gl-v2-pcd-check-label">PID-attesten</span>
-                        <span class="gl-v2-pcd-check-value">@(contract.PidAttest ? "ontvangen" : "ontbreekt")</span>
+                        <span class="gl-v2-pcd-check-value">@(contract.PidAttest ? "ontvangen" : contract.PidAttestNodig ? "ontbreekt" : "niet nodig")</span>
                     </div>
                 </div>
                 @if (contract.GuaranteeType == ContractGuaranteeType.BankGuarantee)
@@ -538,10 +551,8 @@
             vaItems.Add(("Contract niet getekend", contract.ContractSentDate.HasValue ? $"verstuurd {contract.ContractSentDate.Value:dd/MM}" + (mDaysOpen.HasValue ? $" · {mDaysOpen} dagen open" : "") : "nog niet verstuurd", "ph-file-text", mReminder is null ? "" : "Herinnering", mReminder, null));
         if (contract.GuaranteeDocumentMissing && canWrite)
             vaItems.Add(("Bankwaarborg ontbreekt", "het waarborgdocument is nog niet ontvangen", "ph-shield-warning", "Bewerken", mEdit, null));
-        if (!contract.PidAttest)
-            vaItems.Add(("PID-attesten ontbreken", "nodig vóór oplevering", "ph-shield-warning", mPid is null ? "" : "Opvragen", mPid, null));
-        if (mMissingSm && canWrite)
-            vaItems.Add(("Geen werfleider", "nodig voor werfpunten en verslagen", "ph-hard-hat", "Kiezen", null, mSmSheet));
+        foreach (var m in ContractMeldingen.Attesten(Model.Attesten.GetValueOrDefault(contract.Id)))
+            vaItems.Add((m.Titel, m.Detail, m.Icon, "Bekijken", attestUrl, null));
 
         <div class="gl-v2-m-stack">
         @if (isMultiContract)
@@ -572,6 +583,15 @@
                     </div>
                 }
             </section>
+        }
+
+        @if (contract.PidAttestNodig && !contract.PidAttest && Model.WerkenAfgerondOp.HasValue)
+        {
+            <p class="gl-v2-pcd-minor">
+                <span>Werken afgerond op @Model.WerkenAfgerondOp!.Value.ToString("dd/MM/yyyy", be), nog geen PID-attesten
+                    @if (mPid != null) { <text> · </text><a href="@mPid">opvragen</a> }
+                </span>
+            </p>
         }
 
         <section class="gl-v2-m-card gl-v2-m-kpi">
@@ -612,7 +632,7 @@
             </div>
             <div class="gl-v2-m-row"><span class="gl-v2-m-st @(contract.SiteNotification ? "is-ok" : "is-no")"><i class="ph @(contract.SiteNotification ? "ph-check" : "ph-x")" aria-hidden="true"></i></span><span class="gl-v2-m-rt"><b>Werfmelding</b></span><span class="gl-v2-m-sv @(contract.SiteNotification ? "" : "is-no")">@(contract.SiteNotification ? "in orde" : "ontbreekt")</span></div>
             <div class="gl-v2-m-row"><span class="gl-v2-m-st @(contract.VgmCharter ? "is-ok" : "is-no")"><i class="ph @(contract.VgmCharter ? "ph-check" : "ph-x")" aria-hidden="true"></i></span><span class="gl-v2-m-rt"><b>VGM-charter</b></span><span class="gl-v2-m-sv @(contract.VgmCharter ? "" : "is-no")">@(contract.VgmCharter ? "ondertekend" : "ontbreekt")</span></div>
-            <div class="gl-v2-m-row"><span class="gl-v2-m-st @(contract.PidAttest ? "is-ok" : "is-no")"><i class="ph @(contract.PidAttest ? "ph-check" : "ph-x")" aria-hidden="true"></i></span><span class="gl-v2-m-rt"><b>PID-attesten</b></span><span class="gl-v2-m-sv @(contract.PidAttest ? "" : "is-no")">@(contract.PidAttest ? "ontvangen" : "ontbreekt")</span></div>
+            <div class="gl-v2-m-row"><span class="gl-v2-m-st @(contract.PidAttest ? "is-ok" : contract.PidAttestNodig ? "is-no" : "")"><i class="ph @(contract.PidAttest ? "ph-check" : contract.PidAttestNodig ? "ph-x" : "ph-minus")" aria-hidden="true"></i></span><span class="gl-v2-m-rt"><b>PID-attesten</b></span><span class="gl-v2-m-sv @(!contract.PidAttest && contract.PidAttestNodig ? "is-no" : "")">@(contract.PidAttest ? "ontvangen" : contract.PidAttestNodig ? "ontbreekt" : "niet nodig")</span></div>
             @if (contract.GuaranteeType == ContractGuaranteeType.BankGuarantee)
             {
                 <div class="gl-v2-m-row"><span class="gl-v2-m-st @(!contract.GuaranteeDocumentMissing ? "is-ok" : "is-no")"><i class="ph @(!contract.GuaranteeDocumentMissing ? "ph-check" : "ph-x")" aria-hidden="true"></i></span><span class="gl-v2-m-rt"><b>Bankwaarborg</b></span>
@@ -718,7 +738,7 @@
         var qaSm = Model.SiteManagers.Values.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.Phone));
         var qaPhone = qaSm?.Phone ?? (!string.IsNullOrWhiteSpace(company?.Telefoon1) ? company.Telefoon1 : (!string.IsNullOrWhiteSpace(company?.Telefoon2) ? company.Telefoon2 : Model.Contacts.Select(c => c.Phone).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p))));
         var qaMail = !string.IsNullOrWhiteSpace(company?.Email) ? company.Email : (qaSm?.Email ?? Model.Contacts.Select(c => c.Email).FirstOrDefault(e => !string.IsNullOrWhiteSpace(e)));
-        var qaMissingPid = Model.Contracts.Any(c => !c.PidAttest);
+        var qaMissingPid = Model.Contracts.Any(c => c.PidAttestNodig && !c.PidAttest);
         var qaTop = sortedContracts.FirstOrDefault();
         var qaEdit = qaTop is null || !canWrite ? null : Url.Action("EditContract", "Projecten", new { projectid = Model.ProjectId, contractid = qaTop.Id });
         var qaSubject = Uri.EscapeDataString($"PID-attesten opvragen — {companyName}, {Model.ProjectName}");
@@ -785,7 +805,7 @@
         <a href="#" class="gl-v2-icon-btn is-danger gl-v2-pcd-topbar-btn js-gl-v2-pcd-delete" data-id="@Model.Contracts[0].Id" title="Contract verwijderen" aria-label="Contract verwijderen"><i class="ph ph-trash" aria-hidden="true"></i></a>
     }
     <button type="button" class="gl-v2-icon-btn gl-v2-pcd-menu-trigger js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-pcd-menu" aria-label="Meer acties">
-        <i class="ph ph-dots-three" aria-hidden="true"></i>
+        <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
     </button>
 }
 @section ProjectMenu

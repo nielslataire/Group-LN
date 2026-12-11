@@ -21,10 +21,6 @@
 .gl-v2-qp-chip.is-on { border-color: var(--gl-v2-primary); background: var(--gl-v2-primary); color: #fff; font-weight: 600; }
 .gl-v2-qp-chip.is-on small { color: #fff; opacity: .8; }
 .gl-v2-qp-chip.is-other { border-color: var(--gl-v2-accent-sage); color: var(--gl-v2-primary); }
-.gl-v2-qp-mic { width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: var(--gl-v2-primary-tint); color: var(--gl-v2-primary); cursor: pointer; }
-.gl-v2-qp-mic[hidden] { display: none; }
-.gl-v2-qp-mic.is-recording { background: var(--gl-v2-danger); color: #fff; animation: gl-v2-qp-pulse 1.2s ease-in-out infinite; }
-@keyframes gl-v2-qp-pulse { 50% { opacity: .6; } }
 .gl-v2-qp-err { color: var(--gl-v2-danger); }
 .gl-v2-qp-err[hidden] { display: none; }
 .gl-v2-qp-extra { display: flex; gap: 8px; }
@@ -76,7 +72,5 @@
 @media (pointer: coarse) {
     .gl-v2-qp-chip { min-height: 40px; }
     .gl-v2-qp-close { width: 44px; height: 44px; }
-    .gl-v2-qp-mic { width: 38px; height: 38px; }
     .gl-v2-qp-extra > *, .gl-v2-qp-foot .gl-v2-btn { min-height: 46px; }
 }
-@media (prefers-reduced-motion: reduce) { .gl-v2-qp-mic.is-recording { animation: none; } }

@@ -191,7 +191,7 @@
             '<div class="gl-v2-supplier-card">' +
                 '<div class="gl-v2-sc-row">' +
                     '<span class="gl-v2-sc-name"></span>' +
-                    '<button type="button" class="gl-v2-row-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-label="Meer acties"><i class="ph ph-dots-three" aria-hidden="true"></i></button>' +
+                    '<button type="button" class="gl-v2-row-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-label="Meer acties"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button>' +
                 '</div>' +
                 '<span class="gl-v2-sc-meta"></span>' +
                 '<div class="gl-v2-sc-row gl-v2-sc-contact">' +

@@ -33,7 +33,7 @@ public class RecalculationIndexV2Vm
             }
             var zonderContract = Categorieen.Where(c => c.BadgeLabel == "Zonder contract").Select(c => c.Naam).ToList();
             if (zonderContract.Count == 1) delen.Add($"{zonderContract[0]} heeft facturen zonder contract");
-            else if (zonderContract.Count > 1) delen.Add($"{string.Join(" en ", zonderContract)} hebben facturen zonder contract");
+            else if (zonderContract.Count > 1) delen.Add($"{string.Join(", ", zonderContract.SkipLast(1))} en {zonderContract[^1]} hebben facturen zonder contract");
             var nietBegroot = Categorieen.Where(c => c.BadgeLabel == "Niet begroot").Select(c => c.Naam).ToList();
             if (nietBegroot.Count == 1) delen.Add($"{nietBegroot[0]} heeft facturen maar geen budget");
             else if (nietBegroot.Count > 1) delen.Add($"{string.Join(", ", nietBegroot)} hebben facturen maar geen budget");
@@ -60,8 +60,9 @@ public class RecalculationCategoryV2
     /// <summary>Schilderwerken-achtige rij in 42a: geen enkele activiteit met budget/contract/factuur → gedimd, niet
     /// uitklapbaar, en bewust GEEN badge (ook al is Begroot dan toevallig 0) — zie <see cref="BadgeLabel"/>.</summary>
     public bool IsLeeg => Activiteiten.Count == 0;
-    /// <summary>Prioriteit zoals in 42a: eerst "Niet begroot", dan "Zonder contract", dan "Overschrijding" — anders geen badge.</summary>
-    public string? BadgeLabel => IsLeeg ? null : Begroot == 0 ? "Niet begroot" : Gecontracteerd == 0 ? "Zonder contract" : VerschilContractFactuur < 0 ? "Overschrijding" : null;
+    /// <summary>Prioriteit zoals in 42a: eerst "Niet begroot", dan "Zonder contract", dan "Overschrijding" — anders geen badge.
+    /// "Niet begroot" en "Zonder contract" enkel als er ook echt gefactureerd is: een lot waar nog niets gebeurd is vraagt geen aandacht.</summary>
+    public string? BadgeLabel => IsLeeg ? null : Begroot == 0 && Gefactureerd != 0 ? "Niet begroot" : Gecontracteerd == 0 && Gefactureerd != 0 ? "Zonder contract" : VerschilContractFactuur < 0 ? "Overschrijding" : null;
     /// <summary>gl-v2-badge tonen: is-blocked (rood) · is-attention (amber) — "is-danger"/"is-warning" bestaan niet als badge-klasse.</summary>
     public string BadgeTone => BadgeLabel switch { "Niet begroot" => "is-blocked", "Overschrijding" => "is-blocked", "Zonder contract" => "is-attention", _ => "" };
     public List<RecalculationActivityRowV2> Activiteiten { get; set; } = new();

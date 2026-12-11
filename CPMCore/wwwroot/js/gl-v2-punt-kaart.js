@@ -32,6 +32,8 @@
         // ── weergave ──
         function row(label, value) { return "<div><dt>" + label + "</dt><dd>" + esc(value || "—") + "</dd></div>"; }
         function button(act, cls, html, extra) { return '<button type="button" class="' + cls + '" data-act="' + act + '"' + (extra || "") + ">" + html + "</button>"; }
+        // een punt voor jezelf heeft een eigen, korter statusverloop
+        function nextOf(p) { return ((p.own ? ctx.statusNextOwn : ctx.statusNext) || {})[p.status] || []; }
         function render() {
             if (!pin) return;
             var html = '<div class="gl-v2-pp-d-body"><div class="gl-v2-pp-d-head"><span class="gl-v2-pp-d-nr">' + esc(pin.nr) + '</span><span class="gl-v2-badge ' + esc(pin.statusTone) + '">' + esc(pin.statusLabel) + "</span>" +
@@ -39,7 +41,7 @@
                 '<h3 class="gl-v2-pp-d-title">' + esc(pin.title) + "</h3>";
             if (view === "status") {
                 html += '<div class="gl-v2-pk-label">Status wijzigen naar</div><div class="gl-v2-pk-options">';
-                (ctx.statusNext[pin.status] || []).forEach(function (s) {
+                nextOf(pin).forEach(function (s) {
                     html += button("to", "gl-v2-pk-option" + (s.status === REJECTED ? " is-danger" : ""), esc(s.label), ' data-status="' + s.status + '"');
                 });
                 if (pin.status === REPORTED) html += button("to", "gl-v2-pk-option", "Heropenen (terug naar de aannemer)", ' data-status="' + FORWARDED + '"');
@@ -52,7 +54,7 @@
                 html += '<div class="gl-v2-field"><label class="gl-v2-field-label" for="pk-text">Opmerking</label><div class="gl-v2-field-box gl-v2-pk-textarea"><textarea class="gl-v2-field-input" id="pk-text" rows="3" maxlength="2000">' + esc(draft) + '</textarea></div><span class="gl-v2-field-help">Enkel intern zichtbaar. De aannemer ziet dit niet.</span></div>';
             } else {
                 var where = pin.unit + (pin.zone ? " · " + pin.zone : "");
-                html += '<dl class="gl-v2-pp-d-dl">' + row("Eenheid", where) + row("Aannemer", pin.contractor) + row("Deadline", pin.due) + (pin.created ? row("Ingegeven", pin.created) : "") + "</dl>";
+                html += '<dl class="gl-v2-pp-d-dl">' + row("Eenheid", where) + row(pin.own ? "Voor" : "Aannemer", pin.contractor) + row("Deadline", pin.due) + (pin.created ? row("Ingegeven", pin.created) : "") + "</dl>";
                 if (pin.photos && pin.photos.length) html += '<div class="gl-v2-pp-d-photos">' + pin.photos.slice(-4).map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Foto bij het punt" loading="lazy"></a>'; }).join("") + "</div>";
                 if (pin.status === REPORTED) {
                     html += '<p class="gl-v2-pp-d-note">De aannemer meldde dit uitgevoerd. Controleer ter plaatse.</p>';
@@ -67,7 +69,7 @@
                 if (view !== "status") html += button(view === "remark" ? "send-remark" : "send-status", "gl-v2-btn gl-v2-btn-primary gl-v2-pk-grow", "Bewaren", busy ? " disabled" : "");
             } else {
                 html += '<a class="gl-v2-btn gl-v2-btn-primary gl-v2-pk-open" href="' + esc(pin.url) + '">' + icon("arrow-square-out") + "Openen</a>";
-                if (ctx.canWrite && (ctx.statusNext[pin.status] || []).length) html += button("status", "gl-v2-btn gl-v2-btn-secondary gl-v2-pk-status", "Status…");
+                if (ctx.canWrite && nextOf(pin).length) html += button("status", "gl-v2-btn gl-v2-btn-secondary gl-v2-pk-status", "Status…");
                 if (ctx.canWrite && !pin.closed) html += button("move", "gl-v2-pp-icon gl-v2-pk-move", icon("arrows-out-cardinal"), ' aria-label="Pin verplaatsen" title="Verplaatsen"');
                 html += '<span class="gl-v2-pp-d-nav">' + button("prev", "gl-v2-pp-icon", icon("caret-left"), ' aria-label="Vorig punt"') + button("next", "gl-v2-pp-icon", icon("caret-right"), ' aria-label="Volgend punt"') + "</span>";
             }

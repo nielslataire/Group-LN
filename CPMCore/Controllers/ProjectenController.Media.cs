@@ -812,15 +812,21 @@ namespace CPMCore.Controllers
             return Ok();
         }
 
-        private async Task DeleteStorageFileAsync(string baseUrl, string apiKey, string folder, string fileName)
+        private async Task<bool> DeleteStorageFileAsync(string baseUrl, string apiKey, string folder, string fileName)
         {
             try
             {
                 using var client = new System.Net.Http.HttpClient();
                 client.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
-                await client.DeleteAsync($"{baseUrl}/api/assets/{folder}/{fileName}");
+                using var response = await client.DeleteAsync($"{baseUrl}/api/assets/{folder}/{Uri.EscapeDataString(fileName)}");
+                if (!response.IsSuccessStatusCode) _logger.LogWarning("Bestand {Folder}/{File} niet verwijderd van de opslag: {Status}.", folder, fileName, (int)response.StatusCode);
+                return response.IsSuccessStatusCode;
             }
-            catch { /* best-effort */ }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Bestand {Folder}/{File} niet verwijderd van de opslag.", folder, fileName);
+                return false;
+            }
         }
 
         [HttpPost]

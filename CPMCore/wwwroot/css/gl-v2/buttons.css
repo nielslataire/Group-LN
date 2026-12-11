@@ -223,3 +223,12 @@
     .gl-v2-rowact-btns .gl-v2-icon-btn { min-width: 32px; min-height: 32px; position: relative; }
     .gl-v2-rowact-btns .gl-v2-icon-btn::after { content: ""; position: absolute; inset: -6px; }
 }
+
+/* "Meer acties" (···) die altijd zichtbaar in een tabel- of lijstrij staat: even groot als de andere rij-acties (32px) en rechts uitgelijnd. */
+:is(td, .gl-v2-listrow) .gl-v2-icon-btn.js-gl-v2-menu-trigger { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; position: relative; }
+:is(td, .gl-v2-listrow) .gl-v2-icon-btn.js-gl-v2-menu-trigger i { font-size: 15px; }
+td:last-child:has(> .gl-v2-icon-btn.js-gl-v2-menu-trigger) { text-align: right; }
+td:last-child > .gl-v2-menu { text-align: left; }
+@media (max-width: 1023.98px) and (pointer: coarse) {
+    :is(td, .gl-v2-listrow) .gl-v2-icon-btn.js-gl-v2-menu-trigger::after { content: ""; position: absolute; inset: -6px; }
+}

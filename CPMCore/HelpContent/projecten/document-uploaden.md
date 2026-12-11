@@ -4,7 +4,7 @@ topic: projecten
 role: Projectleider · Administratie
 device: Desktop · tablet
 minutes: 4
-updated: 2026-10-26
+updated: 2026-12-11
 newsTag: Nieuw
 screens: projecten-documenten
 synonyms: uploaden, document toevoegen, bestand opladen, map kiezen, vervaldatum, documentnummer, status na opslaan
@@ -52,6 +52,18 @@ faq:
 5. Vul eventueel het **Documentnr.** en **Opgesteld door** in.
 6. Bij de map Offertes vul je ook het **Perceel** en het **Bedrag (excl. btw)** in.
 7. Beschrijf bij **Omschrijving van de wijziging** kort wat het bestand is, bijvoorbeeld "Wapening aangepast na grondsondering".
+
+## Een uitvoeringsplan uploaden
+
+Een uitvoeringsplan hang je aan één eenheid of aan het hele project. Daarop kun je later punten aanduiden.
+
+1. Klik op **Uploaden** en kies je bestand. Dat moet een PDF, PNG of JPG zijn.
+2. Kies bij **Soort document** voor **Uitvoeringsplan**. Begin je in de map **Plannen**, dan staat dat al klaar.
+3. Vul de **Naam** in.
+4. Kies bij **Eenheid** waar het plan bij hoort, of **Project (geen eenheid)**.
+5. Klik op **Opslaan**. Je komt in de map **Plannen**.
+
+Bestaat er bij die eenheid al een plan met dezelfde naam, dan wordt je bestand de nieuwe versie. Staan er open punten op de vorige versie, dan vraagt CPM om de pins over te zetten.
 
 ## Koppelen aan eenheid, klant of leverancier
 

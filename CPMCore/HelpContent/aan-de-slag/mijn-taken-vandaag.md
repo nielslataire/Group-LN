@@ -94,6 +94,10 @@ Klik op het rondje links van de taak. De taak verdwijnt uit je lijst en blijft b
 
 Onder **Komende deadlines** staan de mijlpalen van jouw rol. Klik op **Taak** om er een taak van te maken met de datum van de mijlpaal. Heb je al een taak, dan staat er een vinkje.
 
+## Mijn werfpunten
+
+Werfpunten die je op **Ikzelf** zette, staan links onder **Mijn werfpunten**, ook van verschillende projecten. Punten die te laat zijn of bijna vervallen staan bovenaan. Klik op een punt om het te openen en kies daar **Klaar** als het gedaan is.
+
 ## Vastleggen wat je te binnen schiet
 
 Typ bovenaan in het vak en druk op Enter. Het item komt in je **Inbox**, waar je het later verwerkt.

@@ -681,6 +681,8 @@ namespace CPMCore.Models.Projecten
         public string? Phone { get; set; }
         public string? Email { get; set; }
         public string? Subtitle { get; set; }
+        /// <summary>Open punten van deze leverancier in dit project (alle contracten + inhoudingsplicht), voor het meldingsicoon in de lijst.</summary>
+        public List<ContractMelding> Meldingen { get; set; } = new();
         public bool HasContract => Contracts?.Any() == true;
         public bool AllContractsSigned => Contracts?.Any() == true && Contracts.All(c => c.ContractSigned);
         // Effectieve lotprijs = basisprijs + bijbestellingen op dat lot.
@@ -859,6 +861,12 @@ namespace CPMCore.Models.Projecten
 
         public List<ContractBO> Contracts { get; set; }
         public bool HasContract { get; set; }
+
+        /// <summary>Stand van de verzekeringsattesten per contract (uit VerzekeringService).</summary>
+        public Dictionary<int, VzAttestRij> Attesten { get; set; } = new();
+
+        /// <summary>Wanneer de laatste taak van deze aannemer in de planning is afgerond. Null = nog niet klaar, of hij staat niet in de planning.</summary>
+        public DateOnly? WerkenAfgerondOp { get; set; }
 
         /// <summary>De werfleiders (contactpersonen van de leverancier) van de contracten op deze pagina,
         /// per ContactId — voor de kaart "Werfleider aannemer" (design-handoff 14i).</summary>

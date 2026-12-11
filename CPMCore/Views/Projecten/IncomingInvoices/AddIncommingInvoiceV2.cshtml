@@ -303,6 +303,8 @@
     </div>
 </form>
 
+@await Html.PartialAsync("GlV2/_BevestigModal")
+
 @section PageScripts
 {
     <script>
@@ -315,6 +317,7 @@
             getCompanyActivitiesUrl: '@Url.Action("GetCompanyActivities", "Projecten")',
             getCompanysUrl: '@Url.Action("GetCompanys", "Projecten")',
             addRowUrl: '@Url.Action("AddIncommingInvoiceDetailRowV2", "Projecten")',
+            duplicateUrl: '@Url.Action("DubbeleFactuurCheckV2", "Projecten")',
             retainmentUrl: '@Url.Action("GetRetainmentForInvoiceFormV2", "Projecten")',
             contractInfoUrl:'@Url.Action("GetContractInfoForInvoiceFormV2", "Projecten")',
             extractPdfUrl: '@Url.Action("AddIncommingInvoiceV2ExtractPdf", "Projecten")',

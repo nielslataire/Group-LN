@@ -279,7 +279,7 @@
                     '<div class="gl-v2-mc-row"><span class="gl-v2-mc-client"></span><span class="gl-v2-mc-total"></span></div>' +
                     '<div class="gl-v2-mc-row gl-v2-mc-row-date"><span class="gl-v2-mc-date"></span></div>' +
                 '</div>' +
-                '<button type="button" class="gl-v2-row-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-label="Meer acties"><i class="ph ph-dots-three" aria-hidden="true"></i></button>' +
+                '<button type="button" class="gl-v2-row-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-label="Meer acties"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button>' +
             '</div>'
         );
 

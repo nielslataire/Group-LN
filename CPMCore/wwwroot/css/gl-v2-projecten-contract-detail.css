@@ -294,3 +294,7 @@ a.gl-v2-pcd-other:hover { background: var(--gl-v2-hover-tint); }
     .gl-v2-pcd-access-actions { justify-content: flex-start; }
     .gl-v2-notice-bar .gl-v2-btn { margin-left: 0; }
 }
+
+/* PID-attesten en werfleider: niet altijd nodig, dus bewust klein en grijs onder "Vraagt actie". */
+.gl-v2-pcd-minor { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0 4px; font: 450 11.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
+.gl-v2-pcd-minor a, .gl-v2-pcd-minor button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }

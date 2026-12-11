@@ -144,7 +144,7 @@ End Code
     End If
 End Section
 @section PageStyle
-    <link rel="stylesheet" href="~/Content/projects-index.css" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/projects-index.css")?v=@(System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/projects-index.css")).Ticks)" />
     <link rel="stylesheet" href="@Url.Content("~/Content/promobadge.css")?v=@(System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/promobadge.css")).Ticks)" />
 end section
 
@@ -355,6 +355,9 @@ end section
         @If isInschrijving Then
             @<text>
                 <a href="@(Url.Action("Inschrijving", "Projects", New With {.slug = project.Slug}))" class="project-kaart reveal">
+                    @If cardPromo IsNot Nothing AndAlso cardPromo.ListSeal Then
+                        @<span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
+                    End If
                     <div class="kaart-foto">
                         @If cardIsVideo Then
                             @<video src="@cardVideoSrc" muted loop playsinline data-autoplay="true"></video>
@@ -362,9 +365,6 @@ end section
                             @<img src="@cardImgSrc" alt="@cardImgAlt">
                         End If
                         <div class="kaart-foto-overlay"></div>
-                        @If cardPromo IsNot Nothing AndAlso cardPromo.ListSeal Then
-                            @<span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
-                        End If
                         <div class="kaart-verkocht-overlay">
                             <span class="kaart-verkocht-label">Inschrijving</span>
                         </div>
@@ -432,6 +432,9 @@ end section
         Else
             @<text>
                 <a href="@(Url.RouteUrl(_detailRouteName, New With {.slug = project.Slug}))" class="project-kaart reveal">
+                    @If cardPromo IsNot Nothing AndAlso cardPromo.ListSeal Then
+                        @<span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
+                    End If
                     <div class="kaart-foto">
                         @If cardIsVideo Then
                             @<video src="@cardVideoSrc" muted loop playsinline data-autoplay="true"></video>
@@ -439,9 +442,6 @@ end section
                             @<img src="@cardImgSrc" alt="@cardImgAlt">
                         End If
                         <div class="kaart-foto-overlay"></div>
-                        @If cardPromo IsNot Nothing AndAlso cardPromo.ListSeal Then
-                            @<span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
-                        End If
                         @If isUitverkocht Then
                             @<text>
                                 <div class="kaart-verkocht-overlay">

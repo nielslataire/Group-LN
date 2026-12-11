@@ -58,7 +58,8 @@
             return (memory().recent || []).concat(data.recentContractors).filter(function (id, i, all) { return known.indexOf(id) >= 0 && all.indexOf(id) === i; }).slice(0, 2);
         }
         function unitName(id) { var u = data.units.filter(function (x) { return x.id === id; })[0]; return u ? u.name : "Algemeen"; }
-        function contractorName(id) { var c = data.contractors.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ""; }
+        var SELF = -1;   // "Ikzelf": het punt is voor jou en gaat nooit naar een aannemer
+        function contractorName(id) { if (id === SELF) return "Ikzelf"; var c = data.contractors.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ""; }
         function planTitle() { return plan.unitId == null ? plan.name : plan.unitName + " · " + plan.name; }
         function isOpen() { return !box.hidden; }
         function isDirty() { return isOpen() && (!!$("qp-title").value.trim() || !!$("qp-desc").value.trim() || photos.length > 0); }
@@ -95,7 +96,8 @@
         }
         function renderContractors() {
             var recent = recentContractors(), html = recent.map(function (id) { return chip(id, contractorName(id), id === contractorId, true); }).join("");
-            if (contractorId && recent.indexOf(contractorId) < 0) html += chip(contractorId, contractorName(contractorId), true);
+            if (contractorId > 0 && recent.indexOf(contractorId) < 0) html += chip(contractorId, contractorName(contractorId), true);
+            html += chip(SELF, "Ikzelf", contractorId === SELF);
             html += chip(0, "Later", !contractorId);
             if (data.contractors.length) html += more(!$("qp-contractor-other").hidden);
             $("qp-contractors").innerHTML = html;
@@ -195,7 +197,6 @@
         }
         function move(page, x, y) { pos = { page: page, x: x, y: y }; }
         function close(keepSeries) {
-            stopVoice(true);
             box.hidden = true; bar.hidden = true; placing = false;
             if (!keepSeries) series = null;
             stage.classList.remove("is-quick-open", "is-quick-card", "is-quick-side", "is-quick-sheet", "is-placing");
@@ -229,7 +230,7 @@
                 var due = $("qp-due").value;
                 ctx.onSaved({
                     id: j.id, nr: j.nr, title: title, planKey: savedPlan.key, page: pos.page, x: pos.x, y: pos.y, status: 8, statusLabel: "Concept", statusTone: "is-neutral", closed: false,
-                    unit: unitName(unitId), zone: zone, contractor: contractorName(contractorId), due: due ? due.split("-").reverse().join("/") : null,
+                    unit: unitName(unitId), zone: zone, contractor: contractorName(contractorId), own: contractorId === SELF, due: due ? due.split("-").reverse().join("/") : null,
                     photos: j.saved ? photos.map(function (p) { return p.url; }) : [], url: j.url, mine: true
                 });
                 photos = [];   // de beelden blijven in gebruik op de pin-kaart
@@ -241,45 +242,7 @@
               .then(function () { saving = false; $("qp-save").disabled = $("qp-save-next").disabled = false; });
         }
 
-        // ── titel inspreken (enkel online en als de server het ondersteunt) ──
-        var rec = null, voiceOk = false;
-        function micAvailable() { $("qp-mic").hidden = !(voiceOk && navigator.onLine !== false); }
-        if (window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            fetch(box.dataset.voiceStatusUrl, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) { voiceOk = !!(j && j.configured); micAvailable(); }).catch(function () { });
-            window.addEventListener("online", micAvailable); window.addEventListener("offline", micAvailable);
-        }
-        function micState(on) { var b = $("qp-mic"); b.classList.toggle("is-recording", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.querySelector("i").className = on ? "ph ph-stop" : "ph ph-microphone"; }
-        function stopVoice(discard) {
-            if (!rec) return;
-            var r = rec; rec = null; r.discard = discard;
-            if (r.recorder.state !== "inactive") r.recorder.stop();
-            micState(false);
-        }
-        function startVoice() {
-            navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
-                var chunks = [], recorder = new MediaRecorder(stream), mine = { recorder: recorder, discard: false };
-                recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-                recorder.onstop = function () {
-                    stream.getTracks().forEach(function (t) { t.stop(); });
-                    if (mine.discard || !chunks.length) return;
-                    var fd = new FormData(), type = recorder.mimeType || "audio/webm";
-                    fd.append("audio", new Blob(chunks, { type: type }), type.indexOf("mp4") >= 0 ? "opname.mp4" : "opname.webm");
-                    if (unitId) fd.append("unitId", unitId);
-                    fd.append("__RequestVerificationToken", ctx.token());
-                    $("qp-title").placeholder = "Uitschrijven…";
-                    fetch(box.dataset.voiceUrl, { method: "POST", body: fd, credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
-                        if (!j.ok) { error(j.error || "Inspreken mislukt."); return; }
-                        var t = $("qp-title"), text = (j.text || "").trim().replace(/\.$/, "");
-                        t.value = (t.value.trim() ? t.value.trim() + " " : "") + text;
-                    }).catch(function () { error("Inspreken mislukt. Controleer je verbinding."); })
-                      .then(function () { $("qp-title").placeholder = "Wat moet er gebeuren?"; });
-                };
-                rec = mine; recorder.start(); micState(true);
-            }).catch(function () { error("Geen toegang tot de microfoon."); });
-        }
-
         // ── events ──
-        $("qp-mic").addEventListener("click", function () { if (rec) stopVoice(false); else startVoice(); });
         $("qp-close").addEventListener("click", function () { close(false); });
         $("qp-bar-cancel").addEventListener("click", function () { close(false); });
         $("qp-save").addEventListener("click", function () { save(false); });

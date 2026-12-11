@@ -232,9 +232,9 @@
 
 /* --- Project card --- */
 .project-kaart {
+    position: relative;
     border: 1px solid var(--border);
     border-radius: 3px;
-    overflow: hidden;
     background: #fff;
     display: flex;
     flex-direction: column;
@@ -254,6 +254,7 @@
     position: relative;
     aspect-ratio: 4 / 3;
     overflow: hidden;
+    border-radius: 2px 2px 0 0;
     background: var(--mist);
     display: flex;
 }
@@ -312,9 +313,10 @@
     pointer-events: none;
 }
 
+/* op een gewone kaart steekt de zegel rechts en boven 12px buiten het kader */
 .kaart-promo {
-    top: 18px;
-    right: 18px;
+    top: -12px;
+    right: -12px;
 }
 
 .uitgelicht-promo {
@@ -875,7 +877,7 @@
 
 /* Promobadge kleiner op smalle schermen: elke zegel (kaart en uitgelicht project) wordt compact, de notitie onder de prijs verdwijnt */
 @media (max-width: 767px) {
-    .kaart-promo, .uitgelicht-promo { top: 12px; right: 12px; }
+    .uitgelicht-promo { top: 12px; right: 12px; }
     .kaart-promo .pb-seal, .uitgelicht-promo .pb--groot .pb-seal { width: 104px; height: 104px; }
     .kaart-promo .pb-seal__ring, .uitgelicht-promo .pb-seal__ring { inset: 5px; }
     .kaart-promo .pb-seal__v, .uitgelicht-promo .pb--groot .pb-seal__v { font-size: 33px; }

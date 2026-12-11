@@ -479,6 +479,8 @@ gegevens, params), bijbestellingen, Traject (tabel + tijdlijnrij), Coördinatie 
 
 **Bewust nog niet omgezet:** rij-acties die op mobiel in JS naar kaarten gekloond worden en 4+ acties hebben (`DetailClientsV2`, `DetailContractsV2`, `DetailUnitsV2`, `_ChangeOrdersRowV2`, `DetailInsurancesV2`, documententabel, `_CoordinatieV2Schijven`) — blijven "···"-menu tot de kaartbouwers in `gl-v2-projecten-detailclients/-contracts/-detailunits.js` herwerkt zijn; documentenpaneel-voettekstknoppen (geen lijstrij); inline-formulierrijen (budgetwizard-chips, referentie overnemen, `js-pt-edit` in Verslagen/Edit).
 
+**"Meer acties" (···) die wel altijd zichtbaar is** (`.gl-v2-icon-btn.js-gl-v2-menu-trigger` in een rij): 32×32 en rechts in de laatste kolom (regel in `gl-v2/buttons.css`, geen eigen CSS per pagina). Het icoon is projectwijd `ph-dots-three-outline`.
+
 **Verwijderen vraagt altijd een bevestiging** (zie ook de bvBevestigd-regel: nooit `data-bv-ok` als "al bevestigd"-vlag, dat is het knoplabel). Audit 26/10/2026 herstelde ontbrekende bevestigingen bij: Budget gegevens-lijnen en aankoopdelen, foto-sectie verwijderen/foto vervangen (native `confirm()` → `GlV2Dialog.confirm`), dossier-checklistitem, dossier-mijlpaal ontkoppelen, borg-vrijgave ongedaan maken, inhouding-afhandeling ongedaan maken. Rijen in formulieren die pas bij Opslaan definitief verdwijnen (betaalgroep-schijven, tarieven, ruimtes, termijnen, offerteregels, …) hebben bewust geen modal. Archiveren/Herstellen (Prijsreferenties) is omkeerbaar en vraagt er geen.
 
 ### Gedeelde componenten uit de CSS/JS-consolidatie (26/10/2026) — gebruik die, schrijf geen kopie
@@ -525,6 +527,18 @@ Volledig plan en voortgang: `E:\TFS\docs/archive/CSS_CONSOLIDATIE_PLAN.md`. Rege
 **Mobiele zoekbalk (GlV2MobileSearch, kind "page"):** de vastgezette zoekbalk laat géén lege plek achter op de oorspronkelijke plek (spacer is 0 hoog, enkel scrolldoel met `scroll-margin-top` = hoogte balk); de pagina krijgt tijdens het zoeken bovenaan evenveel `padding-top` als de balk hoog is via `--gl-v2-pinned-h` (gezet door het script op `<html>`, gebruikt in `gl-v2/mobile-search.css`: `body.is-searching .gl-v2-content`), zodat niets achter de balk verdwijnt. Boekjaar-dropdown (Facturen) op mobiel: backdrop + paneel verhuizen bij openen naar `.gl-v2` (verdedigend tegen afknippende voorouders; tokens blijven gelden binnen `.gl-v2`).
 
 **Breadcrumbs (aanvulling):** Marktanalyse: Gemeenteanalyse/Vergelijkbare panden = `Dashboard / Marktanalyse` (sectie zonder eigen pagina, platte tekst); Projectdetail = `… / Marktanalyse / Gemeenteanalyse` met `BreadcrumbLastIsLink`. Help-artikel = `Dashboard / Help / {onderwerp} / {bovenliggende artikels uit de helpboom}` (onderwerp linkt naar het eerste artikel, laatste kruimel klikbaar). Invoices/Detail: `SetDetailBreadcrumb` zet `BreadcrumbLastIsLink` (de index-kruimel draagt de `issuerCompanyId`-filter mee). BudgetPdfOpmaken/BudgetExcelOpmaken: `… / Budgetten / {versie} / Resultaat` via `SetBudgetOpmakenBreadcrumb` (laatste kruimel klikbaar; de titel "… opmaken" wordt niet herhaald).
+
+### Punten, lijst op tablet (design-handoff 70k/70l/70m, 11/12/2026, niet in de echte app getest)
+Bereik 768–1399.98px. `css/gl-v2-projecten-punten-tablet.css` + `js/gl-v2-punten-tablet.js` (klassen `gl-v2-pttb-*`), bovenop de bestaande DataTable: de tabel en KPI-kaarten zijn verborgen, de rijen worden uit hun `data-*` opgebouwd en filters/selectie lopen via `window.GlV2PuntenList`. Elementen die enkel op tablet bestaan krijgen `.gl-v2-pttb-only`; zet binnen de media query ook hun `display` (met `.gl-v2` ervoor). Het zijpaneel (400px) en de donkere selectiekop zijn de eerste toepassing van 71e/71d, nog niet als gedeeld component.
+
+### Tablet componenten (design-handoff 71, 10/12/2026, niet in de echte app getest)
+Bron: `design-handoff/Menu en toast design updates - CRM Tablet componenten.html`. Bereik 768–1399.98px; liggend = vanaf 1024px. Alles zit in `css/gl-v2/tablet.css` (laadt als laatste) en `js/gl-v2-tablet.js`; zet nieuwe tabletregels van de shell daar. **De linkerbalk (`.gl-v2-rail`) is op vraag van Niels niet aangepast.**
+
+- **Projectmenu (71c):** het volledige paneel van 232px met rijen van 44px (de icoonkolom van 9b is op tablet weg). Liggend open, inklappen met ‹, openen met `#gl-v2-pm-toggle` in de kop; keuze in `localStorage` per pad zonder id's. `Compact = true` en de planning starten dicht. Staand: altijd een overlay met donkere laag, en de projecttabs (`.gl-v2-pm-tabs`) staan onder de kop.
+- **Kop (71d):** 64px, raakvlakken 44px, titel 20px, geen paginaicoon, enkel de avatar.
+- **Snelacties (71f):** geen balk onderaan of rechts. Dezelfde `@section MobileQuickActions` opent als paneel onder de bliksemknop (`#gl-v2-tb-qa`), zodat geen actie verdwijnt.
+- **Meldingen (71e):** 12px onder de kop, gecentreerd, max. 440px.
+- **Nog niet gebouwd:** zijpaneel 400px voor het detail van een rij, blad van onderen voor filters in staand formaat, contextmenu bij lang drukken, selectiekop, formulierkop met Annuleren/Bewaren, en "wisselen ▾" bovenaan het projectmenu. Pagina's die hun hoofdknop staand naar een ⋯-menu of onderbalk verplaatsen doen dat nog steeds.
 
 ### Mobiele componenten (design-handoff 65a–g "Mobiele componenten") — dé gsm-bouwstenen, vervangen de losse varianten uit 3, 40, 59, 61 en 64
 Bron: `design-handoff/Menu en toast design updates – CRM Mobiele componenten.html`. Geldt voor elk gsm-scherm (≤ 767 px); de CSS staat
@@ -696,7 +710,7 @@ never come close to 64px of content, so there's nothing to clip in practice).
 
 **Overflow (option 6b).** Generic shell behaviour, not per-page logic: `gl-v2-shell.js` counts the
 tiles a page provided and, past 4, hides tile 5+ (`hidden` attribute) and appends one more tile —
-"Meer" (`ph-dots-three`) — so the bar never shows more than 4 real actions + this one. Three
+"Meer" (`ph-dots-three-outline`) — so the bar never shows more than 4 real actions + this one. Three
 states: **rest** (identical to any other tile), **pressed** (pure `:active`, a faint white fill
 that disappears the instant the finger/pointer lifts — no JS), **open** (JS-toggled `.is-open`:
 the same white fill persists, icon/label swap to `ph-x`/"Sluiten" via two extra

@@ -43,6 +43,15 @@
 
 @{ var menuPhone = new GlV2ProjectMenuVm { ProjectId = menu.ProjectId, ProjectName = menu.ProjectName, ProjectSubtitle = menu.ProjectSubtitle, Mode = GlV2ProjectMenuMode.Phone }; }
 @await Html.PartialAsync("GlV2/_ProjectInnerMenuV2", menuPhone)
+@section PageActions
+{
+    @if (Model.CanWrite)
+    {
+        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-gl-v2-menu-trigger" id="gln-nc-add-btn" aria-haspopup="true" aria-expanded="false" aria-controls="gln-nc-add-menu">
+            <i class="ph ph-plus" aria-hidden="true"></i><span>Toevoegen</span><i class="ph ph-caret-down" aria-hidden="true"></i>
+        </button>
+    }
+}
 
 <div id="gln-rd-root">
     @* Subcategorieën (design-handoff 42f): "activiteit-pills in de inhoud" — géén tweede tabbar, het
@@ -95,7 +104,7 @@
         <div class="gl-v2-empty-state-inline gl-v2-empty-state">
             <div class="gl-v2-empty-state-icon"><i class="ph ph-truck" aria-hidden="true"></i></div>
             <h3 class="gl-v2-empty-state-title">Nog geen contract of factuur</h3>
-            <p class="gl-v2-empty-state-desc">Voeg een contract of een inkomende factuur toe vanuit het Nacalculatie-overzicht.</p>
+            <p class="gl-v2-empty-state-desc">Voeg een contract of een inkomende factuur toe met de knop Toevoegen.</p>
         </div>
     }
     @foreach (var lev in Model.Leveranciers)
@@ -168,3 +177,8 @@
         </section>
     }
 </div>
+
+@if (Model.CanWrite)
+{
+    @await Html.PartialAsync("~/Views/Projecten/Partials/_RecalcAddMenuV2.cshtml", Model.ProjectId)
+}

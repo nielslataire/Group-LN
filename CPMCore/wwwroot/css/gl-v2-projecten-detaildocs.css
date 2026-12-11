@@ -548,3 +548,17 @@
     .gl-v2-dd-doc { max-width: 165px; }
     .gl-v2-dd-group-sub { display: none; }
 }
+a.gl-v2-badge { text-decoration: none; }
+/* Tweede laag (eenheid) binnen een map, in Alle documenten */
+.gl-v2-dd-group-row.is-sub td { background: #fff; }
+.gl-v2-dd-group-row.is-sub .gl-v2-dd-group-toggle { height: 34px; padding-left: 42px; font-weight: 600; }
+.gl-v2-dd-p-preview canvas { max-width: 100%; max-height: 100%; background: #fff; }
+a.gl-v2-dd-linkchip { text-decoration: none; }
+
+/* Voorbeeld van een plan: over de volle breedte, de hoogte volgt het plan */
+.gl-v2-dd-p-preview[data-plan-preview] { height: auto; min-height: 168px; flex-direction: column; }
+.gl-v2-dd-p-preview[data-plan-preview] canvas,
+.gl-v2-dd-p-preview[data-plan-preview] img { width: 100%; height: auto; max-height: none; }
+.gl-v2-dd-p-preview[data-plan-preview] .gl-v2-dd-p-preview-bar { position: static; align-self: stretch; }
+/* Onder het laatste blok evenveel ruimte als boven het eerste */
+.gl-v2-dd-p-section:has(+ .gl-v2-dd-panel-foot) { padding-bottom: 14px; }

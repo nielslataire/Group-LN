@@ -78,7 +78,7 @@
                             <td class="is-right gl-v2-ice-actions">
                                 <button type="button" class="gl-v2-btn gl-v2-btn-secondary js-ice-bank-edit" data-id="@x.Id" data-iban="@x.Iban" data-bic="@x.Bic" data-name="@x.DisplayName"
                                         data-default="@(x.IsDefault ? "1" : "0")" data-from="@x.ValidFrom?.ToString("yyyy-MM-dd")" data-to="@x.ValidTo?.ToString("yyyy-MM-dd")">Bewerk</button>
-                                <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Meer acties voor @(x.DisplayName ?? x.Iban)"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
+                                <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Meer acties voor @(x.DisplayName ?? x.Iban)"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button>
                                 <div class="gl-v2-menu" id="@menuId">
                                     @if (!x.IsDefault)
                                     {

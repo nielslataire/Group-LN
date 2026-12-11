@@ -174,7 +174,7 @@
             "<div class=\"gl-v2-pls-ps\">" + vgHtml + "</div>" +
             "<span class=\"gl-v2-pls-st\" data-start-van=\"" + esc(t.code) + "\"></span>" +
             "<button type=\"button\" class=\"gl-v2-pls-est" + (t.estafette ? " is-on" : "") + "\" data-act=\"t-est\" " + id + " aria-pressed=\"" + (t.estafette ? "true" : "false") + "\" title=\"" + esc(t.estafette ? "Wacht op de vorige woning" + (t.wacht ? " + " + t.wacht + " d" : "") : "Estafette uit") + "\"" + (canWrite ? "" : " disabled") + ">" + SVG_WONINGEN + "</button>" +
-            (canWrite ? "<button type=\"button\" class=\"gl-v2-icon-btn gl-v2-pls-menubtn js-gl-v2-menu-trigger\" data-kind=\"t\" " + id + " aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"pls-menu\" aria-label=\"Acties voor " + esc(t.naam) + "\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "<span></span>") +
+            (canWrite ? "<button type=\"button\" class=\"gl-v2-icon-btn gl-v2-pls-menubtn js-gl-v2-menu-trigger\" data-kind=\"t\" " + id + " aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"pls-menu\" aria-label=\"Acties voor " + esc(t.naam) + "\"><i class=\"ph ph-dots-three-outline\" aria-hidden=\"true\"></i></button>" : "<span></span>") +
             "<div class=\"gl-v2-pls-tags\">" +
             "<div class=\"gl-v2-pls-tw" + (t.voorwaarde ? " is-cond" : "") + "\" title=\"Komt voor\">" + sel("data-f=\"t-voorwaarde\" " + id, taakVoorwaardeItems(t.voorwaarde), t.voorwaarde || "", "Altijd", "Komt voor", !canWrite) + "</div>" +
             "<div class=\"gl-v2-pls-tw" + (t.bouwstaat ? "" : " is-none") + "\" title=\"Bouwstaat\"><span class=\"gl-v2-pls-s2l\">BOUWSTAAT</span>" + sel("data-f=\"t-bouwstaat\" " + id, bouwstaatItems(t.bouwstaat), t.bouwstaat || "", "Geen bouwstaat", "Bouwstaat die de taak oplevert", !canWrite) + "</div>" +
@@ -202,7 +202,7 @@
             "<span class=\"gl-v2-pls-spacer\"></span>" +
             "<div class=\"gl-v2-pls-when\"><span class=\"gl-v2-pls-when-l\">Komt voor</span>" + sel("data-f=\"b-voorwaarde\" " + id, VOORWAARDEN, b.voorwaarde, "Altijd", "Komt voor", !canWrite) + "</div>" +
             "<div class=\"gl-v2-pls-floor\">" + sel("data-f=\"b-herhaling\" " + id, HERHALINGEN, String(b.herhaling || 0), "Niet per bouwlaag", "Herhaling per bouwlaag", !canWrite) + "</div>" +
-            (canWrite ? "<button type=\"button\" class=\"gl-v2-icon-btn gl-v2-pls-menubtn js-gl-v2-menu-trigger\" data-kind=\"b\" " + id + " aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"pls-menu\" aria-label=\"Acties voor blok " + esc(b.naam) + "\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "") +
+            (canWrite ? "<button type=\"button\" class=\"gl-v2-icon-btn gl-v2-pls-menubtn js-gl-v2-menu-trigger\" data-kind=\"b\" " + id + " aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"pls-menu\" aria-label=\"Acties voor blok " + esc(b.naam) + "\"><i class=\"ph ph-dots-three-outline\" aria-hidden=\"true\"></i></button>" : "") +
             "</header>" +
             (b.open ? "<div class=\"gl-v2-pls-th\"><span></span><span>TAAK</span><span class=\"r\">DUUR</span><span>VOORGANGERS</span><span>START</span><span>ESTAF.</span><span></span></div>" +
                 (b.taken.length ? b.taken.map(function (t, ti) { return taakHtml(b, bi, t, ti); }).join("") : "<div class=\"gl-v2-pls-leeg\">Nog geen taken in dit blok.</div>") +

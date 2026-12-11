@@ -225,7 +225,7 @@
                 <button type="button" class="btn btn-light btn-sm dc-more-filters-btn"
                         data-bs-toggle="collapse" data-bs-target="#advancedFilters"
                         aria-expanded="@(hasAdvancedFilters ? "true" : "false")">
-                    Meer filters@if (hasAdvancedFilters) {<span class="dc-filter-dot ms-1"></span>}
+                    Meer filters@("")@if (hasAdvancedFilters) {<span class="dc-filter-dot ms-1"></span>}
                 </button>
             </div>
         </div>

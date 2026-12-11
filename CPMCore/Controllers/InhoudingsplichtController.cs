@@ -114,8 +114,9 @@ namespace CPMCore.Controllers
                 if (!lastInvoice.TryGetValue(companyId.Value, out var d) || date > d) lastInvoice[companyId.Value] = date;
             }
 
+            // Elke CompanyInfo is een leverancier; IsCustomer betekent "ook klant" en sluit dus niets uit. Wie enkel klant is, staat in ClientAccount.
             var companies = await db.CompanyInfo.AsNoTracking()
-                .Where(c => !c.IsCustomer && c.IsActive)
+                .Where(c => c.IsActive)
                 .Select(c => new { c.CompanyId, c.BedrijfsNaam, c.VatNumber, c.Ondernemingsnummer, Activities = c.Activity.Select(a => a.Omschrijving).Take(2).ToList() })
                 .ToListAsync(ct);
 

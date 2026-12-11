@@ -255,12 +255,14 @@
                 <span class="gl-v2-section-card-icon"><i class="ph ph-shield-check" aria-hidden="true"></i></span>
                 <h2 class="gl-v2-section-card-title">Veiligheid &amp; attesten</h2>
                 <span class="gl-v2-field-divider"></span>
-                <span class="gl-v2-section-card-desc">Drie afspraken met één schakelaar en de keuze voor de tienjarige.</span>
+                <span class="gl-v2-section-card-desc">De afspraken met een schakelaar en de keuze voor de tienjarige.</span>
             </div>
             <div class="gl-v2-toggle-grid" style="padding:12px 18px 14px">
                 @Html.EditorFor(m => m.Contract.SiteNotification, "GlV2ToggleSwitch", new { Hint = "ingediend" })
                 @Html.EditorFor(m => m.Contract.VgmCharter, "GlV2ToggleSwitch", new { Hint = "ondertekend" })
-                @Html.EditorFor(m => m.Contract.PidAttest, "GlV2ToggleSwitch", new { Hint = "nog niet ontvangen" })
+                <input type="hidden" name="Contract.PidAttestNodigGepost" value="true" />
+                @Html.EditorFor(m => m.Contract.PidAttestNodig, "GlV2ToggleSwitch", new { Hint = "zet uit als dit contract er geen vraagt" })
+                @Html.EditorFor(m => m.Contract.PidAttest, "GlV2ToggleSwitch", new { Hint = "ontvangen" })
             </div>
             <div class="gl-v2-field" style="padding:0 18px 16px">
                 <span class="gl-v2-field-label">TIENJARIGE AANSPRAKELIJKHEID</span>

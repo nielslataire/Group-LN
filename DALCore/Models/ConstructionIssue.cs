@@ -79,6 +79,9 @@ public partial class ConstructionIssue
 
     public DateOnly? FollowUpDate { get; set; }
 
+    /// <summary>Punt voor jezelf: de interne gebruiker (Users.Id) die het opvolgt. Gaat nooit naar een aannemer (migratie 187).</summary>
+    public int? AssignedUserId { get; set; }
+
     public virtual ConstructionIssueCategory Category { get; set; }
 
     public virtual ICollection<ConstructionIssueHistory> ConstructionIssueHistory { get; set; } = new List<ConstructionIssueHistory>();

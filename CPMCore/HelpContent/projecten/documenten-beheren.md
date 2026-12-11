@@ -4,10 +4,10 @@ topic: projecten
 role: Projectleider · Administratie
 device: Desktop · tablet
 minutes: 5
-updated: 2026-10-26
+updated: 2026-12-11
 newsTag: Nieuw
 screens: projecten-documenten
-synonyms: documenten, mappen, slimme lijsten, opvolging, ontbreekt, ter goedkeuring, vervalt, zoeken, filteren, detailpaneel, keuringen, contracten, offertes
+synonyms: plannen, verkoopplan, uitvoeringsplan, plan vervangen, pins overzetten, documenten, mappen, slimme lijsten, opvolging, ontbreekt, ter goedkeuring, vervalt, zoeken, filteren, detailpaneel, keuringen, contracten, offertes
 description: mappen, opvolglijsten, zoeken en het detailpaneel van een document
 related: document-uploaden, document-revisie-uploaden, document-delen, document-aanvragen, document-ondertekening, offerte-gunnen
 intro: |
@@ -46,12 +46,33 @@ Links staat het mappenpaneel.
 
 Een opvolglijst vult zichzelf. Je sleept er niets in.
 
+## De plannen van het project en de eenheden
+
+![De map Plannen met de plannen per eenheid](/img/help/projecten/documenten-beheren/4-plannen.png)
+
+De uitvoeringsplannen staan links in de map **Plannen**, de verkoopplannen in de map **Verkoop**. In beide mappen staat bovenaan **Project**, met alles wat niet aan een eenheid hangt. Daaronder zie je per eenheid de plannen en de documenten uit die map.
+
+Klik op een plan om rechts een voorbeeld en de gegevens te zien.
+
+Een nieuw uitvoeringsplan voeg je toe met **Uploaden**. Kies bij **Soort document** voor **Uitvoeringsplan** en daarna de **Eenheid**.
+
+Een nieuw bestand voor een bestaand plan:
+
+1. Klik bij het plan op de drie puntjes en kies **Plan vervangen**.
+2. Kies het nieuwe bestand. Het wordt meteen bewaard.
+
+Bij een verkoopplan neemt het nieuwe bestand de plaats van het oude in. Een uitvoeringsplan krijgt een nieuwe versie, bijvoorbeeld **v2**.
+
+Staan er open punten op de vorige versie, dan vraagt CPM **Pins overzetten?**. Kies **Pins overzetten** om ze meteen mee te nemen, of **Later**. Doe je het later, dan staat bij het plan in de kolom **Status** een gele knop om de pins over te zetten.
+
+In **Alle documenten** staan de documenten per map. Hangen er documenten in een map aan een eenheid, dan is die map verder verdeeld: eerst **Project**, dan elke eenheid. Klik op een kopje om het open of dicht te klappen.
+
 ## Zoeken en filteren
 
 Boven de tabel vind je:
 
 - Een zoekveld op naam, inhoud of revisie.
-- De knoppen **Alles**, **Project**, **Eenheden**, **Klanten** en **Leveranciers**. Ze tonen enkel documenten die daaraan gekoppeld zijn. Een knop zonder documenten is uitgeschakeld.
+- Achter **Gekoppeld aan** de knoppen **Alles**, **Project**, **Eenheden**, **Klanten** en **Leveranciers**. Het cijfer zegt hoeveel documenten daaraan gekoppeld zijn. Klik je op een knop, dan zie je enkel die documenten. **Project** zijn de documenten die nergens anders aan hangen. Een knop zonder documenten is uitgeschakeld.
 - De keuze **Zichtbaar voor**: iedereen, klantportaal, leveranciersportaal of enkel intern.
 - In de map Keuringen een keuze per **Eenheid**. In de map Offertes een keuze per **Perceel**.
 
@@ -63,7 +84,7 @@ Kom je hier vanuit een eenheid, klant of leverancier, dan staat bovenaan "Enkel 
 
 Elke rij heeft een bestandstype, de naam en daaronder de map en een korte beschrijving. Verder zie je:
 
-- **Gekoppeld aan**: de eenheden, klanten of leveranciers waaraan het document hangt.
+- **Gekoppeld aan**: de eenheden, klanten of leveranciers waaraan het document hangt. Hangt een document aan een klant, dan telt de eenheid van die klant mee. In de mappen die per eenheid groeperen staat het dus onder die eenheid.
 - **Rev.**: de letter van de huidige revisie. Een plusteken toont dat een nieuwere revisie op goedkeuring wacht.
 - **Zichtbaar**: drie bolletjes voor het interne team, het klantenportaal en het leveranciersportaal. Een gevuld bolletje betekent gedeeld.
 - **Status** met een gekleurde badge.

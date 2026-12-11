@@ -93,7 +93,7 @@
             }
         }
         if (canDelete && !u.ikzelf) items.push('<button type="button" class="gl-v2-menu-item is-danger" data-ua-delete data-id="' + u.id + '" data-naam="' + esc(u.naam) + '"><i class="ph ph-trash" aria-hidden="true"></i><span class="gl-v2-menu-item-text"><span class="gl-v2-menu-item-label">Verwijderen</span></span></button>');
-        return '<button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="' + id + '" aria-label="Meer acties voor ' + esc(u.naam) + '"><i class="ph ph-dots-three" aria-hidden="true"></i></button><div class="gl-v2-menu" id="' + id + '">' + items.join("") + "</div>";
+        return '<button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="' + id + '" aria-label="Meer acties voor ' + esc(u.naam) + '"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button><div class="gl-v2-menu" id="' + id + '">' + items.join("") + "</div>";
     }
     function rowHtml(u) {
         return '<div class="gl-v2-ua-row gl-v2-ua-grid--u' + (u.status === "uitgeschakeld" ? " is-off" : "") + '">' +

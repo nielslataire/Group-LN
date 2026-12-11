@@ -31,6 +31,9 @@ public partial class ChangeOrder
     /// <summary>Onderwerpregel boven de inleiding op de PDF (migratie 072); max. 150 tekens.</summary>
     public string Subject { get; set; }
 
+    /// <summary>Migratie 188 — gearchiveerd (enkel mogelijk als verlopen): standaard niet meer in de lijst.</summary>
+    public DateTime? ArchivedAt { get; set; }
+
     /// <summary>"OF-2026-014" / "WO-2026-006-v2" (versiesuffix vanaf versie 2).</summary>
     public string PublicNumber => ChangeOrderNumbering.Format(IsQuote, NumberYear, NumberSeq, VersionNo, Id, NumberProjectTag);
 }

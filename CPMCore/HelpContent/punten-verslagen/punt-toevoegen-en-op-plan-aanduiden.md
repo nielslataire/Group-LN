@@ -116,8 +116,8 @@ Klik op een pin. De kaart toont de eenheid, de aannemer, de deadline, wie het pu
 
 1. Klik of tik op de plek van het punt. Je kunt ook eerst op **Punt toevoegen** of **Punt** klikken en dan de plek kiezen.
 2. Staat de pin niet juist, sleep hem dan. Op een aanraakscherm zie je tijdens het slepen een vergrootglas.
-3. Typ de titel. Eerder gebruikte titels verschijnen als knopjes terwijl je typt. Met de microfoon kun je de titel inspreken.
-4. Kies de **Kamer / zone** en de **Aannemer**. De aannemer die je het laatst koos, staat al aangeduid. Weet je het nog niet, kies dan **Later**.
+3. Typ de titel. Eerder gebruikte titels verschijnen als knopjes terwijl je typt. Wil je liever spreken, tik dan op de microfoon in het titelveld.
+4. Kies de **Kamer / zone** en de **Aannemer**. De aannemer die je het laatst koos, staat al aangeduid. Doe je het zelf, kies dan **Ikzelf**. Weet je het nog niet, kies dan **Later**.
 5. Voeg met **Foto** een foto toe. Onder **Meer** vind je de beschrijving, de deadline en de prioriteit.
 6. Klik op **Bewaren**. Wil je meteen het volgende punt zetten, klik dan op **Nog één**. De kamer en de aannemer blijven dan staan.
 
@@ -125,9 +125,19 @@ Het punt wordt bewaard als **Concept**. Op een plan van een eenheid hoort het pu
 
 Lukt het bewaren niet, bijvoorbeeld door een slechte verbinding, dan blijft alles wat je invulde staan. Probeer dan opnieuw.
 
+## Een punt voor jezelf
+
+Kies bij de aannemer **Ikzelf** als je iets zelf moet doen. Zo'n punt:
+
+- staat op jouw naam en verschijnt in **Mijn taken** onder **Mijn werfpunten**;
+- gaat nooit naar een aannemer en hoef je niet goed te keuren;
+- sluit je af met de status **Klaar**. Je kunt het ook **In de wacht** zetten, en een afgesloten punt weer **Heropenen**.
+
+In de lijst en op het plan filter je erop door bij de aannemer **Ikzelf** te kiezen. Een collega ziet jouw naam bij het punt.
+
 ## Een nieuwe versie van een plan
 
-Laad je een plan op met dezelfde naam, dan wordt dat een nieuwe versie. De punten blijven eerst op de oude versie staan. CPM opent het plan op die versie en toont bovenaan een gele melding met **Naar versie**.
+Een plan vervang je bij de eenheid, of bij **Documenten** in de map **Plannen**. Ook een plan opladen met dezelfde naam geeft een nieuwe versie. De punten blijven eerst op de oude versie staan. CPM opent het plan op die versie en toont bovenaan een gele melding met **Naar versie**.
 
 Bekijk je de nieuwe versie, dan zie je een blauwe melding met het aantal open punten op de oude versie. Met **Pins overzetten** neem je ze mee. Dat kan enkel met verbinding.
 

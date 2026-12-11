@@ -46,8 +46,9 @@
                 @await Html.PartialAsync("GlV2/_GlV2Combo", new GlV2ComboVm
                 {
                     Name = "contractorId", Id = "pt-new-contractor", Placeholder = "Zoek een aannemer van de werf…", Icon = "ph-hard-hat", EmptyValue = "", MinChars = 0,
-                    ListLabel = "Aannemers met een contract voor deze werf", Help = "Pas na goedkeuring gaat het punt naar de aannemer.",
-                    OptionsJson = System.Text.Json.JsonSerializer.Serialize(Model.ProjectContractors.Select(c => new { id = c.Key.ToString(), text = c.Value, sub = "" }))
+                    ListLabel = "Aannemers met een contract voor deze werf", Help = "Pas na goedkeuring gaat het punt naar de aannemer. Kies Ikzelf voor een punt dat je zelf doet.",
+                    OptionsJson = System.Text.Json.JsonSerializer.Serialize(Model.ProjectContractors.Prepend(new KeyValuePair<int, string>(CPMCore.Helpers.PuntenWeergave.Ikzelf, "Ikzelf"))
+                        .Select(c => new { id = c.Key.ToString(), text = c.Value, sub = "" }))
                 })
             </div>
             <div class="gl-v2-field" id="pt-plan-field">

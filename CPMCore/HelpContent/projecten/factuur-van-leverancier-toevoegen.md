@@ -4,9 +4,9 @@ topic: projecten
 role: Projectleider
 device: Desktop · tablet
 minutes: 6
-updated: 2026-12-04
+updated: 2026-12-11
 screens: nacalculatie-factuur
-synonyms: inkomende factuur, factuur inlezen, creditnota, eindvordering, vordering, vervaldatum, factuurregels, meerwerk
+synonyms: dubbele factuur, bestaat al, inkomende factuur, factuur inlezen, creditnota, eindvordering, vordering, vervaldatum, factuurregels, meerwerk
 newsTag: Nieuw
 description: factuur inlezen of ingeven, verdelen over activiteiten en laten controleren
 related: borg-op-een-factuur, extra-inhouding-op-een-factuur, nacalculatie-lezen
@@ -81,6 +81,14 @@ Zodra je een contract kiest, verschijnt rechts de contractkaart. Ze rekent mee t
 
 1. Kies **Factuur opslaan**, of **Opslaan en nieuwe**.
 2. De factuur staat nu in de nacalculatie en telt mee bij **Gefactureerd**.
+
+## Als de factuur al lijkt te bestaan
+
+Bij het opslaan van een nieuwe factuur kijkt CPM of er bij dezelfde leverancier al een factuur staat met hetzelfde **Factuurnummer**, of met hetzelfde bedrag op dezelfde factuurdatum. Ook facturen van andere projecten tellen mee.
+
+1. Is dat zo, dan zie je het venster **Deze factuur lijkt al te bestaan**, met de gevonden factuur en het project.
+2. Kies **Annuleren** om terug te gaan naar het formulier. Er is dan niets opgeslagen.
+3. Is het toch een andere factuur, kies dan **Toch opslaan**.
 
 ## Als opslaan niet lukt
 

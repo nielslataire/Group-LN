@@ -112,6 +112,8 @@ namespace CPMCore.Controllers
 
             model.SupplierRows = rows.OrderBy(r => r.Company?.Display).ToList();
             FillSupplierRowContacts(model.SupplierRows);
+            var canWriteSuppliers = HttpContext.RequestServices.GetRequiredService<IPermissionService>().HasWrite(PermissionCodes.ProjectsSuppliers);
+            FillSupplierRowMeldingen(projectid, model.SupplierRows, canWriteSuppliers);
             var projectForCode = service.GetProjectByID(projectid);
             model.ProjectCode = projectForCode.Success ? projectForCode.Value?.ProjectCode : null;
 
@@ -200,6 +202,8 @@ namespace CPMCore.Controllers
             model.SupplierCount = GetProjectSupplierCount(projectid, allContracts);
             FillSiteManagerInfo(model);
             FillSupplierTabs(model);
+            model.Attesten = LaadContractAttesten(projectid);
+            model.WerkenAfgerondOp = WerkenAfgerondOp(projectid, model.Company?.CompanyId ?? 0);
 
             var index = new SmartBreadcrumbs.Nodes.MvcBreadcrumbNode("Index", "Home", "Dashboard");
             var projectenIndex = new SmartBreadcrumbs.Nodes.MvcBreadcrumbNode("Index", "Projecten", "Projecten")
@@ -261,6 +265,92 @@ namespace CPMCore.Controllers
                     .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().Take(2).ToList();
                 row.Subtitle = names.Count > 0 ? string.Join(", ", names) : row.Contracts.Select(c => c.ContractName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
             }
+        }
+
+        /// <summary>Stand van de verzekeringsattesten per contract, met dezelfde regels als Verzekeringen en de dashboardmeldingen.</summary>
+        private Dictionary<int, VzAttestRij> LaadContractAttesten(int projectid)
+        {
+            try
+            {
+                var svc = HttpContext.RequestServices.GetRequiredService<CPMCore.Services.Verzekeringen.VerzekeringService>();
+                var overzicht = svc.GetOverzichtAsync(projectid, "attesten", false, false, metBudget: false).GetAwaiter().GetResult();
+                return overzicht.Attesten.ToDictionary(a => a.ContractId);
+            }
+            catch (Exception ex)
+            {
+                // De leverancierspagina's mogen niet stuklopen op de verzekeringen.
+                HttpContext.RequestServices.GetRequiredService<ILogger<ProjectenController>>().LogError(ex, "Verzekeringsattesten van project {ProjectId} niet geladen", projectid);
+                return new();
+            }
+        }
+
+        /// <summary>Is de aannemer klaar volgens de planning? Dat is zo als hij minstens één taak heeft (zelf als uitvoerder, of geërfd van de fase)
+        /// in een actieve planning van dit project en al die taken afgerond zijn. Geeft dan de datum van de laatste, anders null.</summary>
+        private DateOnly? WerkenAfgerondOp(int projectid, int companyid)
+        {
+            if (companyid <= 0) return null;
+            var secties = _db.PlanningSectie.AsNoTracking()
+                .Where(s => s.ProjectId == projectid && s.IsActief && (s.BouwPlanningId == null || s.BouwPlanning.IsActief))
+                .Select(s => new { s.Id, s.ParentSectieId, s.UitvoerderCompanyId })
+                .ToList()
+                .ToDictionary(s => s.Id);
+            if (secties.Count == 0) return null;
+            var sectieIds = secties.Keys.ToList();
+            var taken = _db.PlanningTaak.AsNoTracking()
+                .Where(t => sectieIds.Contains(t.PlanningSectieId))
+                .Select(t => new { t.PlanningSectieId, t.UitvoerderCompanyId, t.IsAfgerond, t.AfgerondOp, t.Einddatum })
+                .ToList();
+
+            int? VanFase(int? sectieId)
+            {
+                // De teller beschermt tegen een lus in de fasestructuur.
+                for (var i = 0; i < 20 && sectieId.HasValue && secties.TryGetValue(sectieId.Value, out var s); i++, sectieId = s.ParentSectieId)
+                    if (s.UitvoerderCompanyId.HasValue) return s.UitvoerderCompanyId;
+                return null;
+            }
+
+            var eigen = taken.Where(t => (t.UitvoerderCompanyId ?? VanFase(t.PlanningSectieId)) == companyid).ToList();
+            if (eigen.Count == 0 || eigen.Any(t => !t.IsAfgerond)) return null;
+            return eigen.Max(t => t.AfgerondOp ?? t.Einddatum) ?? DateOnly.FromDateTime(DateTime.Today);
+        }
+
+        /// <summary>De open punten per leverancier: die van elk contract, plus de inhoudingsplicht uit de laatste controle.</summary>
+        private void FillSupplierRowMeldingen(int projectid, List<ContractSupplierRowModel> rows, bool canWrite)
+        {
+            var attesten = LaadContractAttesten(projectid);
+            foreach (var row in rows)
+            {
+                var meervoud = row.Contracts.Count > 1;
+                foreach (var c in row.Contracts)
+                {
+                    attesten.TryGetValue(c.Id, out var attest);
+                    var naam = string.IsNullOrWhiteSpace(c.ContractName) ? "Contract" : c.ContractName;
+                    row.Meldingen.AddRange(ContractMeldingen.Voor(c, attest, canWrite)
+                        .Select(m => meervoud ? m with { Titel = $"{m.Titel} ({naam})" } : m));
+                }
+            }
+
+            try
+            {
+                var open = HttpContext.RequestServices.GetRequiredService<IRetainmentCheckService>().GetOpenObligationsAsync(HttpContext.RequestAborted).GetAwaiter().GetResult();
+                if (open.Count == 0) return;
+                // Vergelijken op de 10 cijfers van het ondernemingsnummer, los van "BE", punten en spaties.
+                string Cijfers(string? s)
+                {
+                    var d = new string((s ?? "").Where(char.IsDigit).ToArray());
+                    return d.Length == 9 ? "0" + d : d;
+                }
+                var teHouden = open.Select(o => Cijfers(string.IsNullOrWhiteSpace(o.EnterpriseNumber) ? o.EnterpriseIdentifier : o.EnterpriseNumber))
+                    .Where(n => n.Length == 10).ToHashSet();
+                var ids = rows.Where(r => r.Company != null).Select(r => r.Company.ID).ToList();
+                var nummers = _db.CompanyInfo.AsNoTracking().Where(c => ids.Contains(c.CompanyId))
+                    .Select(c => new { c.CompanyId, c.VatNumber, c.Ondernemingsnummer }).ToList();
+                var metPlicht = nummers.Where(n => teHouden.Contains(Cijfers(string.IsNullOrWhiteSpace(n.VatNumber) ? n.Ondernemingsnummer : n.VatNumber)))
+                    .Select(n => n.CompanyId).ToHashSet();
+                foreach (var row in rows.Where(r => r.Company != null && metPlicht.Contains(r.Company.ID)))
+                    row.Meldingen.Insert(0, new ContractMelding("Inhoudingsplicht: inhouden bij betaling", "", "ph-shield-warning", true));
+            }
+            catch { /* een storing bij de inhoudingsplicht mag het overzicht nooit stukmaken */ }
         }
 
         /// <summary>Naam, functie, gsm en e-mail van de werfleiders van de contracten op de detailpagina
@@ -423,6 +513,8 @@ namespace CPMCore.Controllers
             model.SupplierCount = GetProjectSupplierCount(projectid, allContracts);
             FillSiteManagerInfo(model);
             FillSupplierTabs(model);
+            model.Attesten = LaadContractAttesten(projectid);
+            model.WerkenAfgerondOp = WerkenAfgerondOp(projectid, model.Company?.CompanyId ?? 0);
 
             var index = new SmartBreadcrumbs.Nodes.MvcBreadcrumbNode("Index", "Home", "Dashboard");
             var projectenIndex = new SmartBreadcrumbs.Nodes.MvcBreadcrumbNode("Index", "Projecten", "Projecten")

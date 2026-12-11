@@ -253,6 +253,22 @@ public class DocumentServiceTests
     }
 
     [Fact]
+    public async Task DocLinkedToBuyerOnly_IsGroupedUnderTheirUnit()
+    {
+        var (db, svc) = Create();
+        db.Units.Single(u => u.Id == 100).ClientAccountId = 10;
+        await db.SaveChangesAsync();
+        await svc.Upload(Up(Folder(db, "keuringen"), "Afgifte PID", new DocLinkRef { Type = "client", Id = 10 }));
+
+        var ov = await svc.GetOverview(1, new DocFilter { Folder = "keuringen" });
+
+        var group = Assert.Single(ov.Groups);
+        Assert.Equal("unit-100", group.Key);
+        Assert.Equal(1, ov.Scope.Units);
+        Assert.Equal(1, ov.Scope.Clients);
+    }
+
+    [Fact]
     public async Task LegacyRowsWithoutFolderOrRevision_AreRepairedOnOverview()
     {
         var (db, svc) = Create();

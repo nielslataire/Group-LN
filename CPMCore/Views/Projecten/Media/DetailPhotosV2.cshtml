@@ -367,7 +367,7 @@
                     @if (canWrite)
                     {
                         <button type="button" class="gl-v2-btn gl-v2-btn-secondary gl-v2-dp-section-add" data-section-id="@sect.Id" title="Toevoegen" aria-label="Toevoegen aan @sect.Name"><i class="ph ph-plus" aria-hidden="true"></i><span class="gl-v2-dp-desktop-text">Toevoegen</span></button>
-                        <button type="button" class="gl-v2-icon-btn js-gl-v2-dp-sections-open" title="Sectie bewerken" aria-label="Sectie bewerken"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
+                        <button type="button" class="gl-v2-icon-btn js-gl-v2-dp-sections-open" title="Sectie bewerken" aria-label="Sectie bewerken"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button>
                     }
                 </div>
                 <div class="gl-v2-card-body gl-v2-dp-grid" data-section-grid="@sect.Id">
@@ -503,7 +503,7 @@
         </div>
     </div>
     <div class="gl-v2-dp-panel-footer">
-        <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-dp-panel-menu" aria-label="Meer acties"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
+        <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="gl-v2-dp-panel-menu" aria-label="Meer acties"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button>
         <span class="gl-v2-dp-panel-footer-hint">@(canWrite ? "vervangen · downloaden" + (canDelete ? " · verwijderen" : "") : "downloaden")</span>
         <span class="gl-v2-dp-panel-footer-spacer"></span>
         @if (canWrite)

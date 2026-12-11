@@ -85,7 +85,7 @@
             html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-pl-import\" aria-label=\"Importeren\" title=\"Een planning importeren uit MS Project (.mpp of .xml), Excel of CSV\"><i class=\"ph ph-upload-simple\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Importeren</span></button>";
             html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Sjablonen\" title=\"Een sjabloon toepassen of deze planning bewaren\"><i class=\"ph ph-copy\" aria-hidden=\"true\"></i><span class=\"gl-v2-pl-lbl\">Sjablonen</span><i class=\"ph ph-caret-down gl-v2-pl-lbl\" aria-hidden=\"true\"></i></button>";
             html += exportKnop();
-            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger gl-v2-pl-meerbtn\" data-meer=\"1\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Meer\" title=\"Importeren en sjablonen\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>";
+            html += "<button type=\"button\" class=\"gl-v2-btn gl-v2-btn-secondary js-gl-v2-menu-trigger gl-v2-pl-meerbtn\" data-meer=\"1\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-sjmenu\" aria-label=\"Meer\" title=\"Importeren en sjablonen\"><i class=\"ph ph-dots-three-outline\" aria-hidden=\"true\"></i></button>";
             if (state.actiefPlanningId !== GLOBAAL && !aannActief) html += "<button type=\"button\" class=\"gl-v2-icon-btn js-pl-edit-planning\" title=\"Instellen: naam, woningen en startdatum wijzigen, of de planning verwijderen\" aria-label=\"Planning instellen\"><i class=\"ph ph-gear-six\" aria-hidden=\"true\"></i></button>";
         }
         else html += exportKnop();
@@ -565,7 +565,7 @@
         el.innerHTML =
             "<div class=\"gl-v2-pl-kop-title\"><h2>" + (pl && pl.global ? "Globaal overzicht" : (meerdere && pl ? "Bouwplanning · " + esc(pl.naam) : "Bouwplanning")) + "</h2>" +
             (!canWriteBasis ? "<span class=\"gl-v2-pl-ro\"><i class=\"ph ph-lock-simple\" aria-hidden=\"true\"></i>ALLEEN LEZEN</span>" : "") +
-            (canWriteBasis && pl ? "<button type=\"button\" class=\"gl-v2-icon-btn js-gl-v2-menu-trigger gl-v2-pl-kopmeer\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-kopmenu\" title=\"Meer: naam, vorige versies, basis, werkkalender\" aria-label=\"Meer acties voor deze planning\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "") +
+            (canWriteBasis && pl ? "<button type=\"button\" class=\"gl-v2-icon-btn js-gl-v2-menu-trigger gl-v2-pl-kopmeer\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-kopmenu\" title=\"Meer: naam, vorige versies, basis, werkkalender\" aria-label=\"Meer acties voor deze planning\"><i class=\"ph ph-dots-three-outline\" aria-hidden=\"true\"></i></button>" : "") +
             "<div class=\"gl-v2-pl-geldt\">" + geldt + "<span class=\"gl-v2-pl-saved" + (canWrite ? "" : " is-ro") + "\"><i class=\"ph " + (canWrite ? "ph-check-circle" : "ph-lock-simple") + "\" aria-hidden=\"true\"></i>" + (canWrite ? "wijzigingen worden meteen bewaard" : canWriteBasis ? "alleen lezen" : "bekijken, afdrukken en exporteren kan; wijzigen vraagt schrijfrecht op Planning") + "</span></div></div>" +
             "<div class=\"gl-v2-pl-kpi\">" + plStart +
             "<div><span class=\"gl-v2-pl-k\">START</span><b>" + fmtFull(k.start) + "</b></div>" +
@@ -683,7 +683,7 @@
             "<span class=\"gl-v2-pl-c c-einde" + (laat ? " is-late" : "") + "\" role=\"cell\" data-act=\"open\">" + fmt(r.einde) + afw + "</span>" +
             "<span class=\"gl-v2-pl-c c-vg" + (!fase && canWrite ? " is-edit" : "") + "\" role=\"cell\" " + (!fase && canWrite ? "data-edit=\"voorgangers\" title=\"Klik om de voorgangers te wijzigen\"" : "") + ">" + (fase ? "" : (r.voorgangers ? esc(r.voorgangers) : "<span style=\"color:var(--gl-v2-muted-light)\">—</span>")) + "</span>" +
             "<span class=\"gl-v2-pl-c is-num c-pct is-muted\" role=\"cell\">" + (r.voortgang > 0 || r.afgerond ? r.voortgang + "%" : "") + "</span>" +
-            "<span class=\"gl-v2-pl-c\" role=\"cell\">" + (canWrite ? "<button type=\"button\" class=\"gl-v2-pl-rowmenu js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-menu\" aria-label=\"Acties voor " + esc(r.naam) + "\"><i class=\"ph ph-dots-three\" aria-hidden=\"true\"></i></button>" : "") + "</span>" +
+            "<span class=\"gl-v2-pl-c\" role=\"cell\">" + (canWrite ? "<button type=\"button\" class=\"gl-v2-pl-rowmenu js-gl-v2-menu-trigger\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"gl-v2-pl-menu\" aria-label=\"Acties voor " + esc(r.naam) + "\"><i class=\"ph ph-dots-three-outline\" aria-hidden=\"true\"></i></button>" : "") + "</span>" +
             "</div>";
     }
 
@@ -1224,7 +1224,7 @@
             selBalk.innerHTML = "<span class=\"gl-v2-pl-seltel\"><b>" + (n === 1 ? "1 taak" : n + " taken") + "</b></span>" +
                 selKnop("voltooid", "ph-check", "Voltooid") + selKnop("schema", "ph-calendar-check", "Volgens schema") + selKnop("verschuif", "ph-arrows-left-right", "Verschuiven") + selKnop("uitvoerder", "ph-hard-hat", "Uitvoerder") +
                 selKnop("nieuweFase", "ph-stack", "Nieuwe fase") + selKnop("inspringen", "ph-arrow-right", "Inspringen") + selKnop("uitspringen", "ph-arrow-left", "Uitspringen") +
-                "<span class=\"gl-v2-pl-selmeerwrap\">" + selKnop("meer", "ph-dots-three", "Meer") + meerKnoppen + "</span>" +
+                "<span class=\"gl-v2-pl-selmeerwrap\">" + selKnop("meer", "ph-dots-three-outline", "Meer") + meerKnoppen + "</span>" +
                 "<button type=\"button\" class=\"gl-v2-pl-selx\" data-sel=\"wis\" aria-label=\"Selectie wissen\" title=\"Selectie wissen\"><i class=\"ph ph-x\" aria-hidden=\"true\"></i></button>";
             selBalk.hidden = false; $("gl-v2-pl-root").classList.add("heeft-selectie");
             return;

@@ -4,7 +4,7 @@ topic: facturatie-wijzigingen
 role: Boekhouding · Projectleider
 device: Desktop · tablet
 minutes: 4
-updated: 2026-12-07
+updated: 2026-12-11
 newsTag: Nieuw
 screens: inhoudingsplicht
 related: factuur-aanmaken, betalingsschijven-volgen
@@ -36,6 +36,8 @@ faq:
 4. Vink de aannemers aan die je wilt controleren. Bij elke aannemer zie je de werven, de laatste factuur en het resultaat van de laatste controle.
 
 Zoek je een aannemer, typ dan een deel van de naam, de activiteit of het btw-nummer.
+
+Alle actieve leveranciers staan in de lijst, ook wie daarnaast klant is. Wie enkel klant is, staat er niet in.
 
 ## Extra btw-nummers toevoegen
 

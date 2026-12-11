@@ -194,12 +194,17 @@
             }
             if (ok && state.unit) ok = ("," + row.getAttribute("data-units") + ",").indexOf("," + state.unit + ",") >= 0;
             if (ok && state.perceel) ok = row.getAttribute("data-perceel") === state.perceel;
-            var group = row.getAttribute("data-group");
-            if (ok) { visibleByGroup[group] = (visibleByGroup[group] || 0) + 1; shown[row.getAttribute("data-kind") + row.getAttribute("data-id")] = 1; }
-            row.hidden = !ok || !!collapsed[group];
+            var group = row.getAttribute("data-group"), parent = row.getAttribute("data-parent");
+            if (ok) {
+                visibleByGroup[group] = (visibleByGroup[group] || 0) + 1;
+                if (parent) visibleByGroup[parent] = (visibleByGroup[parent] || 0) + 1;
+                shown[row.getAttribute("data-kind") + row.getAttribute("data-id")] = 1;
+            }
+            row.hidden = !ok || !!collapsed[group] || !!(parent && collapsed[parent]);
         });
         qa("[data-group-row]", table).forEach(function (g) {
-            g.hidden = !visibleByGroup[g.getAttribute("data-group")];
+            var parent = g.getAttribute("data-parent");
+            g.hidden = !visibleByGroup[g.getAttribute("data-group")] || !!(parent && collapsed[parent]);
         });
         var none = byId("gl-v2-dd-no-results");
         var total = Object.keys(shown).length;
@@ -289,16 +294,44 @@
             backdrop.hidden = false;
             requestAnimationFrame(function () { panel.classList.add("is-open"); });
         } else panel.classList.add("is-open");
-        var url = (kind === "request" ? cfg.urls.requestPanel : cfg.urls.panel) + "?projectid=" + cfg.projectId + "&id=" + encodeURIComponent(id);
+        var url = (kind === "request" ? cfg.urls.requestPanel : kind === "plan" ? cfg.urls.planPanel : cfg.urls.panel) + "?projectid=" + cfg.projectId + "&id=" + encodeURIComponent(id);
         fetch(url, { credentials: "same-origin" }).then(function (r) {
             if (!r.ok) throw new Error("HTTP " + r.status);
             return r.text();
         }).then(function (html) {
             if (panelCtx.id !== id) return;
             panelBody.innerHTML = html;
+            drawPlanPreview();
         }).catch(function () {
             panelBody.innerHTML = '<div class="gl-v2-dd-panel-loading">Het detail kon niet geladen worden.</div>';
         });
+    }
+
+    // Voorbeeld van een plan: de afbeelding zelf, of de eerste pagina van de pdf (pdf.js, enkel geladen in de mappen Plannen en Verkoop)
+    function drawPlanPreview() {
+        var box = q("[data-plan-preview]", panelBody);
+        if (!box) return;
+        var url = box.getAttribute("data-plan-preview"), ph = q(".gl-v2-dd-p-preview-ph", box);
+        function show(node) { if (ph) ph.replaceWith(node); }
+        function fail() { var t = q("[data-plan-preview-text]", box); if (t) t.textContent = "Geen voorbeeld beschikbaar"; }
+        if (!url) { fail(); return; }
+        if (box.getAttribute("data-ext") !== "PDF") {
+            var img = new Image(); img.alt = "Voorbeeld van het plan";
+            img.onload = function () { show(img); }; img.onerror = fail; img.src = url;
+            return;
+        }
+        var lib = window.pdfjsLib;
+        if (!lib) { fail(); return; }
+        lib.GlobalWorkerOptions.workerSrc = "/lib/vendor/pdfjs-3.11.174/pdf.worker.min.js";
+        lib.getDocument(url).promise.then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
+            var size = page.getViewport({ scale: 1 });
+            // zo breed als het kader; 2x zo scherp, zodat de lijnen leesbaar blijven
+            var scale = (box.clientWidth || 320) / size.width * 2;
+            var view = page.getViewport({ scale: scale });
+            var canvas = document.createElement("canvas");
+            canvas.width = Math.floor(view.width); canvas.height = Math.floor(view.height);
+            return page.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise.then(function () { show(canvas); });
+        }).catch(fail);
     }
 
     function closePanel() {
@@ -438,12 +471,22 @@
         byId("gl-v2-dd-up-links-field").hidden = inherit;
         byId("gl-v2-dd-up-what-field").hidden = !!byId("gl-v2-dd-up-request").value && !revision;
         byId("gl-v2-dd-up-mode").value = inherit ? "revision" : "new";
+        // Uitvoeringsplan: enkel bestand, naam, map en eenheid
+        var plan = upIsPlan();
+        qa("[data-dd-plan-only]", up.form).forEach(function (el) { el.hidden = !plan; });
+        qa("[data-dd-not-plan]", up.form).forEach(function (el) {
+            el.hidden = plan || (inherit && (el.hasAttribute("data-dd-new-only") || el.id === "gl-v2-dd-up-links-field"));
+        });
         upApplyFolderKind();
+    }
+
+    function upIsPlan() {
+        return upModeRadio() === "new" && !byId("gl-v2-dd-up-request").value && byId("gl-v2-dd-up-type").value === "plan";
     }
 
     function upApplyFolderKind() {
         var offer = ((cfg.folderKinds || {})[byId("gl-v2-dd-up-folder").value] === "offertes") || (upModeRadio() === "revision" && !!byId("gl-v2-dd-up-document").value);
-        byId("gl-v2-dd-up-offer").style.display = offer ? "contents" : "none";
+        byId("gl-v2-dd-up-offer").style.display = offer && !upIsPlan() ? "contents" : "none";
         var perceelWrap = byId("gl-v2-dd-up-perceel").closest(".gl-v2-field");
         if (perceelWrap) perceelWrap.hidden = upModeRadio() === "revision" && !!byId("gl-v2-dd-up-document").value;
     }
@@ -490,14 +533,32 @@
         });
     });
     var upFolder = byId("gl-v2-dd-up-folder");
-    if (upFolder) upFolder.addEventListener("change", upApplyFolderKind);
+    // Een uitvoeringsplan hoort altijd in de map Plannen: soort en map volgen elkaar
+    var upType = byId("gl-v2-dd-up-type");
+    if (upFolder) upFolder.addEventListener("change", function () {
+        var plans = String(cfg.plansFolderId);
+        if (upFolder.value === plans && !upType.value) selSet("gl-v2-dd-up-type", "plan");
+        else if (upFolder.value !== plans && upType.value === "plan") selSet("gl-v2-dd-up-type", "");
+        upApplyMode();
+    });
+    if (upType) upType.addEventListener("change", function () {
+        if (upType.value === "plan") {
+            selSet("gl-v2-dd-up-folder", cfg.plansFolderId);
+            var unit = up.links.filter(function (l) { return l.type === "unit"; })[0];
+            if (unit) selSet("gl-v2-dd-up-planunit", unit.key.split(":")[1]);
+        }
+        upApplyMode();
+    });
 
     function openUpload(opts) {
         opts = opts || {};
         up.form.reset();
         // form.reset() zet enkel de verborgen waarden terug, niet de tekst in de aangepaste keuzelijsten.
         selSet("gl-v2-dd-up-folder", cfg.activeFolderId || "");
-        selSet("gl-v2-dd-up-type", "");
+        // vanuit de map Plannen staat "Uitvoeringsplan" al klaar
+        var inPlans = !opts.documentId && !opts.requestId && cfg.plansFolderId && cfg.activeFolderId === cfg.plansFolderId;
+        selSet("gl-v2-dd-up-type", inPlans ? "plan" : "");
+        selSet("gl-v2-dd-up-planunit", cfg.filterUnitId || "0");
         selSet("gl-v2-dd-up-status", "2");
         selSet("gl-v2-dd-up-linkadd", "");
         selSet("gl-v2-dd-up-replaces", "");
@@ -549,6 +610,7 @@
         if (upModeRadio() === "revision" && !documentId && !requestId) return showError("gl-v2-dd-up-error", "Kies het document dat je vervangt.");
         if (mode !== "revision" && !requestId && !byId("gl-v2-dd-up-name").value.trim()) return showError("gl-v2-dd-up-error", "Geef het document een naam.");
         var fd = new FormData(up.form);
+        if (upIsPlan()) return upSendPlan(fd);
         fd.delete("whatIsThis");
         up.links.forEach(function (l) { fd.append("links", l.key); });
         var btn = byId("gl-v2-dd-up-submit");
@@ -564,6 +626,18 @@
             else showError("gl-v2-dd-up-error", res.message);
         });
     });
+
+    function upSendPlan(fd) {
+        withLoading(byId("gl-v2-dd-up-submit"), function () { return post(cfg.urls.planUpload, fd); }).then(function (res) {
+            if (!res.ok) return showError("gl-v2-dd-up-error", res.message);
+            var go = function () { window.location.assign(res.redirect); };
+            if (!res.openPins || !window.GlV2PlanPins) return go();
+            // nieuwe versie met punten op de vorige: eerst vragen om de pins over te zetten
+            up.form.addEventListener("plan:vervangen", function (ev) { ev.preventDefault(); go(); }, { once: true });
+            modalOf("gl-v2-dd-upload-modal").hide();
+            window.GlV2PlanPins(up.form, res);
+        });
+    }
 
     // ── Verwacht document (aanvragen) ─────────────────────────────────────────────────────────
     var rq = { form: byId("gl-v2-dd-request-form") };

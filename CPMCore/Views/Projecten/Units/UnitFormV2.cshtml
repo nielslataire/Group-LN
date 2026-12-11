@@ -117,7 +117,6 @@
     @Html.HiddenFor(m => m.ProjectId, new { id = "projectid" })
     @Html.HiddenFor(m => m.ReturnUrl)
     <input type="hidden" name="SaveMode" id="gl-v2-unit-savemode" value="save" />
-    <input type="hidden" name="RemovePlan" id="gl-v2-unit-removeplan" value="false" />
 
     <div class="gl-v2-unit-scroll">
         @if (isNew)
@@ -458,8 +457,8 @@
                                         <strong data-plan-name>Verkoopplan @(unitName == "" ? "eenheid" : unitName).pdf</strong>
                                         <span data-plan-sub>@(hasPlan ? "origineel: " + Model.Unit.Plan : "")</span>
                                     </span>
-                                    <button type="button" class="gl-v2-btn gl-v2-btn-text" data-plan-replace>Vervangen</button>
-                                    <button type="button" class="gl-v2-icon-btn is-warning" data-plan-remove title="Verkoopplan verwijderen" aria-label="Verkoopplan verwijderen"><i class="ph ph-trash" aria-hidden="true"></i></button>
+                                    <button type="button" class="gl-v2-icon-btn" data-plan-replace title="Verkoopplan vervangen" aria-label="Verkoopplan vervangen"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i></button>
+                                    <button type="button" class="gl-v2-icon-btn is-warning" data-plan-remove title="Verkoopplan verwijderen" aria-label="Verkoopplan verwijderen" data-id="@Model.Unit.Id" data-project="@Model.ProjectId"><i class="ph ph-trash" aria-hidden="true"></i></button>
                                 </div>
                                 @await Html.PartialAsync("GlV2/_Dropzone", new GlV2DropzoneVm { Name = "file", Id = "gl-v2-unit-plan-file", Accept = "application/pdf,.pdf", Layout = "box", Mode = "select", Title = "Sleep het verkoopplan hierheen of klik", LinkText = null, Hidden = hasPlan, Data = new() { ["plan-drop"] = "" }, AriaLabel = "Verkoopplan kiezen" })
                                 <span class="gl-v2-field-help">één bestand · zichtbaar voor de klant in het portaal</span>
@@ -478,14 +477,14 @@
                                         <div class="gl-v2-unit-doc-row" data-exec-existing="@plan.Id">
                                             <span class="gl-v2-unit-doc-type">PDF</span>
                                             <span class="gl-v2-stack is-tight gl-v2-unit-doc-name">
-                                                <strong>@plan.Name</strong>
+                                                <strong data-exec-title>@plan.Name@(plan.Versie > 1 ? " · v" + plan.Versie : "")</strong>
                                                 @if (!string.IsNullOrEmpty(plan.Url))
                                                 {
                                                     <a href="@plan.Url" target="_blank" rel="noopener" class="gl-v2-unit-doc-open">openen</a>
                                                 }
                                             </span>
-                                            <input type="hidden" name="deleteExecutionPlanIds" value="@plan.Id" disabled data-exec-delete="@plan.Id" />
-                                            <button type="button" class="gl-v2-icon-btn is-warning" data-exec-remove="@plan.Id" title="Uitvoeringsplan verwijderen" aria-label="Uitvoeringsplan verwijderen"><i class="ph ph-trash" aria-hidden="true"></i></button>
+                                            <button type="button" class="gl-v2-icon-btn" data-plan-vervang="uitvoering" data-id="@plan.Id" data-project="@Model.ProjectId" title="Uitvoeringsplan vervangen" aria-label="Uitvoeringsplan vervangen"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i></button>
+                                            <button type="button" class="gl-v2-icon-btn is-warning" data-exec-remove="@plan.Id" data-project="@Model.ProjectId" data-name="@plan.Name" data-pins="@plan.Pins" title="Uitvoeringsplan verwijderen" aria-label="Uitvoeringsplan verwijderen"><i class="ph ph-trash" aria-hidden="true"></i></button>
                                         </div>
                                     }
                                 </div>
@@ -544,6 +543,9 @@
 <template id="gl-v2-unit-tpl-room">
     @await Html.PartialAsync("Partials/_UnitRoomRowV2", new UnitFormV2RoomRow { Key = "__ROOM__" })
 </template>
+
+@await Html.PartialAsync("Partials/_PlanVervangenModal")
+@await Html.PartialAsync("GlV2/_BevestigModal")
 
 @* Niet-opgeslagen-wijzigingen-bevestiging — zelfde recept + markup als Klanten/EditProjectV2 en
    Projecten/EditContractV2 (Type 1, is-warning). In de body, niet in @@section PageScripts: elke
@@ -616,4 +618,5 @@
     </script>
     <script src="~/js/gl-v2-project-inner-menu.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-unitform.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-plan-vervangen.js" asp-append-version="true"></script>
 }

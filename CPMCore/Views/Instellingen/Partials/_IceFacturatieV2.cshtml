@@ -129,7 +129,7 @@
                                     <td>@(s.IsCreditNote ? "Ja" : "Nee")</td>
                                     <td><span class="gl-v2-badge @(s.IsActive ? "is-positive" : "is-neutral")">@(s.IsActive ? "ACTIEF" : "INACTIEF")</span></td>
                                     <td class="is-right">
-                                        <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Meer acties voor reeks @s.Code"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
+                                        <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Meer acties voor reeks @s.Code"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button>
                                         <div class="gl-v2-menu" id="@menuId">
                                             <button type="button" class="gl-v2-menu-item js-ice-series-edit" data-id="@s.Id" data-code="@s.Code" data-description="@s.Description" data-credit="@(s.IsCreditNote ? "1" : "0")" data-active="@(s.IsActive ? "1" : "0")">
                                                 <i class="ph ph-pencil-simple" aria-hidden="true"></i><span class="gl-v2-menu-item-text"><span class="gl-v2-menu-item-label">Bewerken</span></span>

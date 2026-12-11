@@ -496,7 +496,6 @@
         if (!wrap || !input) return;
         var current = $("[data-plan-current]", wrap);
         var drop = $("[data-plan-drop]", wrap);
-        var removeFlag = document.getElementById("gl-v2-unit-removeplan");
         var hadPlan = wrap.getAttribute("data-has-plan") === "true";
         var originalName = $("[data-plan-name]", wrap) ? $("[data-plan-name]", wrap).textContent : "";
         var originalSub = $("[data-plan-sub]", wrap) ? $("[data-plan-sub]", wrap).textContent : "";
@@ -510,23 +509,51 @@
             $("[data-plan-sub]", wrap).textContent = "nieuw — wordt bewaard bij opslaan";
             current.hidden = false;
             drop.hidden = true;
-            if (removeFlag) removeFlag.value = "false";
             updateDocBadge();
             markDirty();
         }
         // slepen en kiezen: het gedeelde GlV2/_Dropzone zet het bestand in het veld en stuurt het gewone change-event
         input.addEventListener("change", function () { if (input.files && input.files[0]) showChosen(input.files[0]); });
         $("[data-plan-replace]", wrap).addEventListener("click", function () { input.click(); });
-        $("[data-plan-remove]", wrap).addEventListener("click", function () {
+        function clearChoice(showSaved) {
             input.value = "";
             if (window.GlV2Dropzone) window.GlV2Dropzone.reset(drop);
-            current.hidden = true;
-            drop.hidden = false;
-            if (removeFlag) removeFlag.value = hadPlan ? "true" : "false";
+            current.hidden = !showSaved;
+            drop.hidden = showSaved;
             $("[data-plan-name]", wrap).textContent = originalName;
             $("[data-plan-sub]", wrap).textContent = originalSub;
             updateDocBadge();
-            markDirty();
+        }
+        var removeButton = $("[data-plan-remove]", wrap);
+        removeButton.addEventListener("click", function () {
+            // een gekozen bestand dat nog niet bewaard is: enkel de keuze wissen
+            if (input.files && input.files[0]) { clearChoice(hadPlan); return; }
+            deletePlan(removeButton, "verkoop", removeButton.dataset.id, "Verkoopplan verwijderen?",
+                "Het verkoopplan wordt meteen en definitief verwijderd, ook het bestand op de server. De klant ziet het niet meer.",
+                function () { hadPlan = false; clearChoice(false); });
+        });
+    }
+    // een plan verwijderen: eerst de bevestigingsmodal, daarna meteen weg (los van Opslaan)
+    function deletePlan(button, kind, id, title, text, done) {
+        window.GlV2Bevestig({ title: title, desc: text, ok: "Verwijderen", tone: "danger" }).then(function (yes) {
+            if (!yes) return;
+            var token = document.querySelector("input[name=__RequestVerificationToken]");
+            var fd = new FormData();
+            fd.append("__RequestVerificationToken", token ? token.value : "");
+            fd.append("projectid", button.dataset.project);
+            fd.append("kind", kind);
+            fd.append("id", id);
+            button.disabled = true;
+            fetch("/Projecten/DocumentPlanDeleteV2", { method: "POST", body: fd, credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(function (res) {
+                    button.disabled = false;
+                    if (!res.ok) { toast("Niet verwijderd", res.error || "Probeer het opnieuw.", "danger"); return; }
+                    done();
+                    if (res.warning) toast("Plan verwijderd", res.warning, "info");
+                    else toast("Plan verwijderd", "Het bestand is van de server gewist.", "success");
+                })
+                .catch(function () { button.disabled = false; toast("Niet verwijderd", "Het plan kon niet verwijderd worden. Misschien heb je daar geen recht voor.", "danger"); });
         });
     }
     function initExecPlans() {
@@ -537,17 +564,30 @@
         // Nieuwe plannen: het gedeelde GlV2/_Dropzone (Mode list) houdt de bestanden, een naamveld per plan en het kruisje bij; wij tellen en markeren.
         var zone = document.getElementById("gl-v2-unit-exec-files_zone");
         if (zone) zone.addEventListener("gl-v2:dropzone-change", function () { updateDocBadge(); markDirty(); });
+        // een vervangen plan is meteen bewaard (gl-v2-plan-vervangen.js): enkel de rij bijwerken, niet herladen (het formulier kan wijzigingen hebben)
+        list.addEventListener("plan:vervangen", function (e) {
+            e.preventDefault();
+            var res = e.detail.result, button = e.detail.button, row = button.closest("[data-exec-existing]");
+            if (!row) return;
+            row.setAttribute("data-exec-existing", res.id);
+            button.dataset.id = res.id;
+            var remove = $("[data-exec-remove]", row);
+            if (remove) remove.setAttribute("data-exec-remove", res.id);
+            var title = $("[data-exec-title]", row);
+            if (title) title.textContent = res.name + " · v" + res.versie;
+            var open = $(".gl-v2-unit-doc-open", row);
+            if (open && res.url) open.href = res.url;
+        });
         list.addEventListener("click", function (e) {
             var existing = e.target.closest("[data-exec-remove]");
-            if (existing) {
-                var id = existing.getAttribute("data-exec-remove");
-                var del = $('[data-exec-delete="' + id + '"]');
-                if (del) del.disabled = false;
-                existing.closest("[data-exec-existing]").hidden = true;
+            if (!existing) return;
+            var pins = parseInt(existing.dataset.pins, 10) || 0;
+            var text = "“" + existing.dataset.name + "” wordt meteen en definitief verwijderd, met alle versies en de bestanden op de server." +
+                (pins ? " Let op: " + (pins === 1 ? "1 punt heeft een pin op dit plan en verliest" : pins + " punten hebben een pin op dit plan en verliezen") + " de plaats op het plan." : "");
+            deletePlan(existing, "uitvoering", existing.getAttribute("data-exec-remove"), "Uitvoeringsplan verwijderen?", text, function () {
+                existing.closest("[data-exec-existing]").remove();
                 updateDocBadge();
-                markDirty();
-                return;
-            }
+            });
         });
     }
 

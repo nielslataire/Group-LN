@@ -161,13 +161,15 @@
             checkAll.indeterminate = sel.length > 0 && sel.length < vis;
         }
     }
+    function notifySelection() { document.dispatchEvent(new CustomEvent("pt:selection")); }
+    function clearSelection() { allRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb) cb.checked = false; }); updateSelection(); notifySelection(); }
     body.addEventListener("change", function (e) { if (e.target.classList.contains("js-pt-check")) updateSelection(); });
     if (checkAll) checkAll.addEventListener("change", function () {
         appliedRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb) cb.checked = checkAll.checked; });
         updateSelection();
     });
     var selClear = $("#pt-sel-clear");
-    if (selClear) selClear.addEventListener("click", function () { allRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb) cb.checked = false; }); updateSelection(); });
+    if (selClear) selClear.addEventListener("click", clearSelection);
 
     function closePops() { $$(".gl-v2-pt-pop").forEach(function (p) { p.hidden = true; }); $$(".js-pt-pop").forEach(function (b) { b.classList.remove("is-open"); }); }
     document.addEventListener("click", function (e) {
@@ -247,6 +249,18 @@
         all: function () { return table ? allRows() : []; },
         checked: function () { return table ? selected() : []; },
         statusFilter: function () { return val("status"); },
+        // Voor de tabletlijst (gl-v2-punten-tablet.js): gefilterde rijen in de huidige volgorde, filters, sortering en selectie.
+        ordered: function () { return table ? table.rows({ search: "applied", order: "current" }).nodes().toArray() : []; },
+        value: val,
+        setFilter: function (k, v) { if (val(k) !== v) setFilter(k, v); },
+        isFiltered: function () { return !!search.value || Object.keys(filters).some(function (k) { return val(k) !== filters[k].def; }); },
+        reset: function () { search.value = ""; Object.keys(filters).forEach(function (k) { if (val(k) !== filters[k].def) setFilter(k, filters[k].def); }); apply(); },
+        sort: function (column, dir) { if (table) table.order([[column, dir]]).draw(); },
+        check: function (ids, on) {
+            allRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb && ids.indexOf(tr.dataset.id) >= 0) cb.checked = on; });
+            updateSelection(); notifySelection();
+        },
+        clearSelection: clearSelection,
         // "Status open · Verslag werfbezoek nr. 14": de filters die nu aanstaan, voor de ondertitel van de modal
         filtersText: function () {
             return Object.keys(filters).filter(function (k) { return val(k) !== filters[k].def; })

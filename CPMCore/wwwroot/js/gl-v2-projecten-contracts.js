@@ -29,6 +29,9 @@
         if (deleteModal) deleteModal.show();
     });
 
+    // ── Meldingen-tooltip — gedelegeerd op body, zodat ook rijen op een volgende tabelpagina werken. ──
+    new bootstrap.Tooltip(document.body, { selector: ".js-gl-v2-pc-alerts", customClass: "gl-v2-pc-alert-tip", trigger: "hover focus" });
+
     // ── Aannemerslijst-PDF — kolomkeuze als querystring, zelfde params als de legacy pagina. ────────
     var printBtn = document.getElementById("btnPrintSupplierList");
     if (printBtn) {

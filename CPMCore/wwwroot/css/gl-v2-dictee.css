@@ -1,0 +1,8 @@
+/* gl-v2 — microfoon bij de titel van een punt (gl-v2-dictee.js) */
+.gl-v2-dictee { width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: var(--gl-v2-primary-tint); color: var(--gl-v2-primary); font-size: 18px; cursor: pointer; }
+.gl-v2-dictee.is-recording { background: var(--gl-v2-danger); color: #fff; animation: gl-v2-dictee-pulse 1.2s ease-in-out infinite; }
+.gl-v2-dictee-note { color: var(--gl-v2-danger); }
+.gl-v2-dictee-note[hidden] { display: none; }
+@keyframes gl-v2-dictee-pulse { 50% { opacity: .65; } }
+@media (pointer: coarse) { .gl-v2-dictee { width: 38px; height: 38px; font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { .gl-v2-dictee.is-recording { animation: none; } }

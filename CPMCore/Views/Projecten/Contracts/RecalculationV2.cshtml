@@ -170,36 +170,7 @@
 
 @if (Model.CanWrite)
 {
-    @* Gedeeld contextmenu (.gl-v2-menu), positie/open/sluiten door gl-v2-shell.js — zelfde patroon als
-       Projecten/ChangeOrders/ChangeOrdersV2.cshtml se "+ Nieuw". Correctie 11/10/2026: het ontwerp
-       (42a) heeft bewust GEEN twee aparte "met contract"/"zonder contract"-items — één "Inkomende
-       factuur"-item, de keuze gebeurt in het formulier zelf (AddIncommingInvoiceV2, de segmented
-       "Met/Zonder contract"); plus het derde item uit het ontwerp, "Factuur inlezen (PDF)" (42e punt
-       06) — gaat naar dezelfde pagina (de PDF-dropzone zit daar al op), met focusUpload=true zodat de
-       pagina meteen naar de dropzone scrollt/focust i.p.v. een aparte intake-pagina te verzinnen. *@
-    <div class="gl-v2-menu" id="gln-nc-add-menu">
-        <a class="gl-v2-menu-item" href="@Url.Action("AddContract", "Projecten", new { projectid = Model.ProjectId })">
-            <i class="ph ph-file-text" aria-hidden="true"></i>
-            <span class="gl-v2-menu-item-text">
-                <span class="gl-v2-menu-item-label">Contract</span>
-                <span class="gl-v2-menu-item-sub">bedrag, borg, korting, betaaltermijn</span>
-            </span>
-        </a>
-        <a class="gl-v2-menu-item" href="@Url.Action("AddIncommingInvoice", "Projecten", new { projectid = Model.ProjectId, type = 0 })">
-            <i class="ph ph-receipt" aria-hidden="true"></i>
-            <span class="gl-v2-menu-item-text">
-                <span class="gl-v2-menu-item-label">Inkomende factuur</span>
-                <span class="gl-v2-menu-item-sub">met of zonder contract — je kiest in het formulier</span>
-            </span>
-        </a>
-        <a class="gl-v2-menu-item" href="@Url.Action("AddIncommingInvoice", "Projecten", new { projectid = Model.ProjectId, type = 0, focusUpload = true })">
-            <i class="ph ph-file-arrow-up" aria-hidden="true"></i>
-            <span class="gl-v2-menu-item-text">
-                <span class="gl-v2-menu-item-label">Factuur inlezen (PDF)</span>
-                <span class="gl-v2-menu-item-sub">herkent leverancier, bedrag en datum</span>
-            </span>
-        </a>
-    </div>
+    @await Html.PartialAsync("~/Views/Projecten/Partials/_RecalcAddMenuV2.cshtml", Model.ProjectId)
 }
 
 @section PageScripts

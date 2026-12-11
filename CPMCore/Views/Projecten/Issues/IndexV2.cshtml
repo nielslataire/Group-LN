@@ -24,6 +24,17 @@
     var critical = rows.Where(r => !r.IsClosed && r.Priority == 3).ToList();
     var overdue = rows.Count(r => r.Overdue);
     var openCount = rows.Count(r => !r.IsClosed);
+    var toSend = Count(ConstructionIssueStatus.PendingApproval) + Count(ConstructionIssueStatus.Approved);
+    // Statuswissels die het zijpaneel op tablet aanbiedt — zelfde overgangen als ProjectsIssues/StatusV2.
+    string NextJson(PuntRowV2 r)
+    {
+        var current = PuntenWeergave.Canon(r.Status);
+        var next = r.IsInternal
+            ? PuntenWeergave.NextEigen(current).Select(s => new { s = s.Status, l = s.Label }).ToList()
+            : PuntenWeergave.Next(current).Select(s => new { s = (int)s, l = s == ConstructionIssueStatus.Forwarded ? (current == (int)ConstructionIssueStatus.OnHold ? "Hervatten" : "Heropenen") : s == ConstructionIssueStatus.Rejected ? "Afwijzen" : PuntenWeergave.Label((int)s) }).ToList();
+        if (!r.IsInternal && current == (int)ConstructionIssueStatus.Reported) next.Add(new { s = (int)ConstructionIssueStatus.Forwarded, l = "Heropenen" });
+        return System.Text.Json.JsonSerializer.Serialize(next);
+    }
     var kpis = new List<GlV2KpiItemVm>
     {
         new() { Label = "Concept", HintInline = true, FilterKey = "status:8", Value = Count(ConstructionIssueStatus.Concept).ToString(), Hint = "nog niet ingediend", IconClass = "ph-pencil-simple-line" },
@@ -52,14 +63,16 @@
     <link rel="stylesheet" href="~/css/gl-v2-punt-plansheets-m.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-projecten-punten-mobile.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gl-v2-punt-spraak-m.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/gl-v2-dictee.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/gl-v2-projecten-punten-tablet.css" asp-append-version="true" />
 }
 @section PageActions
 {
     <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="pt-print"><i class="ph ph-printer" aria-hidden="true"></i><span>Afdrukken</span></button>
     @if (Model.CanWrite)
     {
-        <a class="gl-v2-btn gl-v2-btn-secondary" href="@Url.Action("SendV2", "ProjectsIssues", new { projectId = Model.ProjectId })"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i><span>Goedkeuren &amp; doorsturen</span></a>
-        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pt-new"><i class="ph ph-plus" aria-hidden="true"></i><span>Punt toevoegen</span></button>
+        <a class="gl-v2-btn gl-v2-btn-secondary" href="@Url.Action("SendV2", "ProjectsIssues", new { projectId = Model.ProjectId })"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i><span class="gl-v2-pt-long">Goedkeuren &amp; doorsturen</span><span class="gl-v2-pt-short">Doorsturen</span>@if (toSend > 0) { <span class="gl-v2-pt-sendcount">@toSend</span> }</a>
+        <button type="button" class="gl-v2-btn gl-v2-btn-primary js-pt-new"><i class="ph ph-plus" aria-hidden="true"></i><span>Punt<span class="gl-v2-pt-addmore"> toevoegen</span></span></button>
     }
 }
 @section MobileQuickActions
@@ -87,11 +100,13 @@
 @{ menuVm.Mode = GlV2ProjectMenuMode.Phone; }
 @await Html.PartialAsync("GlV2/_ProjectInnerMenuV2", menuVm)
 
-<div id="gl-v2-pt-root" data-send-url="@Url.Action("SendV2", "ProjectsIssues", new { projectId = Model.ProjectId })" data-edit-url="@Url.Action("EditV2", "ProjectsIssues", new { projectId = Model.ProjectId, id = 0 })" data-edit-data-url="@Url.Action("EditData", "ProjectsIssues", new { projectId = Model.ProjectId, id = 0 })" data-project-id="@Model.ProjectId" data-project-name="@Model.ProjectName" data-can-write="@(Model.CanWrite ? "1" : "0")"
+<div id="gl-v2-pt-root" data-send-url="@Url.Action("SendV2", "ProjectsIssues", new { projectId = Model.ProjectId })" data-edit-url="@Url.Action("EditV2", "ProjectsIssues", new { projectId = Model.ProjectId, id = 0 })" data-edit-data-url="@Url.Action("EditData", "ProjectsIssues", new { projectId = Model.ProjectId, id = 0 })" data-status-url="@Url.Action("StatusV2", "ProjectsIssues", new { projectId = Model.ProjectId, id = 0 })" data-plan-url="@Url.Action("PlanV2", "ProjectsIssues", new { projectId = Model.ProjectId })" data-project-id="@Model.ProjectId" data-project-name="@Model.ProjectName" data-can-write="@(Model.CanWrite ? "1" : "0")"
      data-issues-base="@Url.Action("Index", "ProjectsIssues", new { projectId = Model.ProjectId })"
      data-units="@System.Text.Json.JsonSerializer.Serialize(Model.Units.Select(u => new { id = u.Key, name = u.Value }))"
      data-verslagen="@System.Text.Json.JsonSerializer.Serialize(Model.Verslagen.Where(v => v.Open).Select(v => new { id = v.Id, name = v.Naam }))">
     @await Html.PartialAsync("GlV2/_KpiStrip", (IReadOnlyList<GlV2KpiItemVm>)kpis)
+
+    <div class="gl-v2-pttb-chips gl-v2-pttb-only" id="pttb-chips"></div>
 
     <div class="gl-v2-toolbar-card gl-v2-filters-card">
         <div class="gl-v2-filters-row">
@@ -105,6 +120,24 @@
             <button type="button" class="gl-v2-filters-toggle" id="pt-filters-toggle" aria-expanded="false" aria-controls="pt-filters-panel">
                 <i class="ph ph-funnel" aria-hidden="true"></i>Filters<span class="gl-v2-filters-toggle-count" id="pt-filters-count" hidden>0</span>
             </button>
+            <button type="button" class="gl-v2-pttb-toolbtn gl-v2-pttb-only js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="pttb-group-menu">
+                <i class="ph ph-stack" aria-hidden="true"></i><span id="pttb-group-label">Groeperen: geen</span>
+            </button>
+            <div class="gl-v2-menu" id="pttb-group-menu">
+                @foreach (var (key, label) in new[] { ("", "Niet groeperen"), ("contractor", "Per aannemer"), ("unit", "Per lot"), ("status", "Per status") })
+                {
+                    <button type="button" class="gl-v2-menu-item" data-pttb-group="@key">@label</button>
+                }
+            </div>
+            <button type="button" class="gl-v2-pttb-toolbtn gl-v2-pttb-only js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="pttb-sort-menu" aria-label="Sorteren">
+                <i class="ph ph-list-bullets" aria-hidden="true"></i>
+            </button>
+            <div class="gl-v2-menu" id="pttb-sort-menu">
+                @foreach (var (key, label) in new[] { ("1:desc", "Nieuwste eerst"), ("1:asc", "Oudste eerst"), ("7:asc", "Deadline"), ("6:asc", "Status"), ("5:asc", "Aannemer"), ("2:asc", "Lot") })
+                {
+                    <button type="button" class="gl-v2-menu-item" data-pttb-sort="@key">@label</button>
+                }
+            </div>
         </div>
         <div class="gl-v2-filters-panel" id="pt-filters-panel" hidden>
             <div class="gl-v2-filters-grid gl-v2-pt-filters-grid">
@@ -151,6 +184,20 @@
         </div>
     </div>
 
+    @* tablet (70k/70l/70m): regel "wat jij moet doen" en rijen op twee regels, gevuld door gl-v2-punten-tablet.js *@
+    <div class="gl-v2-pttb-todo gl-v2-pttb-only" id="pttb-todo" hidden>
+        <i class="ph ph-check" aria-hidden="true"></i>
+        <span id="pttb-todo-text"></span>
+        <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="pttb-todo-later">Later</button>
+        <button type="button" class="gl-v2-btn gl-v2-btn-primary" id="pttb-todo-check">Controleren</button>
+    </div>
+    <div class="gl-v2-pttb-list gl-v2-pttb-only" id="pttb-list"></div>
+    <button type="button" class="gl-v2-pttb-more gl-v2-pttb-only" id="pttb-more" hidden>Meer punten laden</button>
+    <div class="gl-v2-pttb-foot gl-v2-pttb-only">
+        <span id="pttb-foot-text"></span>
+        <button type="button" id="pttb-foot-clear" hidden>Filters wissen</button>
+    </div>
+
     @* gsm: kaartlijst (gl-v2-punt-mobile.js) i.p.v. de tabel *@
     <div class="gl-v2-pt-cards" id="pt-cards"></div>
 
@@ -178,7 +225,7 @@
                         var canon = PuntenWeergave.Canon(r.Status);
                         var word = PuntenWeergave.PriorityWord(r.Priority);
                         <tr class="gl-v2-pt-row @(r.IsClosed ? "is-closed" : "")" data-id="@r.Id" data-nr="@r.Nr" data-status="@canon" data-closed="@(r.IsClosed ? 1 : 0)"
-                            data-unit="@(r.UnitId ?? 0)" data-unitname="@r.UnitName" data-contractor="@(r.ContractorId ?? 0)" data-phase="@r.Phase"
+                            data-unit="@(r.UnitId ?? 0)" data-unitname="@r.UnitName" data-zone="@r.Zone" data-phaselabel="@r.PhaseLabel" data-contractorname="@r.Contractor" data-duelabel="@r.DueDate?.ToString("dd/MM", be)" data-next="@(Model.CanWrite ? NextJson(r) : "[]")" data-contractor="@(r.ContractorId ?? 0)" data-phase="@r.Phase"
                             data-due="@r.DueDate?.ToString("yyyy-MM-dd")" data-overdue="@(r.Overdue ? 1 : 0)" data-priority="@r.Priority" data-plan="@(r.HasPlan ? 1 : 0)" data-photo="@r.FirstPhotoUrl" data-verslagen="@r.VerslagIds"
                             data-href="@Url.Action("Details", "ProjectsIssues", new { projectId = Model.ProjectId, id = r.Id })"
                             data-search="@((r.Title + " " + r.NrLabel + " " + r.UnitName + " " + r.Zone + " " + r.Contractor).ToLowerInvariant())">
@@ -229,16 +276,19 @@
     <div class="gl-v2-pt-selectionbar" id="pt-selbar" hidden>
         <span class="gl-v2-pt-selbar-count"><b id="pt-sel-n">0</b> geselecteerd</span>
         <span class="gl-v2-pt-selbar-spacer"></span>
-        <button type="button" class="gl-v2-pt-selbar-action" data-op="approve"><i class="ph ph-check" aria-hidden="true"></i>Goedkeuren</button>
-        <button type="button" class="gl-v2-pt-selbar-action" data-op="send"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Doorsturen…</button>
+        <button type="button" class="gl-v2-pt-selbar-action gl-v2-pttb-only" data-pttb="remind"><i class="ph ph-envelope-simple" aria-hidden="true"></i>Herinnering</button>
+        <button type="button" class="gl-v2-pt-selbar-action gl-v2-pttb-only" data-pttb="print"><i class="ph ph-printer" aria-hidden="true"></i>Afdrukken</button>
+        <button type="button" class="gl-v2-pt-selbar-action gl-v2-pttb-only" data-pttb="more"><i class="ph ph-dots-three-outline" aria-hidden="true"></i>Meer</button>
+        <button type="button" class="gl-v2-pt-selbar-action gl-v2-pttb-extra" data-op="approve"><i class="ph ph-check" aria-hidden="true"></i>Goedkeuren</button>
+        <button type="button" class="gl-v2-pt-selbar-action gl-v2-pttb-extra" data-op="send"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Doorsturen…</button>
         <button type="button" class="gl-v2-pt-selbar-action js-pt-pop" data-pop="pt-pop-status"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Status…</button>
         <button type="button" class="gl-v2-pt-selbar-action js-pt-pop" data-pop="pt-pop-deadline"><i class="ph ph-calendar" aria-hidden="true"></i>Deadline…</button>
-        <button type="button" class="gl-v2-pt-selbar-action js-pt-pop" data-pop="pt-pop-verslag"><i class="ph ph-notebook" aria-hidden="true"></i>Aan verslag…</button>
+        <button type="button" class="gl-v2-pt-selbar-action gl-v2-pttb-extra js-pt-pop" data-pop="pt-pop-verslag"><i class="ph ph-notebook" aria-hidden="true"></i>Aan verslag…</button>
         <button type="button" class="gl-v2-pt-selbar-action js-pt-pop" data-pop="pt-pop-contractor"><i class="ph ph-hard-hat" aria-hidden="true"></i>Aannemer…</button>
         @if (Model.CanDelete)
         {
             <span class="gl-v2-pt-selbar-divider"></span>
-            <button type="button" class="gl-v2-pt-selbar-action is-danger" id="pt-sel-delete"><i class="ph ph-trash" aria-hidden="true"></i>Verwijderen</button>
+            <button type="button" class="gl-v2-pt-selbar-action gl-v2-pttb-extra is-danger" id="pt-sel-delete"><i class="ph ph-trash" aria-hidden="true"></i>Verwijderen</button>
         }
         <button type="button" class="gl-v2-pt-selbar-close" id="pt-sel-clear" aria-label="Selectie wissen"><i class="ph ph-x" aria-hidden="true"></i></button>
 
@@ -288,6 +338,53 @@
         <div id="pt-bulk-ids"></div>
     </form>
 }
+@* tablet: zijpaneel (71e) en donkere selectiekop (71d) *@
+<div class="gl-v2-pttb-side-scrim gl-v2-pttb-only" id="pttb-side-scrim" hidden></div>
+<aside class="gl-v2-pttb-side gl-v2-pttb-only" id="pttb-side" aria-labelledby="pttb-side-title" hidden>
+    <div class="gl-v2-pttb-side-head">
+        <div><small id="pttb-side-nr"></small><h2 id="pttb-side-title"></h2><p id="pttb-side-sub"></p></div>
+        <button type="button" id="pttb-side-close" aria-label="Sluiten"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="gl-v2-pttb-side-body">
+        <div class="gl-v2-pttb-side-meta"><span id="pttb-side-badge"></span><span id="pttb-side-due"></span></div>
+        <div class="gl-v2-pttb-side-photos" id="pttb-side-photos"></div>
+        <p class="gl-v2-pttb-side-desc" id="pttb-side-desc"></p>
+        @if (Model.CanWrite)
+        {
+            <div class="gl-v2-pttb-side-status" id="pttb-side-status" hidden>
+                <div class="gl-v2-pttb-side-status-list" id="pttb-side-status-list"></div>
+                <div class="gl-v2-pttb-side-reason" id="pttb-side-reason" hidden>
+                    <div class="gl-v2-field gl-v2-field-full"><label class="gl-v2-field-label" for="pttb-side-reason-input">Reden</label><div class="gl-v2-field-box"><input class="gl-v2-field-input" id="pttb-side-reason-input" maxlength="300" autocomplete="off" /></div></div>
+                    <button type="button" class="gl-v2-btn gl-v2-btn-primary" id="pttb-side-reason-ok">Bevestigen</button>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="gl-v2-pttb-side-foot">
+        <a class="gl-v2-btn gl-v2-btn-secondary" id="pttb-side-plan"><i class="ph ph-map-pin" aria-hidden="true"></i>Op plan</a>
+        @if (Model.CanWrite)
+        {
+            <button type="button" class="gl-v2-btn gl-v2-btn-secondary" id="pttb-side-status-btn">Status</button>
+            <button type="button" class="gl-v2-btn gl-v2-btn-secondary js-pt-edit" id="pttb-side-edit">Bewerken</button>
+        }
+        <a class="gl-v2-btn gl-v2-btn-primary" id="pttb-side-open">Openen</a>
+    </div>
+</aside>
+@if (Model.CanWrite)
+{
+    <div class="gl-v2-pttb-selhead gl-v2-pttb-only" id="pttb-selhead" hidden>
+        <button type="button" id="pttb-selhead-close" aria-label="Selectie wissen"><i class="ph ph-x" aria-hidden="true"></i></button>
+        <div><b id="pttb-selhead-n"></b><small id="pttb-selhead-sub"></small></div>
+        <button type="button" id="pttb-selhead-all"></button>
+        <button type="button" data-pttb="print" aria-label="Afdrukken"><i class="ph ph-printer" aria-hidden="true"></i></button>
+        <button type="button" class="is-primary" data-pttb="remind"><i class="ph ph-envelope-simple" aria-hidden="true"></i>Herinnering sturen</button>
+    </div>
+    @await Html.PartialAsync("GlV2/_ModalConfirm", new GlV2ModalConfirmVm
+    {
+        Id = "pt-remind-modal", Tone = GlV2ModalTone.Warning, IconClass = "ph-envelope-simple", Title = "Herinnering sturen?", Description = "De aannemers van de gekozen punten krijgen een herinnering per mail.",
+        ConfirmLabel = "Herinnering sturen", FormAction = Url.Action("Reminder", "ProjectsIssues", new { projectId = Model.ProjectId })!
+    })
+}
 @if (Model.CanDelete)
 {
     @await Html.PartialAsync("GlV2/_ModalConfirm", new GlV2ModalConfirmVm
@@ -312,8 +409,10 @@
     <script src="~/lib/vendor/pdfjs-3.11.174/pdf.min.js"></script>
     <script src="~/js/gl-v2-punt-planviewer.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-panel.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-dictee.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-plansheets-m.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-projecten-punten.js" asp-append-version="true"></script>
+    <script src="~/js/gl-v2-punten-tablet.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punten-print.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-mobile.js" asp-append-version="true"></script>
     <script src="~/js/gl-v2-punt-spraak-m.js" asp-append-version="true"></script>

@@ -24,6 +24,9 @@ Public Class ConstructionIssueUpsertBO
     Public Property ResponsiblePartyType As Integer
     Public Property ResponsiblePartyId As Integer?
 
+    ' Enkel bij ResponsiblePartyType Internal; leeg = de huidige persoon blijft.
+    Public Property AssignedUserId As Integer?
+
     <StringLength(200)>
     Public Property ResponsibleOtherName As String
 

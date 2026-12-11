@@ -1,0 +1,104 @@
+/* gl-v2 shell — Tablet (design-handoff punt 71 "Tablet componenten"). Bereik 768–1399.98px; liggend = vanaf 1024px, staand = eronder.
+   Laadt na alle andere shell-CSS. De linkerbalk (.gl-v2-rail, hoofdmenu) wordt hier bewust niet aangeraakt.
+   Gedrag (projectmenu open/dicht, snelacties-knop) staat in js/gl-v2-tablet.js. */
+
+.gl-v2 .gl-v2-pm-toggle,
+.gl-v2 .gl-v2-tb-qa,
+.gl-v2 .gl-v2-pm-tabclose,
+.gl-v2 .gl-v2-pm-scrim { display: none; }
+
+@media (min-width: 768px) and (max-width: 1399.98px) {
+    /* ── Kop (71d): 64 hoog, raakvlakken 44, titel 20, enkel de avatar ─────────────────────── */
+    .gl-v2 .gl-v2-topbar { min-height: 64px; gap: 10px; padding-left: 14px; padding-right: 14px; }
+    .gl-v2 .gl-v2-topbar:not(:has(.gl-v2-topbar-badges)):not(:has(.gl-v2-topbar-search)) { height: 64px; }
+    .gl-v2 .gl-v2-topbar-icon { display: none; }
+    .gl-v2 .gl-v2-topbar-title { font-size: 20px; }
+    .gl-v2 .gl-v2-topbar .breadcrumbs { font-size: 11px; }
+    .gl-v2 .gl-v2-topbar-back,
+    .gl-v2 .gl-v2-topbar-help-btn,
+    .gl-v2 .gl-v2-topbar .gl-v2-icon-btn,
+    .gl-v2 .gl-v2-topbar .gl-v2-topbar-bell { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+    .gl-v2 .gl-v2-topbar .gl-v2-btn { min-height: 44px; border-radius: 12px; }
+    .gl-v2 .gl-v2-topbar-userbox { padding: 0; gap: 0; border: 0; background: transparent; box-shadow: none; }
+    .gl-v2 .gl-v2-topbar-userbox .name,
+    .gl-v2 .gl-v2-topbar-userbox .gl-v2-userbox-caret { display: none; }
+    .gl-v2 .gl-v2-topbar-userbox .gl-v2-avatar { width: 44px; height: 44px; }
+
+    /* Knop om het projectmenu te openen, vooraan in de kop. Zichtbaarheid volgt de stand van het menu (zie verder). */
+    .gl-v2 .gl-v2-pm-toggle,
+    .gl-v2 .gl-v2-tb-qa {
+        width: 44px; height: 44px; flex: none; align-items: center; justify-content: center;
+        border: 1px solid var(--gl-v2-hairline); border-radius: 12px; background: var(--gl-v2-surface);
+        color: var(--gl-v2-primary); font-size: 19px; cursor: pointer;
+    }
+    .gl-v2 .gl-v2-tb-qa { display: inline-flex; }
+    .gl-v2 .gl-v2-tb-qa[aria-expanded="true"] { background: var(--gl-v2-primary-tint); border-color: var(--gl-v2-primary); }
+
+    /* ── Sectietabs (71d): 48 hoog, schuiven opzij ─────────────────────────────────────────── */
+    .gl-v2 .gl-v2-content .gl-v2-tabbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex-wrap: nowrap; }
+    .gl-v2 .gl-v2-content .gl-v2-tabbar-tab { min-height: 48px; white-space: nowrap; font-size: 14px; }
+
+    /* ── Projectmenu (71c): 232 breed met tekst i.p.v. de icoonkolom, rijen 44 ─────────────── */
+    .gl-v2 .gl-v2-project-menu-slot .gl-v2-pm-tablet { display: none; }
+    .gl-v2 .gl-v2-project-menu-slot .gl-v2-pm-desktop { display: flex; width: 232px; }
+    .gl-v2 .gl-v2-project-menu-slot .gl-v2-pm-compact-btn { display: none; }
+    .gl-v2 .gl-v2-project-menu-slot .gl-v2-pm-head-text { flex: 1; }
+    .gl-v2 .gl-v2-project-menu-slot .gl-v2-pm-tabclose {
+        display: flex; width: 44px; height: 44px; flex: none; margin: -6px -8px -6px 0; align-items: center; justify-content: center;
+        border: 1px solid var(--gl-v2-hairline); border-radius: 12px; background: var(--gl-v2-surface); color: var(--gl-v2-primary); cursor: pointer;
+    }
+    .gl-v2 .gl-v2-project-menu-slot .gl-v2-pm-search { height: 44px; }
+    .gl-v2 .gl-v2-project-menu-slot .gl-v2-pm-item { min-height: 44px; flex: none; font-size: 14px; }
+
+    /* ── Snelacties (71f "geen snelactiebalk"): de balk wordt een paneel onder de knop in de kop ── */
+    .gl-v2 .gl-v2-body > .gl-v2-mobile-quickactions { display: none; }
+    .gl-v2.is-qa-open .gl-v2-body > .gl-v2-mobile-quickactions {
+        display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+        position: fixed; top: 76px; right: 16px; left: auto; bottom: auto;
+        width: 260px; height: auto; max-height: calc(100dvh - 96px); overflow-y: auto; padding: 6px;
+        background: var(--gl-v2-surface); border-radius: var(--gl-v2-radius-lg); box-shadow: var(--gl-v2-shadow-flyout); z-index: 500;
+    }
+    .gl-v2.is-qa-open .gl-v2-body > .gl-v2-mobile-quickactions .gl-v2-mobile-quickaction:not([hidden]):not(.gl-v2-mobile-quickaction-extra) {
+        display: flex; flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px;
+        width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px;
+        background: transparent; color: var(--gl-v2-ink); font: 500 14px var(--gl-v2-font-sans); text-align: left; text-decoration: none;
+    }
+    .gl-v2.is-qa-open .gl-v2-body > .gl-v2-mobile-quickactions .gl-v2-mobile-quickaction:active { background: var(--gl-v2-primary-tint); }
+    .gl-v2.is-qa-open .gl-v2-body > .gl-v2-mobile-quickactions .gl-v2-mobile-quickaction[aria-disabled="true"] { opacity: .45; }
+    .gl-v2.is-qa-open .gl-v2-body > .gl-v2-mobile-quickactions .gl-v2-mobile-quickaction i { font-size: 19px; color: var(--gl-v2-primary); }
+    /* De ruimte die de balk onderaan of rechts innam, komt vrij voor de inhoud. */
+    .gl-v2 .gl-v2-body > .gl-v2-content.has-mobile-quickactions { padding-right: var(--gl-v2-content-pad-x); padding-bottom: var(--gl-v2-content-pad-y); }
+    .gl-v2 .gl-v2-quickactions-sheet { right: 0; }
+    /* Planning en Foto's verbergen hun balk zelf: daar ook geen knop. */
+    .gl-v2:has(#gl-v2-pl-card) .gl-v2-tb-qa,
+    .gl-v2:has(.gl-v2-dp-topbar-actions) .gl-v2-tb-qa { display: none; }
+
+    /* ── Meldingen (71e): 12px onder de kop, gecentreerd, max. 440 ─────────────────────────── */
+    .gl-v2 .gl-v2-toast-container { top: 84px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: min(440px, calc(100vw - 120px)); max-width: 440px; flex-direction: column; }
+}
+
+/* ── Liggend: menu vast open naast de inhoud. Planning en Op plan starten dicht, tenzij je het zelf opende. ── */
+@media (min-width: 1024px) and (max-width: 1399.98px) {
+    .gl-v2[data-pm="closed"] .gl-v2-project-menu-slot,
+    .gl-v2:not([data-pm="open"]):has(.gl-v2-project-menu.is-compact) .gl-v2-project-menu-slot,
+    .gl-v2:not([data-pm="open"]):has(#gl-v2-pl-card) .gl-v2-project-menu-slot { display: none; }
+    .gl-v2[data-pm="closed"] .gl-v2-pm-toggle,
+    .gl-v2:not([data-pm="open"]):has(.gl-v2-project-menu.is-compact) .gl-v2-pm-toggle,
+    .gl-v2:not([data-pm="open"]):has(#gl-v2-pl-card) .gl-v2-pm-toggle { display: inline-flex; }
+}
+
+/* ── Staand: menu dicht, ☰ opent het als overlay; de projectsecties staan als tabs onder de kop. ── */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .gl-v2 .gl-v2-pm-toggle { display: inline-flex; }
+    .gl-v2 .gl-v2-project-menu-slot { display: none; }
+    .gl-v2.is-pm-overlay .gl-v2-project-menu-slot {
+        display: block; position: fixed; top: 8px; left: var(--gl-v2-pm-left, 80px); height: calc(100vh - 16px); height: calc(100dvh - 16px); z-index: 1001;
+    }
+    .gl-v2.is-pm-overlay .gl-v2-project-menu-slot .gl-v2-pm-desktop { box-shadow: var(--gl-v2-shadow-flyout); }
+    .gl-v2.is-pm-overlay .gl-v2-pm-scrim { display: block; position: fixed; inset: 0; left: var(--gl-v2-pm-left, 80px); background: rgba(31, 42, 30, .4); z-index: 1000; }
+
+    .gl-v2 .gl-v2-content .gl-v2-project-menu { display: contents; }
+    .gl-v2 .gl-v2-content .gl-v2-tabbar.gl-v2-pm-tabs { display: flex; align-items: stretch; padding-top: 0; }
+    .gl-v2 .gl-v2-content > .gl-v2-project-menu:not(:first-child) > .gl-v2-pm-tabs { margin-top: 0; }
+    .gl-v2 .gl-v2-content .gl-v2-pm-tab-all { display: none; }   /* alle secties zitten achter ☰ */
+}

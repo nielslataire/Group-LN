@@ -114,7 +114,7 @@
     <a class="gl-v2-btn gl-v2-btn-secondary" href="@Url.Action("Index", "Inhoudingsplicht", new { herhaal = Model.BatchId })"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>Opnieuw selecteren</a>
     <a class="gl-v2-btn gl-v2-btn-secondary" href="@Url.Action("Pdf", "Inhoudingsplicht", new { id = Model.BatchId })" target="_blank" rel="noopener"><i class="ph ph-printer" aria-hidden="true"></i>Bewijs (PDF)</a>
     <div class="gl-v2-ip-more">
-        <button type="button" class="gl-v2-btn gl-v2-btn-secondary" data-ip-menu aria-haspopup="menu" aria-expanded="false" aria-label="Meer"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
+        <button type="button" class="gl-v2-btn gl-v2-btn-secondary" data-ip-menu aria-haspopup="menu" aria-expanded="false" aria-label="Meer"><i class="ph ph-dots-three-outline" aria-hidden="true"></i></button>
         <div class="gl-v2-ip-menu" role="menu" hidden>
             <a role="menuitem" href="@Url.Action("Bewijs", "Inhoudingsplicht", new { id = Model.BatchId })"><i class="ph ph-file-code" aria-hidden="true"></i><span>Bewijs (JSON)<small>ruw antwoord van de RSZ</small></span></a>
             @if (!string.IsNullOrEmpty(trace))

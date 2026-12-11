@@ -89,7 +89,10 @@ Rechtsboven in de sectie staat het totaal. Een ruimte zonder type kun je niet op
 ## 6. Documenten
 
 - **Verkoopplan**: één pdf voor de klant, zichtbaar in het portaal. Vervang of verwijder het bestand met de knoppen erbij.
+- Verwijder je een verkoopplan of uitvoeringsplan met de prullenbak, dan vraagt CPM eerst om te bevestigen. Daarna is het meteen en definitief weg, ook zonder **Opslaan**. Bij een uitvoeringsplan verdwijnen alle versies. Punten met een pin op dat plan verliezen hun plaats.
 - **Uitvoeringsplannen**: meerdere pdf's voor de werfleider. Geef elk plan een naam.
+
+Kreeg je een aangepast uitvoeringsplan? Klik bij dat plan op het knopje met de twee ronde pijlen (**Vervangen**) en kies het nieuwe bestand. Dat wordt meteen bewaard als nieuwe versie, ook zonder **Opslaan**. Staan er open punten op de vorige versie, dan vraagt CPM of je de pins wilt overzetten.
 
 Andere bestanden dan pdf worden geweigerd.
 

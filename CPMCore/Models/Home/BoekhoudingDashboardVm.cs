@@ -1,4 +1,5 @@
 ﻿using BOCore;
+using CPMCore.Helpers;
 using DALCore.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -405,8 +406,8 @@ public static class BoekhoudingDashboardBuilder
             }
         }
 
-        // ── Klaar om te factureren, deel 3: ondertekende wijzigingsopdrachten met een openstaand restbedrag ──
-        // Zelfde regels als InvoicingV2 (GetProjectInvoicableChangeOrders): Invoiceable, ondertekend (DateAgreement), klantenaccount, minstens
+        // ── Klaar om te factureren, deel 3: ondertekende wijzigingsopdrachten met een vrijgekomen deel ──
+        // Zelfde regels als InvoicingV2 (GetProjectInvoicableChangeOrders + WoFacturatieplan): Invoiceable, ondertekend (DateAgreement), klantenaccount, minstens
         // één detailregel die factureerbaar en nog niet gefactureerd is. Restbedrag per regel = totaal min wat al op een factuur (of proforma) staat.
         var allowedProjects = await db.Project.AsNoTracking()
             .Where(p => p.IssuerCompanyIdBuilder != null && allowed.Contains(p.IssuerCompanyIdBuilder.Value))
@@ -417,27 +418,15 @@ public static class BoekhoudingDashboardBuilder
             var projectIds = allowedProjects.Keys.ToList();
             var orders = await db.ChangeOrder.AsNoTracking()
                 .Where(m => m.Invoiceable && m.DateAgreement != null && m.ClientAccountId > 0
-                            && projectIds.Contains(m.ContractActivity.Contract.ProjectId)
+                            && projectIds.Contains(m.ProjectId)
                             && m.ChangeOrderDetail.Any(d => d.Invoicable != false && d.Invoiced != true))
-                .Select(m => new
-                {
-                    m.Id,
-                    m.PublicNumber,
-                    m.Subject,
-                    m.Description,
-                    ProjectId = m.ContractActivity.Contract.ProjectId,
-                    m.ClientAccountId,
-                    ClientName = m.ClientAccount.Name,
-                    m.ClientAccount.CompanyName,
-                    Deed = m.ClientAccount.DateDeedOfSale,
-                    Details = m.ChangeOrderDetail
-                        .Where(d => d.Invoicable != false && d.Invoiced != true)
-                        .Select(d => new { d.Id, d.Number, d.Price, d.Commission })
-                        .ToList()
-                })
+                .Include(m => m.ClientAccount)
+                .Include(m => m.ChangeOrderDetail)
+                .Include(m => m.ChangeOrderPaymentTerm)
+                .AsSplitQuery()
                 .ToListAsync(ct);
 
-            var detailIds = orders.SelectMany(o => o.Details.Select(d => d.Id)).ToList();
+            var detailIds = orders.SelectMany(o => o.ChangeOrderDetail.Select(d => d.Id)).ToList();
             var invoicedByDetail = detailIds.Count == 0
                 ? new Dictionary<int, decimal>()
                 : (await db.InvoicesDetails.AsNoTracking()
@@ -447,16 +436,20 @@ public static class BoekhoudingDashboardBuilder
                         .ToListAsync(ct))
                     .ToDictionary(x => x.DetailId, x => x.Amount);
 
+            // Enkel wat volgens het facturatieplan al vrijgekomen is, niet het hele restbedrag van de WO.
+            var triggers = await WoFacturatieplan.TermijnTriggersAsync(db, orders, ct);
+            var termsByOrder = orders.ToDictionary(o => o.Id, WoFacturatieplan.Termijnen);
+            var invoicedTerms = await WoFacturatieplan.GefactureerdeTermijnenAsync(db, termsByOrder.Values.SelectMany(l => l).Select(t => t.Id).ToList(), ct);
+
             foreach (var o in orders)
             {
-                var remaining = 0m;
-                foreach (var d in o.Details)
-                {
-                    var total = Math.Round(d.Number * d.Price * (1m + d.Commission / 100m), 2, MidpointRounding.AwayFromZero);
-                    invoicedByDetail.TryGetValue(d.Id, out var already);
-                    var rest = Math.Round(total - already, 2, MidpointRounding.AwayFromZero);
-                    if (rest > 0m) remaining += rest;
-                }
+                var lines = o.ChangeOrderDetail.Where(d => d.Invoicable != false)
+                    .Select(d => new { d.Id, Total = d.Number * d.Price * (1m + d.Commission / 100m) })
+                    .ToList();
+                var orderTotal = lines.Sum(l => l.Total);
+                var remaining = lines.Sum(l => WoFacturatieplan
+                    .OpenDelen(l.Id, l.Total, invoicedByDetail.GetValueOrDefault(l.Id), orderTotal, termsByOrder[o.Id], invoicedTerms, triggers)
+                    .Sum(x => x.Bedrag));
                 if (remaining <= 0m) continue;
 
                 var project = allowedProjects[o.ProjectId];
@@ -465,12 +458,12 @@ public static class BoekhoudingDashboardBuilder
                     acc = new BkToBillAccountVm
                     {
                         ClientAccountId = o.ClientAccountId,
-                        ClientName = !string.IsNullOrWhiteSpace(o.ClientName) ? o.ClientName! : o.CompanyName ?? "",
+                        ClientName = !string.IsNullOrWhiteSpace(o.ClientAccount.Name) ? o.ClientAccount.Name! : o.ClientAccount.CompanyName ?? "",
                         ProjectId = o.ProjectId,
                         ProjectName = project.ProjectName ?? "",
                         IssuerCompanyId = project.Issuer,
                         IssuerName = NameOf(project.Issuer),
-                        DeedDate = o.Deed
+                        DeedDate = o.ClientAccount.DateDeedOfSale
                     };
                     accounts[o.ClientAccountId] = acc;
                 }

@@ -106,6 +106,24 @@
             </div>
         </section>
 
+        @if (Model.Punten.Any())
+        {
+            <section class="gl-v2-section-card">
+                <div class="gl-v2-mt-panel-head"><span class="gl-v2-mt-eyebrow">MIJN WERFPUNTEN</span><span class="gl-v2-mt-muted">@Model.Punten.Count open</span></div>
+                @foreach (var p in Model.Punten)
+                {
+                    <a class="gl-v2-mt-dl gl-v2-mt-punt" href="@Url.Action("Details", "ProjectsIssues", new { projectId = p.ProjectId, id = p.Id })">
+                        <span class="gl-v2-mt-bar" style="background:@p.Kleur"></span>
+                        <span class="gl-v2-mt-dl-text">
+                            <span class="t">@p.Titel</span>
+                            <span class="m">@p.Nr · @p.Project@(p.Plaats == "" ? "" : " · " + p.Plaats)@if (p.InDeWacht) { <text> · in de wacht</text> }else if (p.Deadline != null) { <text> · <b class="@(p.TeLaat ? "is-late" : "")">@MtFormat.Datum(p.Deadline.Value)</b></text> }</span>
+                        </span>
+                        <i class="ph ph-caret-right" aria-hidden="true"></i>
+                    </a>
+                }
+            </section>
+        }
+
         @if (Model.Wachten.Any())
         {
             <section class="gl-v2-section-card">
