@@ -3802,6 +3802,13 @@ public partial class cpmRunningContext : DbContext
             entity.Property(e => e.GrondAgrarischPerc).HasColumnType("decimal(9, 6)");
             entity.Property(e => e.AktekostenPerAkte).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.OverigeVerkoopkosten).HasColumnType("decimal(18, 2)");
+            // Migratie 189 (recht van opstal)
+            entity.Property(e => e.OpstalAankoopprijsGrond).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OpstalCanonPerJaar).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OpstalVergoedingEenmalig).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OpstalAktekosten).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OpstalRegistratierechtPerc).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.OpstalAandeelTussen).HasColumnType("decimal(9, 6)");
 
             entity.HasOne(d => d.BudgetVersie).WithOne()
                 .HasForeignKey<BudgetParams>(d => d.BudgetVersieId)

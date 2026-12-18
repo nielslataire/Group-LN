@@ -183,9 +183,15 @@ namespace ServiceCore.Budget
             return await Task.FromResult(_unitService.UpdateUnitBudgetWaarden(versie.ProjectId, waarden));
         }
 
-        public async Task<BudgetVerkoopVoorstelBO> BerekenAsync(int budgetVersieId)
+        public Task<BudgetVerkoopVoorstelBO> BerekenAsync(int budgetVersieId) => BerekenAsync(budgetVersieId, null);
+
+        /// <summary>
+        /// Voorstel (geschatte verkoopprijzen). Bij een recht van opstal rekent het voorstel altijd op de klassieke aankoop (scenario A), dus inclusief de grond:
+        /// de verkoopprijs hangt niet af van hoe de grond verworven wordt. Daarom heeft <paramref name="scenario"/> geen invloed op de prijzen.
+        /// </summary>
+        public async Task<BudgetVerkoopVoorstelBO> BerekenAsync(int budgetVersieId, string scenario)
         {
-            var resultaat = await _berekening.BerekenAsync(budgetVersieId);
+            var resultaat = await _berekening.BerekenAsync(budgetVersieId, OpstalScenario.Klassiek);
             var p         = await _berekening.GetOrCreateParamsAsync(budgetVersieId);
             var oppResp   = _budgetService.GetBudgetOppervlaktes(budgetVersieId);
             var rijen     = oppResp.Success && oppResp.Values != null
@@ -355,20 +361,25 @@ namespace ServiceCore.Budget
             DALCore.Models.BudgetParams p,
             IReadOnlyList<BudgetOppervlaktesBO> rijen)
         {
+            var opstal = OpstalScenario.IsOpstal(p) && resultaat.Scenario != OpstalScenario.Klassiek;
             var bo = new BudgetVerkoopVoorstelBO
             {
                 BudgetVersieId = budgetVersieId,
                 DoelMargePerc  = p.DoelMargePerc  ?? 0m,
-                GrondMargePerc = p.GrondMargePerc ?? 0m
+                // Bij recht van opstal is de grond niet van ons: geen grondmarge, enkel bouwmarge.
+                GrondMargePerc = opstal ? 0m : (p.GrondMargePerc ?? 0m)
             };
 
             if (p.DoelMargePerc is null)
                 bo.Waarschuwingen.Add("Geen doelmarge ingesteld (Parameters of Instellingen > Bouwkost %): bouwwaarde = bouwkost zonder marge.");
-            if (!p.AankoopprijsGrond.HasValue || p.AankoopprijsGrond.Value == 0m)
+            if (!opstal && (!p.AankoopprijsGrond.HasValue || p.AankoopprijsGrond.Value == 0m))
                 bo.Waarschuwingen.Add("Aankoopprijs grond is 0: de grondwaarde bevat enkel de grondgebonden kosten.");
 
             // ── Kostprijs splitsen in grond en bouw ──────────────────────────
-            decimal grondAankoop  = p.AankoopprijsGrond ?? 0m;
+            // Bij opstal bepaalt het scenario hoeveel er aangekocht wordt: dat staat als post "Aankoopprijs grond" in het resultaat.
+            decimal grondAankoop  = opstal
+                ? resultaat.Grond.Where(g => string.Equals(g.Omschrijving, "Aankoopprijs grond", StringComparison.OrdinalIgnoreCase)).Sum(g => g.Bedrag)
+                : p.AankoopprijsGrond ?? 0m;
             // Opmeting en sondering zijn sinds migratie 092 percentages (posten in KostenOpBouw) maar blijven grondgebonden kosten
             decimal grondForfaits = (p.InfrastructuurForfait ?? 0m)
                 + resultaat.KostenOpBouw.Where(k => string.Equals(k.Omschrijving, "Opmeting", StringComparison.OrdinalIgnoreCase) || string.Equals(k.Omschrijving, "Sondering", StringComparison.OrdinalIgnoreCase)).Sum(k => k.Bedrag);

@@ -610,11 +610,8 @@ namespace CPMCore.Models.Projecten
         public bool WeatherStationMissing { get; set; }
         /// <summary>Het gekozen projectsjabloon met wat al toegepast is (E1); leeg als de gebruiker de planning niet mag wijzigen.</summary>
         public FacadeCore.ProjectSjabloonProjectKeuze? ProjectSjabloonKeuze { get; set; }
-        /// <summary>Samenvatting van de planning voor de kaart op het projectdetail (D3); leeg als er geen planning is of de gebruiker de planning niet mag zien.</summary>
-        public FacadeCore.PlanningKop? PlanningKop { get; set; }
-        public int PlanningAantalPlannings { get; set; }
-        /// <summary>Krappe en overschreden opleverdeadlines uit de planning (E5), onder de planningsregel.</summary>
-        public List<FacadeCore.PlanningDeadline> PlanningDeadlines { get; set; } = new();
+        /// <summary>De gebruiker mag de planning zien: het projectdetail toont dan de planningskaart, die apart laadt (PlanningKaartV2).</summary>
+        public bool ToonPlanningKaart { get; set; }
         /// <summary>De projectsjablonen waaruit gekozen kan worden als er nog geen keuze is.</summary>
         public List<FacadeCore.ProjectSjabloonKeuze> SjabloonOpties { get; set; } = new();
         private int _workingdaysleft;
@@ -769,5 +766,17 @@ namespace CPMCore.Models.Projecten
         // reistijd
         public string Place { get; set; }
         public string Duration { get; set; }
+    }
+}
+
+namespace CPMCore.Models.Projecten
+{
+    /// <summary>Gegevens voor de planningskaart op het projectdetail (apart geladen).</summary>
+    public class ProjectPlanningKaartVm
+    {
+        public int ProjectId { get; set; }
+        public FacadeCore.PlanningKop? Kop { get; set; }
+        public int Aantal { get; set; }
+        public List<FacadeCore.PlanningDeadline> Deadlines { get; set; } = new();
     }
 }

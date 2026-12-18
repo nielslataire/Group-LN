@@ -25,6 +25,8 @@ public class PuntRowV2
     public DateOnly? DueDate { get; set; }
     public bool Overdue { get; set; }
     public int Sent { get; set; }
+    /// <summary>Al naar de aannemer gestuurd: bepaalt waar "terug" uit Afgewezen of In de wacht naartoe gaat.</summary>
+    public bool WasSent { get; set; }
     public int PhotoCount { get; set; }
     public string? FirstPhotoUrl { get; set; }
     public string NrLabel => "P-" + Nr.ToString("000");
@@ -123,6 +125,7 @@ public class PuntDetailV2Vm
     public double PlanY { get; set; }
     public List<PuntHistoriekItemV2> History { get; set; } = new();
     public int Reminders { get; set; }
+    public bool WasSent { get; set; }
     /// <summary>Statussen waar de werfleider het punt vanuit de huidige status naartoe kan zetten.</summary>
     public List<(int Status, string Label)> NextStatuses { get; set; } = new();
 }
@@ -186,6 +189,7 @@ public class PuntPinV2
 {
     /// <summary>Punt voor een interne gebruiker (eigen statusverloop).</summary>
     public bool Own { get; set; }
+    public bool Sent { get; set; }
     public int Id { get; set; }
     public string Nr { get; set; } = "";
     public string Title { get; set; } = "";

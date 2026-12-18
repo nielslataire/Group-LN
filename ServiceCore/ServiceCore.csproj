@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ServiceCore.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\BOCore\BOCore.vbproj" />
     <ProjectReference Include="..\DALCore\DALCore.csproj" />
     <ProjectReference Include="..\FacadeCore\FacadeCore.csproj" />

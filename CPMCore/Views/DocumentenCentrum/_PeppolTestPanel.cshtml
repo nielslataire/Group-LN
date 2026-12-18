@@ -1,0 +1,78 @@
+@model FacadeCore.IncomingInvoiceDetailVm
+@{
+    var st = (CPMCore.Controllers.DocumentenCentrumController.PeppolTestStatusVm)ViewBag.PeppolTest;
+    var canWrite = ViewBag.CanWriteDocumentCenter is bool w && w;
+    var geboekt = st.Status == "TEST";
+}
+
+<div class="card mb-3 dc-intel-card" style="border-left-color:@(geboekt ? "#16a34a" : "#2563eb");">
+    <div class="card-body py-2 px-3">
+        <div class="dc-intel-title"><i class="bx bx-transfer me-1"></i>Peppol-factuur: boeken in testdossier</div>
+
+        @if (geboekt)
+        {
+            <div class="small mb-2">
+                <span class="badge bg-success">Geboekt in het testdossier</span>
+                Dagboek <strong>@st.Dagboek</strong>, nummer <strong>@st.Nummer</strong>@(st.GeboektOp.HasValue ? $" op {st.GeboektOp.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "").
+            </div>
+            <div class="small text-muted mb-2">Verwijder de boeking in Octopus zelf (testdossier) als je ze opnieuw wil boeken en gebruik daarna <em>Boeking vergeten</em>.</div>
+        }
+        else if (st.Status == "TEST-MISLUKT" || st.Status == "TEST-BEZIG")
+        {
+            <div class="small text-danger mb-2"><i class="bx bx-error-circle me-1"></i>De vorige poging om te boeken is mislukt of onduidelijk gebleven. Kijk eerst in het testdossier of de boeking er staat (dagboek @st.Dagboek, nummer @st.Nummer) voor je opnieuw boekt.</div>
+        }
+        else if (!st.Geconfigureerd)
+        {
+            <div class="small text-muted mb-2">Het testdossier is nog niet ingesteld (PeppolTest in de gebruikersgeheimen).</div>
+        }
+
+        @if (canWrite)
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @if (!geboekt && st.Geconfigureerd)
+                {
+                    <a class="btn btn-sm btn-primary" asp-action="PeppolTestBoeken" asp-route-id="@Model.Id"><i class="bx bx-transfer me-1"></i>Boeken in testdossier</a>
+                }
+                @if (st.Status != null && st.Status.StartsWith("TEST"))
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#peppolVergeetModal">Boeking vergeten</button>
+                }
+                <form method="post" asp-action="PeppolTestWisGeheugen" asp-route-id="@Model.Id" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Onthouden keuzes leverancier wissen</button>
+                </form>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#peppolVerwijderModal"><i class="bx bx-trash me-1"></i>Document verwijderen</button>
+            </div>
+        }
+    </div>
+</div>
+
+@if (canWrite)
+{
+    <div class="modal fade" id="peppolVergeetModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content">
+            <form method="post" asp-action="PeppolTestVergeet" asp-route-id="@Model.Id">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title">Boeking vergeten?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body small">CPM vergeet dat dit document geboekt is, zodat je het opnieuw kan boeken. In het Octopus-testdossier verandert niets: verwijder de boeking (dagboek @st.Dagboek, nummer @st.Nummer) daar zelf.</div>
+                <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annuleren</button><button type="submit" class="btn btn-sm btn-primary">Boeking vergeten</button></div>
+            </form>
+        </div></div>
+    </div>
+    <div class="modal fade" id="peppolVerwijderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content">
+            <form method="post" asp-action="PeppolVerwijderen" asp-route-id="@Model.Id">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h5 class="modal-title">Document verwijderen?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body small">
+                    Dit document en de bijlagen (PDF en xml) worden uit CPM verwijderd. Je kan het xml-bestand daarna opnieuw inlezen.
+                    @if (geboekt)
+                    {
+                        <div class="alert alert-warning mt-2 mb-0">De boeking in het Octopus-testdossier (dagboek @st.Dagboek, nummer @st.Nummer) blijft staan. Verwijder ze daar zelf.</div>
+                    }
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annuleren</button><button type="submit" class="btn btn-sm btn-danger">Verwijderen</button></div>
+            </form>
+        </div></div>
+    </div>
+}

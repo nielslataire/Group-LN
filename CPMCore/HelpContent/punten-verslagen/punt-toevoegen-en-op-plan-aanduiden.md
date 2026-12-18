@@ -94,6 +94,7 @@ Standaard zie je alleen de open punten. Afgesloten en afgewezen punten staan uit
 ### Zoomen, bekijken en verplaatsen
 
 1. Zoom met het scrollwiel of met de knoppen plus en min. Op een aanraakscherm zoom je met twee vingers.
+   Je kunt tot 1200% inzoomen. Het stuk dat je ziet blijft scherp, ook bij grote plannen. Na het schuiven duurt het heel even voor het scherpe beeld er staat.
 2. Sleep het plan om een ander deel te zien.
 3. Klik op een pin om het punt te bekijken.
 4. Wil je een punt verplaatsen, sleep dan de pin. Op een aanraakscherm houd je de pin eerst even ingedrukt. De nieuwe plaats wordt meteen bewaard. Een afgesloten punt kun je niet verslepen.

@@ -17,6 +17,11 @@ namespace CPMCore.Models.Budget
 
         public BudgetResultaatBO Resultaat { get; set; }
 
+        /// <summary>Recht van opstal: alle scenario's (A, B, tussenscenario, C) naast elkaar. Leeg zonder opstal.</summary>
+        public System.Collections.Generic.List<BudgetResultaatBO> Scenarios { get; set; } = new();
+        /// <summary>Resultaat per scenariocode (A/B/T/C), in bedrag en % van de totale verkoop.</summary>
+        public System.Collections.Generic.Dictionary<string, ServiceCore.Budget.OpstalScenario.ScenarioWinst> ScenarioWinsten { get; set; } = new();
+
         public decimal TotaalBouwAlternatief { get; set; }
         public decimal TotaalBouwNacalc      { get; set; }
         public decimal GewogenFactor         { get; set; }

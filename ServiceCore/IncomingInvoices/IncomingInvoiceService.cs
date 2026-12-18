@@ -401,6 +401,152 @@ namespace ServiceCore.IncomingInvoices
             return await GetByIdAsync(entity.Id, ct);
         }
 
+        public async Task<IncomingInvoiceDetailVm> UploadUblAsync(UploadUblRequest request, CancellationToken ct = default)
+        {
+            UblFactuur ubl;
+            try { ubl = UblInvoiceParser.Parse(request.XmlContent); }
+            catch (Exception ex) when (ex is System.Xml.XmlException or FormatException or ArgumentException)
+            {
+                throw new InvoiceUploadException($"Dit bestand is geen leesbare UBL-factuur: {ex.Message}");
+            }
+
+            var type = ubl.IsCreditnota ? "CreditNote" : "Invoice";
+
+            // Hetzelfde document twee keer inlezen mag niet: leverancier + nummer + type, binnen hetzelfde facturatiebedrijf.
+            if (!string.IsNullOrWhiteSpace(ubl.Nummer) && !string.IsNullOrWhiteSpace(ubl.LeverancierBtw))
+            {
+                var bestaand = await _db.IncommingInvoices
+                    .Where(i => i.IssuerCompanyId == request.IssuerCompanyId
+                             && i.SupplierVatNumber == ubl.LeverancierBtw
+                             && i.ExternalId == ubl.Nummer
+                             && i.DocumentType == type)
+                    .Select(i => (int?)i.Id).FirstOrDefaultAsync(ct);
+                if (bestaand != null)
+                    throw new InvoiceUploadException($"Dit document is al ingelezen (factuur {ubl.Nummer} van {ubl.LeverancierNaam}).", bestaand);
+            }
+
+            var notities = new List<string>();
+            var issuerBtw = await _db.IssuerCompany.Where(c => c.Id == request.IssuerCompanyId).Select(c => c.VatNumber).FirstOrDefaultAsync(ct);
+            if (ubl.KlantBtw != null && UblInvoiceParser.NormaliseerBtw(issuerBtw) is { } eigen && eigen != ubl.KlantBtw)
+                notities.Add($"Let op: de factuur is gericht aan {ubl.KlantNaam} ({ubl.KlantBtw}), niet aan het gekozen facturatiebedrijf.");
+            if (ubl.Verlegging) notities.Add("Verlegging van heffing: de leverancier rekent geen btw aan.");
+            if (!string.IsNullOrWhiteSpace(ubl.VerwijstNaarFactuur)) notities.Add($"Verwijst naar factuur {ubl.VerwijstNaarFactuur}.");
+            notities.AddRange(ubl.Waarschuwingen);
+
+            var nu = DateTime.UtcNow;
+            var entity = new IncommingInvoices
+            {
+                IssuerCompanyId = request.IssuerCompanyId,
+                SupplierName = ubl.LeverancierNaam,
+                SupplierVatNumber = ubl.LeverancierBtw,
+                DocumentType = type,
+                Date = ubl.Factuurdatum ?? DateOnly.FromDateTime(DateTime.Today),
+                DueDate = ubl.Vervaldatum,
+                ExternalId = ubl.Nummer,
+                Price = ubl.Totaal,
+                NetAmount = ubl.Netto,
+                VatAmount = ubl.Btw,
+                CurrencyCode = ubl.Valuta,
+                PaymentReference = ubl.BetalingsMededeling,
+                SupplierIban = ubl.LeverancierIban,
+                SupplierReference = ubl.BestelReferentie,
+                Source = "PeppolUbl",
+                StatusId = IncomingInvoiceStatus.New,
+                CostContextType = BOCore.CostContextType.Unknown,
+                Notes = notities.Count > 0 ? string.Join("\n", notities) : null,
+                CreatedAt = nu,
+                UpdatedAt = nu
+            };
+            // De factuurregels uit het xml, zodat de verrijking en de weergave echte omschrijvingen hebben.
+            foreach (var regel in ubl.Regels.Where(r => !string.IsNullOrWhiteSpace(r.Omschrijving)))
+                entity.IncommingInvoiceDetail.Add(new IncommingInvoiceDetail { Description = regel.Omschrijving, Price = regel.Netto, Type = 0m });
+            _db.IncommingInvoices.Add(entity);
+
+            // Het originele xml blijft bewaard (de verrijking leest de regels eruit), de PDF komt er apart bij voor de weergave en voor Octopus.
+            var basisNaam = System.IO.Path.GetFileNameWithoutExtension(request.FileName ?? "factuur");
+            _db.IncomingInvoiceAttachments.Add(new IncomingInvoiceAttachments
+            {
+                IncomingInvoice = entity,
+                FileName = string.IsNullOrWhiteSpace(request.FileName) ? basisNaam + ".xml" : request.FileName,
+                ContentType = "application/xml",
+                AttachmentType = "UBL",
+                Content = request.XmlContent,
+                FileSizeBytes = request.XmlContent.Length,
+                CreatedAt = nu
+            });
+            var heeftLossePdf = request.PdfContent is { Length: > 0 };
+            if (heeftLossePdf)
+            {
+                _db.IncomingInvoiceAttachments.Add(new IncomingInvoiceAttachments
+                {
+                    IncomingInvoice = entity,
+                    FileName = string.IsNullOrWhiteSpace(request.PdfFileName) ? basisNaam + ".pdf" : request.PdfFileName,
+                    ContentType = "application/pdf",
+                    AttachmentType = "PDF",
+                    Content = request.PdfContent,
+                    FileSizeBytes = request.PdfContent.Length,
+                    CreatedAt = nu
+                });
+            }
+            foreach (var b in ubl.Bijlagen)
+            {
+                var isPdf = b == ubl.Pdf;
+                if (isPdf && heeftLossePdf) continue;   // de losse PDF vervangt de ingebedde
+                _db.IncomingInvoiceAttachments.Add(new IncomingInvoiceAttachments
+                {
+                    IncomingInvoice = entity,
+                    FileName = b.FileName,
+                    ContentType = b.ContentType,
+                    AttachmentType = isPdf ? "PDF" : "Other",
+                    Content = b.Content,
+                    FileSizeBytes = b.Content.Length,
+                    CreatedAt = nu
+                });
+            }
+            await _db.SaveChangesAsync(ct);
+            _logger.LogInformation("UBL-upload: IncomingInvoice {Id} aangemaakt door {User}.", entity.Id, request.UploadedBy);
+
+            if (_retainment is { IsConfigured: true } && !string.IsNullOrWhiteSpace(entity.SupplierVatNumber))
+            {
+                try
+                {
+                    await _retainment.EnsureCheckedAsync(new RetainmentCheckInput { SupplierName = entity.SupplierName, Identifier = entity.SupplierVatNumber }, entity.Id, request.UploadedBy, ct);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Controle inhoudingsplicht voor UBL-factuur {Id} mislukt.", entity.Id);
+                }
+            }
+
+            return await GetByIdAsync(entity.Id, ct);
+        }
+
+        public async Task DeleteUblAsync(int incomingInvoiceId, CancellationToken ct = default)
+        {
+            var inv = await _db.IncommingInvoices.FirstOrDefaultAsync(i => i.Id == incomingInvoiceId, ct)
+                ?? throw new InvoiceUploadException("Dit document bestaat niet meer.");
+            if (inv.Source != "PeppolUbl")
+                throw new InvoiceUploadException("Enkel ingelezen Peppol-facturen kunnen hier verwijderd worden.");
+            if (await _db.IncommingInvoiceInhouding.AnyAsync(h => h.IncommingInvoiceId == incomingInvoiceId, ct))
+                throw new InvoiceUploadException("Er is een inhouding op dit document geregistreerd. Verwijder die eerst.");
+
+            _db.IncomingInvoiceAttachments.RemoveRange(_db.IncomingInvoiceAttachments.Where(a => a.IncomingInvoiceId == incomingInvoiceId));
+            _db.IncomingInvoiceEnrichment.RemoveRange(_db.IncomingInvoiceEnrichment.Where(e => e.IncomingInvoiceId == incomingInvoiceId));
+            _db.IncomingInvoiceWarning.RemoveRange(_db.IncomingInvoiceWarning.Where(w => w.IncomingInvoiceId == incomingInvoiceId));
+            _db.IncommingInvoiceDetail.RemoveRange(_db.IncommingInvoiceDetail.Where(d => d.IncommingInvoiceId == incomingInvoiceId));
+            // De controle van de inhoudingsplicht blijft als bewijs bestaan, maar hangt niet meer aan dit document.
+            foreach (var c in await _db.SupplierRetainmentCheck.Where(c => c.IncomingInvoiceId == incomingInvoiceId).ToListAsync(ct))
+                c.IncomingInvoiceId = null;
+            _db.IncommingInvoices.Remove(inv);
+            try { await _db.SaveChangesAsync(ct); }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogWarning(ex, "Verwijderen van UBL-factuur {Id} mislukt.", incomingInvoiceId);
+                throw new InvoiceUploadException("Het document kon niet verwijderd worden omdat er nog iets aan gekoppeld is.");
+            }
+            _logger.LogInformation("UBL-factuur {Id} verwijderd.", incomingInvoiceId);
+        }
+
         private async Task EnrichWithContractDataAsync(List<IncomingInvoiceListItemVm> items, CancellationToken ct)
         {
             var contractIds = items
@@ -643,6 +789,9 @@ namespace ServiceCore.IncomingInvoices
             ProjectName = entity.Project?.ProjectName,
             ContractId = entity.ContractId,
             Notes = entity.Notes,
+            PaymentReference = entity.PaymentReference,
+            SupplierIban = entity.SupplierIban,
+            SupplierReference = entity.SupplierReference,
             OctopusExternalId = entity.OctopusExternalId,
             SyncedAt = entity.SyncedAt,
             SyncError = entity.SyncError,

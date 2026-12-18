@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -36,6 +36,7 @@ namespace DALCore.Models
             ConfigureDossierEntities(modelBuilder);
             ConfigureWerfverslagEntities(modelBuilder);
             ConfigureBorgEntities(modelBuilder);
+            ConfigurePeppolEntities(modelBuilder);
             ConfigureVerkoopEntities(modelBuilder);
             ConfigureRecurringInvoiceEntities(modelBuilder);
             ConfigureRetainmentEntities(modelBuilder);

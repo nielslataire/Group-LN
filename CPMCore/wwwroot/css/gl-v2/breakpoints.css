@@ -147,6 +147,10 @@
     .gl-v2-hamburger, .gl-v2-topbar-back { width: 44px; height: 44px; border: 0; border-radius: 0; background: transparent; position: relative; }
     .gl-v2-hamburger::before, .gl-v2-topbar-back::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38); }
     .gl-v2-hamburger:active::before, .gl-v2-topbar-back:active::before { background: rgba(255, 255, 255, .14); }
+    /* Op een aanraakscherm blijft :hover/:focus na een tik hangen: de desktopstijl (lichte tint + rand) werd dan een wit vierkant op de groene topbar.
+       Op gsm blijft de knop een ring; enkel :active vult hem licht. */
+    .gl-v2 .gl-v2-topbar-back:hover, .gl-v2 .gl-v2-topbar-back:focus, .gl-v2 .gl-v2-topbar-back:focus-visible,
+    .gl-v2 .gl-v2-hamburger:hover, .gl-v2 .gl-v2-hamburger:focus, .gl-v2 .gl-v2-hamburger:focus-visible { background: transparent; border-color: transparent; color: var(--gl-v2-surface); outline: none; }
     .gl-v2-hamburger i, .gl-v2-topbar-back i { position: relative; }
     .gl-v2-topbar-icon { display: none; }
     .gl-v2-topbar-title { color: var(--gl-v2-surface); font-size: 19px; line-height: 1.2; }

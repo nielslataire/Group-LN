@@ -25,6 +25,17 @@ public partial class ProjectsIssuesController
         ViewData["BreadcrumbNode"] = leaf == null ? punten : new MvcBreadcrumbNode(leafAction ?? "Index", "ProjectsIssues", leaf) { Parent = punten, RouteValues = new { projectId } };
     }
 
+    /// <summary>De inhoud van de puntenlijst (KPI's, filters, tabel, selectiebalk, modals), apart geladen door het raamwerk van Index (gl-v2-lazy).</summary>
+    [HttpGet("IndexInhoudV2")]
+    public async Task<IActionResult> IndexInhoudV2(int projectId)
+    {
+        var projectName = await _db.Project.Where(x => x.ProjectId == projectId).Select(x => x.ProjectName).FirstOrDefaultAsync() ?? $"Project {projectId}";
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var vm = await BuildIndexV2(projectId, projectName);
+        CPMCore.Services.Diagnostics.RequestTiming.Current?.Mark("build", sw.ElapsedMilliseconds);
+        return PartialView("~/Views/Projecten/Issues/Partials/_PuntenInhoudV2.cshtml", vm);
+    }
+
     private async Task<PuntenIndexV2Vm> BuildIndexV2(int projectId, string projectName)
     {
         var ps = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
@@ -81,8 +92,9 @@ public partial class ProjectsIssuesController
                 StatusTone = PuntenWeergave.Tone(i.Status),
                 IsClosed = closed,
                 DueDate = i.DueDate,
-                Overdue = !closed && i.Status != (int)ConstructionIssueStatus.OnHold && i.DueDate.HasValue && i.DueDate.Value < today,
+                Overdue = !closed && i.Status != (int)ConstructionIssueStatus.OnHold && i.Status != (int)ConstructionIssueStatus.Concept && i.Status != (int)ConstructionIssueStatus.Approved && i.DueDate.HasValue && i.DueDate.Value < today,
                 Sent = sent.GetValueOrDefault(i.Id),
+                WasSent = i.LastSentDate.HasValue || sent.GetValueOrDefault(i.Id) > 0,
                 VerslagIds = verslagBy.GetValueOrDefault(i.Id) ?? "",
                 PhotoCount = ph?.Count ?? 0,
                 FirstPhotoUrl = ph is { Count: > 0 } ? GetSignedAssetUrlByFileName(ph[0].FileId, "pictures") : null,
@@ -229,8 +241,9 @@ public partial class ProjectsIssuesController
             PlanY = (double)(issue.PlanYnormalized ?? 0),
             History = history,
             Reminders = notifications.Count,
+            WasSent = issue.LastSentDate.HasValue || notifications.Count > 0,
             NextStatuses = issue.AssignedUserId.HasValue ? PuntenWeergave.NextEigen(issue.Status).ToList()
-                : PuntenWeergave.Next(issue.Status).Select(s => ((int)s, PuntenWeergave.Label((int)s))).ToList(),
+                : PuntenWeergave.Next(issue.Status, issue.LastSentDate.HasValue || notifications.Count > 0).Select(s => ((int)s, PuntenWeergave.Label((int)s))).ToList(),
         };
     }
 
@@ -359,7 +372,7 @@ public partial class ProjectsIssuesController
         var reopen = newStatus == (int)ConstructionIssueStatus.Forwarded && (current == (int)ConstructionIssueStatus.Reported || current == (int)ConstructionIssueStatus.OnHold);
         var allowed = issue.AssignedUserId.HasValue
             ? PuntenWeergave.NextEigen(current).Any(s => s.Status == newStatus)
-            : reopen || PuntenWeergave.Next(current).Any(s => (int)s == newStatus);
+            : reopen || PuntenWeergave.Next(current, issue.LastSentDate.HasValue).Any(s => (int)s == newStatus);
         if (!allowed) return Json(new { ok = false, error = "Die status kan hier niet. Herlaad de pagina." });
         if (newStatus == (int)ConstructionIssueStatus.Rejected && string.IsNullOrWhiteSpace(reason)) return Json(new { ok = false, error = "Geef een reden voor de aannemer." });
 
@@ -580,7 +593,7 @@ public partial class ProjectsIssuesController
             {
                 Id = i.Id, Nr = row.NrLabel, Title = row.Title, PlanKey = planKey, Page = i.PlanPageNumber ?? 1, X = (double)i.PlanXnormalized!.Value, Y = (double)i.PlanYnormalized!.Value,
                 Status = PuntenWeergave.Canon(i.Status), StatusLabel = row.StatusLabel, StatusTone = row.StatusTone, Closed = row.IsClosed,
-                Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Own = row.IsInternal, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
+                Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Own = row.IsInternal, Sent = row.WasSent, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
                 Url = Url.Action(nameof(Details), "ProjectsIssues", new { projectId, id = i.Id })!,
                 Mine = !string.IsNullOrEmpty(userId) && i.CreatedByUserId == userId,
                 Created = Created(i),
@@ -743,6 +756,42 @@ public partial class ProjectsIssuesController
         return RedirectToAction(nameof(Details), new { projectId, id });
     }
 
+    /// <summary>Bulk-statuswijziging met dezelfde overgangsregels als de losse statusknop; elke wijziging komt als statusregel in de historiek.
+    /// Punten waarvoor de overgang niet mag (bv. al doorgestuurd of afgesloten) blijven ongemoeid.</summary>
+    private async Task<IActionResult> BulkStatusV2(int projectId, List<int> issueIds, int newStatus, bool approveOnly, string? reason, string? userId)
+    {
+        var ids = issueIds.Distinct().ToList();
+        var issues = await _db.ConstructionIssue.AsNoTracking().Where(i => i.ProjectId == projectId && ids.Contains(i.Id))
+            .Select(i => new { i.Id, i.Status, i.AssignedUserId, i.LastSentDate }).ToListAsync();
+        var needsReason = newStatus == (int)ConstructionIssueStatus.Rejected;
+        if (needsReason && string.IsNullOrWhiteSpace(reason)) { AddMessage("error", "Geef een reden voor de aannemer.", "Fout"); return RedirectToAction(nameof(Index), new { projectId }); }
+        if (newStatus == (int)ConstructionIssueStatus.OnHold) { AddMessage("error", "Gebruik 'In de wacht' met een reden.", "Fout"); return RedirectToAction(nameof(Index), new { projectId }); }
+
+        int done = 0;
+        foreach (var i in issues)
+        {
+            var current = PuntenWeergave.Canon(i.Status);
+            bool allowed;
+            if (approveOnly)
+                allowed = !i.AssignedUserId.HasValue && (current == (int)ConstructionIssueStatus.Concept || current == (int)ConstructionIssueStatus.PendingApproval);
+            else if (i.AssignedUserId.HasValue)
+                allowed = PuntenWeergave.NextEigen(current).Any(s => s.Status == newStatus);
+            else
+            {
+                var reopen = newStatus == (int)ConstructionIssueStatus.Forwarded && (current == (int)ConstructionIssueStatus.Reported || current == (int)ConstructionIssueStatus.OnHold);
+                allowed = reopen || PuntenWeergave.Next(current, i.LastSentDate.HasValue).Any(s => (int)s == newStatus);
+            }
+            if (!allowed) continue;
+            var comment = approveOnly ? "Goedgekeurd" : (string.IsNullOrWhiteSpace(reason) ? null : reason.Trim());
+            if (await _service.ChangeStatus(projectId, i.Id, newStatus, comment, userId, null)) done++;
+        }
+        var skipped = issues.Count - done;
+        AddMessage(done > 0 ? "success" : "error",
+            done > 0 ? $"{done} punt(en) bijgewerkt." + (skipped > 0 ? $" {skipped} punt(en) overgeslagen omdat die status daar niet kan." : "") : "Geen enkel punt bijgewerkt: die status kan daar niet.",
+            done > 0 ? "Geslaagd" : "Fout");
+        return RedirectToAction(nameof(Index), new { projectId });
+    }
+
     /// <summary>Selectiebalk (40n): meerdere punten in één keer naar een status, deadline of aannemer.</summary>
     [HttpPost("BulkV2")]
     [ValidateAntiForgeryToken]
@@ -752,8 +801,8 @@ public partial class ProjectsIssuesController
         var dto = new ConstructionIssueBulkUpdateBO { IssueIds = issueIds ?? new List<int>() };
         switch (op)
         {
-            case "status" when status.HasValue: dto.Status = status; break;
-            case "approve": dto.Status = (int)ConstructionIssueStatus.Approved; break;
+            case "status" when status.HasValue: return await BulkStatusV2(projectId, dto.IssueIds, status.Value, false, reason, userId);
+            case "approve": return await BulkStatusV2(projectId, dto.IssueIds, (int)ConstructionIssueStatus.Approved, true, reason, userId);
             case "deadline" when dueDate.HasValue: dto.DueDate = dueDate; break;
             case "contractor" when contractorId.HasValue: dto.ResponsiblePartyType = (int)ConstructionIssueResponsiblePartyType.Contractor; dto.ResponsiblePartyId = contractorId; break;
             case "verslag" when verslagId.HasValue:

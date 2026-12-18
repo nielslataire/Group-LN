@@ -6,18 +6,19 @@
 // mousePan (slepen met de muis = verschuiven), mouseDrag (pin met de muis meteen slepen, zonder lang indrukken), onMarkerMove(page, x, y) (de nieuwe pin
 // van setMarker is dan versleepbaar, met vergrootglas op een aanraakscherm), instantDrag (verplaatsbare pins meteen slepen, ook met de vinger), onView() (na zoomen, schuiven of hertekenen; markerRect() geeft de plaats). Padding op .gl-v2-pv-scroll telt niet mee
 // voor "100% = het hele plan past", zodat zwevende knoppen het plan niet bedekken.
-// Canvas-resolutie is begrensd (MAX_SIDE / MAX_PIXELS) zodat zware plannen (A0) iPhone en iPad niet laten crashen.
+// Canvas-resolutie is begrensd (MAX_SIDE / MAX_PIXELS) zodat zware plannen (A0) iPhone en iPad niet laten crashen. Is het plan daardoor
+// onscherp (sterk ingezoomd), dan tekent een tweede canvas enkel het zichtbare stuk op de echte schermresolutie ("detail"), zodat je ver kunt inzoomen.
 // x en y zijn genormaliseerd (0..1) ten opzichte van de pagina, dus onafhankelijk van zoom of schermgrootte.
 (function () {
     "use strict";
     var WORKER = "/lib/vendor/pdfjs-3.11.174/pdf.worker.min.js";
     var MAX_SIDE = 4096, MAX_PIXELS = 12e6;       // grens op de canvas-afmeting in echte pixels (iOS: ~16,7 M pixels per canvas)
-    var MIN_ZOOM = 0.5, MAX_ZOOM = 4, LONG_PRESS_MS = 420, MOVE_TOLERANCE = 8;
+    var MIN_ZOOM = 0.5, MAX_ZOOM = 12, LONG_PRESS_MS = 420, MOVE_TOLERANCE = 8;
 
     // Echte canvas-pixels per CSS-pixel: schermdichtheid, maar nooit voorbij de grens.
     function outScaleFor(cw, ch) {
         var dpr = Math.min(window.devicePixelRatio || 1, 3);
-        return Math.max(0.25, Math.min(dpr, MAX_SIDE / Math.max(cw, ch, 1), Math.sqrt(MAX_PIXELS / Math.max(cw * ch, 1))));
+        return Math.max(0.05, Math.min(dpr, MAX_SIDE / Math.max(cw, ch, 1), Math.sqrt(MAX_PIXELS / Math.max(cw * ch, 1))));
     }
 
     var LOUPE = 132, LOUPE_ZOOM = 2.2;
@@ -43,9 +44,11 @@
         var scroll = el("div", "gl-v2-pv-scroll");
         var stage = el("div", "gl-v2-pv-stage");
         var canvas = el("canvas", "gl-v2-pv-canvas");
+        var detail = el("canvas", "gl-v2-pv-detail");
+        detail.style.display = "none";
         var layer = el("div", "gl-v2-pv-pins");
         var msg = el("div", "gl-v2-pv-msg", "Kies een plan.");
-        stage.appendChild(canvas); stage.appendChild(layer); scroll.appendChild(stage); scroll.appendChild(msg);
+        stage.appendChild(canvas); stage.appendChild(detail); stage.appendChild(layer); scroll.appendChild(stage); scroll.appendChild(msg);
         if (opts.bar !== false) host.appendChild(bar);
         host.appendChild(scroll);
 
@@ -57,6 +60,53 @@
         }
 
         var pdf = null, isImage = false, imgEl = null, page = 1, zoom = 1, pins = [], marker = null, renderToken = 0;
+        var cur = null;            // wat het basiscanvas nu toont: { pg, scale, cw, ch, os } (cw/ch in CSS-pixels)
+        var reg = null, detailTask = null, detailToken = 0, detailTimer = null;   // reg = het stuk (CSS-pixels van de pagina) dat het detailcanvas scherp toont
+
+        function hideDetail() {
+            detailToken++;
+            if (detailTask) { try { detailTask.cancel(); } catch (e) { } detailTask = null; }
+            reg = null; detail.style.display = "none";
+        }
+
+        // enkel het zichtbare deel (met wat marge) op echte schermresolutie; alleen nodig als het basiscanvas onscherp is
+        function renderDetail() {
+            if (!cur) return;
+            var dpr = Math.min(window.devicePixelRatio || 1, 3);
+            if (cur.os >= dpr * 0.95) { hideDetail(); return; }
+            var box = scroll.getBoundingClientRect(), r = stage.getBoundingClientRect();
+            var vx = Math.max(0, box.left - r.left), vy = Math.max(0, box.top - r.top);
+            var vr = Math.min(cur.cw, box.right - r.left), vb = Math.min(cur.ch, box.bottom - r.top);
+            if (vr <= vx || vb <= vy) return;
+            if (reg && vx >= reg.x && vy >= reg.y && vr <= reg.x + reg.w && vb <= reg.y + reg.h) return;   // dit stuk is al scherp
+            var padX = (vr - vx) * 0.25, padY = (vb - vy) * 0.25;
+            var x0 = Math.max(0, vx - padX), y0 = Math.max(0, vy - padY), x1 = Math.min(cur.cw, vr + padX), y1 = Math.min(cur.ch, vb + padY);
+            var w = x1 - x0, h = y1 - y0;
+            var d = Math.min(dpr, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PIXELS / Math.max(w * h, 1)));
+            var pw = Math.max(1, Math.floor(w * d)), ph = Math.max(1, Math.floor(h * d));
+            var token = ++detailToken;
+            if (detailTask) { try { detailTask.cancel(); } catch (e) { } detailTask = null; }
+            var off = document.createElement("canvas"); off.width = pw; off.height = ph;
+            var g = off.getContext("2d");
+            function done() {
+                if (token !== detailToken) return;
+                detailTask = null;
+                detail.width = pw; detail.height = ph;
+                detail.getContext("2d").drawImage(off, 0, 0);
+                detail.style.left = x0 + "px"; detail.style.top = y0 + "px"; detail.style.width = w + "px"; detail.style.height = h + "px";
+                detail.style.display = "block"; reg = { x: x0, y: y0, w: w, h: h };
+            }
+            if (cur.pg) {
+                g.fillStyle = "#fff"; g.fillRect(0, 0, pw, ph);
+                detailTask = cur.pg.render({ canvasContext: g, viewport: cur.pg.getViewport({ scale: cur.scale * d }), transform: [1, 0, 0, 1, -x0 * d, -y0 * d] });
+                detailTask.promise.then(done, function () { });
+            } else if (imgEl) {
+                var nw = imgEl.naturalWidth, nh = imgEl.naturalHeight;
+                g.drawImage(imgEl, x0 / cur.cw * nw, y0 / cur.ch * nh, w / cur.cw * nw, h / cur.ch * nh, 0, 0, pw, ph);
+                done();
+            }
+        }
+        function scheduleDetail() { clearTimeout(detailTimer); detailTimer = setTimeout(renderDetail, 120); }
 
         function status(t) { msg.textContent = t; msg.hidden = !t; stage.style.visibility = t ? "hidden" : "visible"; }
 
@@ -75,10 +125,16 @@
                 loupe = el("canvas", "gl-v2-pv-loupe"); loupe.width = LOUPE * 2; loupe.height = LOUPE * 2;
                 document.body.appendChild(loupe);
             }
-            var g = loupe.getContext("2d"), shown = parseFloat(canvas.style.width) || 1, ratio = canvas.width / shown;
-            var src = (LOUPE / LOUPE_ZOOM) * ratio;
+            var g = loupe.getContext("2d");
             g.fillStyle = "#fff"; g.fillRect(0, 0, loupe.width, loupe.height);
-            g.drawImage(canvas, q.x * canvas.width - src / 2, q.y * canvas.height - src / 2, src, src, 0, 0, loupe.width, loupe.height);
+            var px = cur ? q.x * cur.cw : 0, py = cur ? q.y * cur.ch : 0;
+            if (cur && reg && px >= reg.x && px <= reg.x + reg.w && py >= reg.y && py <= reg.y + reg.h) {
+                var dr = detail.width / reg.w, ds = (LOUPE / LOUPE_ZOOM) * dr;   // het scherpe detailstuk
+                g.drawImage(detail, (px - reg.x) * dr - ds / 2, (py - reg.y) * dr - ds / 2, ds, ds, 0, 0, loupe.width, loupe.height);
+            } else {
+                var shown = parseFloat(canvas.style.width) || 1, ratio = canvas.width / shown, src = (LOUPE / LOUPE_ZOOM) * ratio;
+                g.drawImage(canvas, q.x * canvas.width - src / 2, q.y * canvas.height - src / 2, src, src, 0, 0, loupe.width, loupe.height);
+            }
             g.strokeStyle = "#00532D"; g.lineWidth = 3; g.beginPath();
             g.moveTo(LOUPE - 18, LOUPE); g.lineTo(LOUPE + 18, LOUPE); g.moveTo(LOUPE, LOUPE - 18); g.lineTo(LOUPE, LOUPE + 18); g.stroke();
             var top = cy - LOUPE - 90, left = cx - LOUPE / 2;
@@ -200,8 +256,10 @@
             canvas.width = Math.floor(cw * os); canvas.height = Math.floor(ch * os);
             canvas.style.width = cw + "px"; canvas.style.height = ch + "px"; stage.style.width = cw + "px"; stage.style.height = ch + "px";
             var ctx = canvas.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+            cur = { pg: null, scale: scale, cw: cw, ch: ch, os: os };
+            hideDetail();
             if (onSized) onSized();
-            status(""); drawPins(); updateBar();
+            status(""); drawPins(); updateBar(); renderDetail();
             return Promise.resolve();
         }
 
@@ -209,6 +267,7 @@
             if (isImage && imgEl) return renderImage(onSized);
             if (!pdf) return Promise.resolve();
             var token = ++renderToken;
+            hideDetail();
             updateBar();
             return pdf.getPage(page).then(function (pg) {
                 if (token !== renderToken) return;
@@ -222,10 +281,11 @@
                 canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
                 canvas.style.width = css.width + "px"; canvas.style.height = css.height + "px";
                 stage.style.width = css.width + "px"; stage.style.height = css.height + "px";
+                cur = { pg: pg, scale: scale, cw: css.width, ch: css.height, os: os };
                 if (onSized) onSized();
                 var ctx = canvas.getContext("2d");
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
-                return pg.render({ canvasContext: ctx, viewport: vp }).promise.then(function () { if (token === renderToken) { status(""); drawPins(); } });
+                return pg.render({ canvasContext: ctx, viewport: vp }).promise.then(function () { if (token === renderToken) { status(""); drawPins(); renderDetail(); } });
             }).catch(function () { status("Het plan kon niet getoond worden."); });
         }
 
@@ -253,8 +313,9 @@
 
         prev.addEventListener("click", function () { setPage(page - 1); });
         next.addEventListener("click", function () { setPage(page + 1); });
-        zin.addEventListener("click", function () { zoomTo(zoom + 0.25); });
-        zout.addEventListener("click", function () { zoomTo(zoom - 0.25); });
+        // stap = 25% van de huidige zoom (minstens 25 procentpunten), zodat je ook bij 1000% vlot door de zoom gaat
+        zin.addEventListener("click", function () { zoomTo(zoom + Math.max(0.25, zoom * 0.25)); });
+        zout.addEventListener("click", function () { zoomTo(zoom - Math.max(0.25, zoom * 0.2)); });
 
         if (opts.wheelZoom) {
             var wheelFactor = 1, wheelTimer = null;
@@ -345,7 +406,7 @@
             opts.onPlace(page, +x.toFixed(5), +y.toFixed(5));
         });
 
-        scroll.addEventListener("scroll", function () { if (opts.onView) opts.onView(); }, { passive: true });
+        scroll.addEventListener("scroll", function () { if (opts.onView) opts.onView(); scheduleDetail(); }, { passive: true });
 
         var resizeTimer = null;
         window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { if (host.offsetParent) render(); }, 150); });
@@ -353,7 +414,7 @@
         updateBar();
         return {
             load: function (url, startPage, kind) {
-                pdf = null; isImage = false; imgEl = null; marker = marker; zoom = 1; layer.innerHTML = "";
+                pdf = null; isImage = false; imgEl = null; marker = marker; zoom = 1; layer.innerHTML = ""; cur = null; hideDetail();
                 if (!url) { status("Kies een plan."); updateBar(); return Promise.resolve(); }
                 if (kind === "image") {
                     status("Plan laden…");
@@ -377,7 +438,7 @@
             setMarker: function (m) { marker = m; if (m && pdf && (m.page || 1) !== page) setPage(m.page || 1); else drawPins(); },
             goto: setPage,
             refresh: render,
-            zoomBy: function (d) { zoomTo(zoom + d); },
+            zoomBy: function (d) { zoomTo(zoom + d * Math.max(1, zoom)); },
             pinRect: function (id) { var b = layer.querySelector('.gl-v2-pv-pin[data-id="' + id + '"]'); return b ? b.getBoundingClientRect() : null; },
             markerRect: function () { var m = layer.querySelector(".gl-v2-pv-marker"); return m ? m.getBoundingClientRect() : null; },
             fit: function () { zoom = 1; scroll.scrollLeft = 0; scroll.scrollTop = 0; render(); },

@@ -11,6 +11,9 @@ namespace CPMCore.Documents.GlV2
     /// <summary>Eén post van een tabel: omschrijving, toelichting/basis en bedrag.</summary>
     public sealed record BudgetPost(string Post, string Basis, decimal Bedrag);
 
+    /// <summary>Rij van de scenariotabel (recht van opstal): één tekst per scenario-kolom.</summary>
+    public sealed record BudgetScenarioRij(string Post, IReadOnlyList<string> Waarden, bool Totaal = false);
+
     /// <summary>Eén activiteit in "bouwkosten per activiteit".</summary>
     public sealed record BudgetActiviteitRij(string Naam, string Basis, decimal Bedrag, string? Reden = null);
 
@@ -77,6 +80,11 @@ namespace CPMCore.Documents.GlV2
         public decimal BreakEven { get; set; }
         public bool HeeftVerkoop { get; set; }
         public string Aandachtstekst { get; set; } = "";
+
+        // Recht van opstal: naam van het scenario waarmee dit document rekent, en (enkel intern) alle scenario's naast elkaar
+        public string ScenarioNaam { get; set; } = "";
+        public IReadOnlyList<string> ScenarioKoppen { get; set; } = Array.Empty<string>();
+        public IReadOnlyList<BudgetScenarioRij> ScenarioRijen { get; set; } = Array.Empty<BudgetScenarioRij>();
 
         public IReadOnlyList<BudgetPost> Kostenoverzicht { get; set; } = Array.Empty<BudgetPost>();
 
@@ -283,6 +291,17 @@ namespace CPMCore.Documents.GlV2
             g.Add(BRegel.Totaal("", "Totale grondkost", "", _m.GrondPerEenheid, E2(_m.TotaalGrond)));
             col.Item().Element(x => BudgetTabel(x, BodyFont,
                 new[] { new BKolom("#", 6), new BKolom("Aankoop / post", Gewicht: 1.5f), new BKolom("Datum akte", 22), new BKolom("Basis", Gewicht: 1.2f, Gedempt: true), new BKolom("Bedrag", 28, Rechts: true) }, g, 6.9f));
+
+            if (_m.Intern && _m.ScenarioRijen.Count > 0)
+            {
+                col.Item().Section("scenarios").Element(x => SectieKop(x, BodyFont, "Scenario's grondverwerving", "recht van opstal · kosten en resultaat per scenario"));
+                var koloms = new List<BKolom> { new("Post", Gewicht: 1.6f) };
+                koloms.AddRange(_m.ScenarioKoppen.Select(k => new BKolom(k, Rechts: true)));
+                var sr = _m.ScenarioRijen.Select(r => r.Totaal
+                    ? BRegel.Totaal(new BCel[] { r.Post }.Concat(r.Waarden.Select(w => (BCel)w)).ToArray())
+                    : BRegel.Rij(new BCel[] { r.Post }.Concat(r.Waarden.Select(w => (BCel)w)).ToArray())).ToList();
+                col.Item().Element(x => BudgetTabel(x, BodyFont, koloms, sr, 6.9f));
+            }
 
             if (_m.Intern)
             {

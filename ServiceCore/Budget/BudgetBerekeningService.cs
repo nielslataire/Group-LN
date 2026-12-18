@@ -20,7 +20,17 @@ namespace ServiceCore.Budget
             _activityService = activityService;
         }
 
-        public async Task<BudgetResultaatBO> BerekenAsync(int budgetVersieId)
+        /// <summary>Gegevens die voor elk scenario gelijk zijn en dus maar één keer opgehaald worden.</summary>
+        internal sealed class BerekenBasis
+        {
+            public int BudgetVersieId;
+            public BudgetVersie Versie;
+            public int AantalEenheden, AantalWoonComm;
+            public decimal TotaalGBA, TotaalBouw, PctBasis;
+            public BudgetParams P;
+        }
+
+        private async Task<BerekenBasis> LaadBasisAsync(int budgetVersieId)
         {
             var versie = await _uow.BudgetVersies.GetNoTracking()
                 .Include(v => v.BudgetGegevens)
@@ -30,24 +40,53 @@ namespace ServiceCore.Budget
                 .Include(o => o.UnitGroupType)
                 .Where(o => o.BudgetVersieId == budgetVersieId)
                 .ToListAsync();
-            var aantalEenheden = opps.Count;
-            var aantalWoonComm = BudgetActivityService.TelWoonCommEenheden(opps);
-            var totaalGBA      = opps.Sum(o => o.BewoonbareOpp);
 
-            // Bouwkost = de effectieve, gecorrigeerde activiteitentotalen zoals op stap 6
-            // (opgeslagen alt.prijs óf het voorstel/formule-bedrag als er nog niets is bewaard).
-            decimal totaalBouw = await _activityService.GetTotaalGecorrigeerdeBouwAsync(budgetVersieId);
-            // Basis voor alle percentages van Parameters: zonder EPB, veiligheidscoordinatie en ventilatieverslaggeving (die staan wel in het totaal).
-            decimal pctBasis = await _activityService.GetTotaalGecorrigeerdeBouwAsync(budgetVersieId, alsPercentageBasis: true);
+            return new BerekenBasis
+            {
+                BudgetVersieId = budgetVersieId,
+                Versie         = versie,
+                AantalEenheden = opps.Count,
+                AantalWoonComm = BudgetActivityService.TelWoonCommEenheden(opps),
+                TotaalGBA      = opps.Sum(o => o.BewoonbareOpp),
+                // Bouwkost = de effectieve, gecorrigeerde activiteitentotalen zoals op stap 6
+                // (opgeslagen alt.prijs óf het voorstel/formule-bedrag als er nog niets is bewaard).
+                TotaalBouw     = await _activityService.GetTotaalGecorrigeerdeBouwAsync(budgetVersieId),
+                // Basis voor alle percentages van Parameters: zonder EPB, veiligheidscoordinatie en ventilatieverslaggeving (die staan wel in het totaal).
+                PctBasis       = await _activityService.GetTotaalGecorrigeerdeBouwAsync(budgetVersieId, alsPercentageBasis: true),
+                P              = await GetOrCreateParamsAsync(budgetVersieId)
+            };
+        }
 
-            var p = await GetOrCreateParamsAsync(budgetVersieId);
+        /// <summary>Resultaat van het actieve scenario (of van het gevraagde scenario): zonder opstal altijd de klassieke aankoop (A), met opstal standaard B.</summary>
+        public async Task<BudgetResultaatBO> BerekenAsync(int budgetVersieId, string scenario = null)
+        {
+            var basis = await LaadBasisAsync(budgetVersieId);
+            return BouwResultaat(basis, scenario == null ? OpstalScenario.Actief(basis.P) : OpstalScenario.Normaliseer(scenario, basis.P));
+        }
+
+        /// <summary>Alle scenario's van dit budget: enkel A zonder opstal, anders A, B, tussenscenario en C.</summary>
+        public async Task<List<BudgetResultaatBO>> BerekenScenariosAsync(int budgetVersieId)
+        {
+            var basis = await LaadBasisAsync(budgetVersieId);
+            return OpstalScenario.Beschikbaar(basis.P).Select(c => BouwResultaat(basis, c)).ToList();
+        }
+
+        internal static BudgetResultaatBO BouwResultaat(BerekenBasis b, string scenario)
+        {
+            var versie = b.Versie;
+            var p = b.P;
+            decimal totaalBouw = b.TotaalBouw, pctBasis = b.PctBasis;
+            bool opstal = OpstalScenario.IsOpstal(p) && scenario != OpstalScenario.Klassiek;
+            decimal nietVerkocht = opstal ? OpstalScenario.NietVerkocht(scenario, p) : 0m;
 
             var result = new BudgetResultaatBO
             {
-                BudgetVersieId         = budgetVersieId,
-                AantalEenheden         = aantalEenheden,
-                AantalWoonCommEenheden = aantalWoonComm,
-                TotaalGBA              = totaalGBA,
+                BudgetVersieId         = b.BudgetVersieId,
+                Scenario               = scenario,
+                ScenarioNaam           = OpstalScenario.Naam(scenario, p),
+                AantalEenheden         = b.AantalEenheden,
+                AantalWoonCommEenheden = b.AantalWoonComm,
+                TotaalGBA              = b.TotaalGBA,
                 TotaalBouw             = totaalBouw
             };
 
@@ -130,13 +169,17 @@ namespace ServiceCore.Budget
                 });
 
             // De aankoop kan uit meerdere delen (akten) bestaan; AankoopprijsGrond is het totaal ervan.
-            var aankopen = NotarisTarief.Aankopen(p.GrondAankopenJson, p.AankoopprijsGrond ?? 0m);
+            // Bij recht van opstal is de aankoop enkel het deel dat na x maanden nog niet verkocht is, aan de vaste opstalprijs.
+            var aankopen = opstal
+                ? OpstalScenario.OpstalAankopen(p, nietVerkocht)
+                : NotarisTarief.Aankopen(p.GrondAankopenJson, p.AankoopprijsGrond ?? 0m);
             decimal grond = aankopen.Sum(a => a.P);
-            decimal slGrond = grond * p.StraightloanGrondPerc * ((p.StraightloanGrondMaanden ?? 0) / 12m);
+            int slGrondMaanden = opstal ? (p.OpstalMaandenNaAankoop ?? p.StraightloanGrondMaanden ?? 0) : (p.StraightloanGrondMaanden ?? 0);
+            decimal slGrond = grond * p.StraightloanGrondPerc * (slGrondMaanden / 12m);
             if (slGrond != 0m)
                 result.Financiering.Add(new BudgetKostenPostBO
                 {
-                    Omschrijving = $"Straight loan grond ({p.StraightloanGrondMaanden ?? 0} mnd)",
+                    Omschrijving = opstal ? $"Straight loan grond ({slGrondMaanden} mnd, na aankoop)" : $"Straight loan grond ({slGrondMaanden} mnd)",
                     Bedrag       = slGrond,
                     Percentage   = p.StraightloanGrondPerc,
                     IsPerc       = true,
@@ -146,6 +189,24 @@ namespace ServiceCore.Budget
 
             // E) Onvoorzien — enkel op de bouwkost van de activiteiten (niet op erelonen of grond).
             result.Onvoorzien = pctBasis * p.OnvoorzienPerc;
+
+            // Recht van opstal: canon, eenmalige vergoeding, registratierecht en aktekosten van het opstalrecht (komen in alle opstal-scenario's voor).
+            if (opstal)
+            {
+                int x = Math.Max(0, p.OpstalMaandenTotAankoop ?? 0);
+                decimal canon = Math.Round((p.OpstalCanonPerJaar ?? 0m) * x / 12m, 2);
+                decimal vergoeding = p.OpstalVergoedingEenmalig ?? 0m;
+                if (canon != 0m)
+                    result.Grond.Add(new BudgetKostenPostBO { Omschrijving = $"Canon recht van opstal ({x} mnd)", Bedrag = canon, IsPerc = false });
+                if (vergoeding != 0m)
+                    result.Grond.Add(new BudgetKostenPostBO { Omschrijving = "Opstalvergoeding (eenmalig)", Bedrag = vergoeding, IsPerc = false });
+                var opstalReg = p.OpstalRegistratierechtPerc ?? 0m;
+                if (opstalReg > 0m && canon + vergoeding > 0m)
+                    result.Grond.Add(new BudgetKostenPostBO { Omschrijving = "Registratierecht opstalrecht", Bedrag = Math.Round((canon + vergoeding) * opstalReg, 2), Percentage = opstalReg, IsPerc = true, BasisBedrag = canon + vergoeding });
+                var opstalAkte = Math.Round((p.OpstalAktekosten ?? 0m) * (1m + NotarisTarief.Btw), 2);
+                if (opstalAkte > 0m)
+                    result.Grond.Add(new BudgetKostenPostBO { Omschrijving = "Notaris: aktekosten opstalrecht incl. btw", Bedrag = opstalAkte, IsPerc = false });
+            }
 
             // F) Grond: de aankoopprijs is een kost zoals elke andere. Stond voordien enkel in het verkoopvoorstel
             // ("kostprijs incl. grond"), waardoor stap 9 en het voorstel een andere kostprijs toonden.
@@ -175,7 +236,7 @@ namespace ServiceCore.Budget
             var pubPerc = p.PubliciteitPerc ?? 0m;
             if (pubPerc > 0m)
             {
-                decimal dm = p.DoelMargePerc ?? 0m, gm = p.GrondMargePerc ?? 0m;
+                decimal dm = p.DoelMargePerc ?? 0m, gm = opstal ? 0m : (p.GrondMargePerc ?? 0m);   // geen grondmarge bij opstal: de grond is niet van ons
                 decimal grondExtra0 = result.Grond.Where(g => !string.Equals(g.Omschrijving, "Aankoopprijs grond", StringComparison.OrdinalIgnoreCase)).Sum(g => g.Bedrag);
                 decimal grondForf0 = (p.InfrastructuurForfait ?? 0m)
                     + result.KostenOpBouw.Where(k => string.Equals(k.Omschrijving, "Opmeting", StringComparison.OrdinalIgnoreCase) || string.Equals(k.Omschrijving, "Sondering", StringComparison.OrdinalIgnoreCase)).Sum(k => k.Bedrag);

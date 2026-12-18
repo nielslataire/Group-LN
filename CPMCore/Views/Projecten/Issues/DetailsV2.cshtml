@@ -15,8 +15,8 @@
 
     var be = CultureInfo.GetCultureInfo("nl-BE");
     var onHold = Model.Status == (int)BOCore.ConstructionIssueStatus.OnHold;
-    // hervatten: bij een aannemer terug naar Doorgestuurd, een eigen punt terug naar Concept
-    var resume = (int)(Model.IsInternal ? BOCore.ConstructionIssueStatus.Concept : BOCore.ConstructionIssueStatus.Forwarded);
+    // hervatten: een eigen punt terug naar Concept; bij een aannemer naar Doorgestuurd, of naar Goedgekeurd als het nog niet verstuurd was
+    var resume = (int)(Model.IsInternal ? BOCore.ConstructionIssueStatus.Concept : Model.WasSent ? BOCore.ConstructionIssueStatus.Forwarded : BOCore.ConstructionIssueStatus.Approved);
     var menuVm = new GlV2ProjectMenuVm { ProjectId = Model.ProjectId, ProjectName = Model.ProjectName, ProjectSubtitle = "project · punten" };
     string Ago(DateTime t) => t.ToString("dd/MM · HH:mm", be);
 }

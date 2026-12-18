@@ -185,8 +185,18 @@ namespace ServiceCore.Budget
                         Add(7, MeldingType.Waarschuwing, "afwijking-instellingen", $"{naam} wijkt meer dan 50 % af van de standaard in Instellingen ({(s * 100m):0.##} %).".Replace('.', ','), "veld", veld);
                 if (p.WetBreynePerc > 0m && (p.WetBreyneMaanden ?? 0) <= 0) Add(7, MeldingType.Fout, "maanden-ontbreken", "Wet Breyne zonder aantal maanden.", "veld", "Params.WetBreyneMaanden");
                 if (p.StraightloanGebouwPerc > 0m && (p.StraightloanGebouwMaanden ?? 0) <= 0) Add(7, MeldingType.Fout, "maanden-ontbreken", "Straight loan gebouw zonder aantal maanden.", "veld", "Params.StraightloanGebouwMaanden");
-                if (p.StraightloanGrondPerc > 0m && (p.StraightloanGrondMaanden ?? 0) <= 0) Add(7, MeldingType.Fout, "maanden-ontbreken", "Straight loan grond zonder aantal maanden.", "veld", "Params.StraightloanGrondMaanden");
-                if ((p.AankoopprijsGrond ?? 0m) == 0m) Add(7, MeldingType.Waarschuwing, "grondprijs-leeg", "Aankoopprijs grond is leeg.", "veld", "Params.AankoopprijsGrond");
+                if (OpstalScenario.IsOpstal(p))
+                {
+                    // Recht van opstal: de gewone aankoopprijs geldt enkel voor scenario A; hier telt de vaste prijs na x maanden.
+                    if ((p.OpstalMaandenTotAankoop ?? 0) <= 0) Add(7, MeldingType.Waarschuwing, "opstal-maanden", "Recht van opstal zonder aantal maanden tot de aankoop (x).", "veld", "Params.OpstalMaandenTotAankoop");
+                    if ((p.OpstalAankoopprijsGrond ?? 0m) == 0m) Add(7, MeldingType.Waarschuwing, "opstal-prijs-leeg", "Aankoopprijs na x maanden (recht van opstal) is leeg: scenario's met niet-verkochte grond tellen geen aankoop.", "veld", "Params.OpstalAankoopprijsGrond");
+                    if (p.StraightloanGrondPerc > 0m && (p.OpstalMaandenNaAankoop ?? p.StraightloanGrondMaanden ?? 0) <= 0) Add(7, MeldingType.Fout, "maanden-ontbreken", "Straight loan grond zonder aantal maanden na de aankoop.", "veld", "Params.OpstalMaandenNaAankoop");
+                }
+                else
+                {
+                    if (p.StraightloanGrondPerc > 0m && (p.StraightloanGrondMaanden ?? 0) <= 0) Add(7, MeldingType.Fout, "maanden-ontbreken", "Straight loan grond zonder aantal maanden.", "veld", "Params.StraightloanGrondMaanden");
+                    if ((p.AankoopprijsGrond ?? 0m) == 0m) Add(7, MeldingType.Waarschuwing, "grondprijs-leeg", "Aankoopprijs grond is leeg.", "veld", "Params.AankoopprijsGrond");
+                }
             }
 
             // ── Stap 8 · Verkoop ───────────────────────────────────────────────────────────────────────

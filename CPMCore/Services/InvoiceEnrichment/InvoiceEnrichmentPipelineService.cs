@@ -203,6 +203,23 @@ namespace CPMCore.Services.InvoiceEnrichment
                     bestProject = null;
                 }
 
+                // Project zonder bouwheer: toch voorstellen, met de waarschuwing dat de bouwheer nog ingevuld moet worden.
+                if (bestProject == null)
+                {
+                    bestProject = projectCandidates
+                        .Where(p => p.BlockReason == "MissingIssuerCompanyRelation" && p.Score >= 20)
+                        .OrderByDescending(p => p.Score)
+                        .FirstOrDefault();
+                }
+                if (bestProject is { BlockReason: "MissingIssuerCompanyRelation" })
+                {
+                    reasonFlags |= (long)InvoiceReasonFlags.ProjectUncertain;
+                    warnings.Add(("ProjectWithoutBuilder",
+                        $"Project '{bestProject.ProjectName}' heeft nog geen bouwheer (facturatiebedrijf). Vul die in bij het project, " +
+                        "anders kan de factuur er niet vanzelf aan gekoppeld worden.",
+                        "Warning", "ProjectMatcher"));
+                }
+
                 if (bestProject != null)
                 {
                     var allowedCount = projectCandidates.Count(p => p.AllowedByFilter);
@@ -835,6 +852,11 @@ namespace CPMCore.Services.InvoiceEnrichment
         }
         private static string ClassifyDocument(IncommingInvoices invoice, string pdfText, string ublText)
         {
+            // Een Peppol-factuur zegt zelf wat ze is. De PDF bevat vaak algemene voorwaarden met woorden als "voorschot" of "acompte",
+            // en dat maakt er ten onrechte een voorschotfactuur van.
+            if (invoice.Source == "PeppolUbl")
+                return invoice.DocumentType == "CreditNote" ? "CreditNote" : "Invoice";
+
             // UBL-veld heeft prioriteit
             if (!string.IsNullOrWhiteSpace(invoice.DocumentType))
             {

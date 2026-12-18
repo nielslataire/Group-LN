@@ -9,6 +9,7 @@
 .gl-v2-pv-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .gl-v2-pv-stage { position: relative; margin: auto; flex: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: #fff; box-shadow: 0 0 0 1px rgba(44, 59, 42, .08); }
 .gl-v2-pv-canvas { display: block; }
+.gl-v2-pv-detail { position: absolute; left: 0; top: 0; pointer-events: none; }   /* scherp stuk van het zichtbare deel, boven het basiscanvas */
 .gl-v2-pv-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; font: 450 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
 .gl-v2-pv-msg[hidden] { display: none; }
 .gl-v2-pv-pins { position: absolute; inset: 0; pointer-events: none; }

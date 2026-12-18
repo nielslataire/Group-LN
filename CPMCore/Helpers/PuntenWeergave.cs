@@ -38,17 +38,23 @@ public static class PuntenWeergave
         _ => status.ToString()
     };
 
-    /// <summary>Wat de werfleider vanuit de huidige status mag doen (statusverloop 40j).</summary>
-    public static IEnumerable<ConstructionIssueStatus> Next(int status) => (ConstructionIssueStatus)status switch
+    /// <summary>Wat de werfleider vanuit de huidige status mag doen (statusverloop 40j). sent = het punt is al naar de aannemer gestuurd:
+    /// "terug" uit Afgewezen of In de wacht gaat dan naar Doorgestuurd, anders naar Goedgekeurd.</summary>
+    public static IEnumerable<ConstructionIssueStatus> Next(int status, bool sent = false)
     {
-        ConstructionIssueStatus.Concept => new[] { ConstructionIssueStatus.PendingApproval, ConstructionIssueStatus.Approved },
-        ConstructionIssueStatus.PendingApproval => new[] { ConstructionIssueStatus.Approved, ConstructionIssueStatus.Concept },
-        ConstructionIssueStatus.Approved => new[] { ConstructionIssueStatus.Concept },
-        ConstructionIssueStatus.Reported or ConstructionIssueStatus.WaitingInspection => new[] { ConstructionIssueStatus.Closed, ConstructionIssueStatus.Rejected },
-        ConstructionIssueStatus.Closed or ConstructionIssueStatus.Resolved => new[] { ConstructionIssueStatus.Forwarded },
-        ConstructionIssueStatus.OnHold => new[] { ConstructionIssueStatus.Forwarded },
-        _ => new[] { ConstructionIssueStatus.Reported, ConstructionIssueStatus.Closed, ConstructionIssueStatus.OnHold }
-    };
+        var back = sent ? ConstructionIssueStatus.Forwarded : ConstructionIssueStatus.Approved;
+        return (ConstructionIssueStatus)status switch
+        {
+            ConstructionIssueStatus.Concept => new[] { ConstructionIssueStatus.PendingApproval, ConstructionIssueStatus.Approved },
+            ConstructionIssueStatus.PendingApproval => new[] { ConstructionIssueStatus.Approved, ConstructionIssueStatus.Concept },
+            ConstructionIssueStatus.Approved => new[] { ConstructionIssueStatus.Closed, ConstructionIssueStatus.Rejected, ConstructionIssueStatus.OnHold, ConstructionIssueStatus.Concept },
+            ConstructionIssueStatus.Reported or ConstructionIssueStatus.WaitingInspection => new[] { ConstructionIssueStatus.Closed, ConstructionIssueStatus.Rejected },
+            ConstructionIssueStatus.Closed or ConstructionIssueStatus.Resolved => new[] { ConstructionIssueStatus.Forwarded },
+            ConstructionIssueStatus.OnHold => new[] { back },
+            ConstructionIssueStatus.Rejected => new[] { back, ConstructionIssueStatus.Reported, ConstructionIssueStatus.Closed, ConstructionIssueStatus.OnHold },
+            _ => new[] { ConstructionIssueStatus.Reported, ConstructionIssueStatus.Closed, ConstructionIssueStatus.OnHold }
+        };
+    }
 
     /// <summary>De waarde van "Ikzelf" in de aannemerskeuze van de formulieren en filters.</summary>
     public const int Ikzelf = -1;

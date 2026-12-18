@@ -1142,7 +1142,7 @@ namespace CPMCore.Controllers
             decimal? pctProjectcoord, decimal? pctArchitect, decimal? pctIngenieur,
             decimal? pctDoelmarge, decimal? pctGrondmarge,
             decimal? pctVeiligheid, decimal? pctDecennale, decimal? pctABR, decimal? pctOnvoorzien, decimal? pctOpmeting, decimal? pctSondering, decimal? pctRegistratie, decimal? pctPubliciteit, decimal? pctMakelaar, decimal? pctAgrarisch,
-            decimal? pctWetBreyne, decimal? pctSlGebouw, decimal? pctSlGrond)
+            decimal? pctWetBreyne, decimal? pctSlGebouw, decimal? pctSlGrond, decimal? pctOpstalReg = null, decimal? pctOpstalTussen = null)
         {
             // Alle percentages worden in procentpunten ingevoerd (2,00) en als fractie bewaard (0,02) — voordien stond de ene helft
             // in procentpunten en de andere helft als fractie, wat tot tienvoudige fouten leidde (okt. 2026).
@@ -1157,6 +1157,9 @@ namespace CPMCore.Controllers
             model.Params.PubliciteitPerc          = FractieOfNull(pctPubliciteit);
             model.Params.MakelaarsCommissiePerc   = FractieOfNull(pctMakelaar);
             model.Params.GrondAgrarischPerc       = FractieOfNull(pctAgrarisch);
+            model.Params.OpstalRegistratierechtPerc = FractieOfNull(pctOpstalReg);
+            model.Params.OpstalAandeelTussen        = FractieOfNull(pctOpstalTussen);
+            if (model.Params.VerwervingswijzeGrond != 1) model.Params.VerwervingswijzeGrond = 0;
             // Aankoop in delen: het totaal van de delen is de aankoopprijs; zonder delen blijft het ingevulde totaal staan (één akte).
             {
                 var delen = ServiceCore.Budget.NotarisTarief.Aankopen(model.Params.GrondAankopenJson, 0m);
@@ -1218,6 +1221,19 @@ namespace CPMCore.Controllers
                 bestaand.PubliciteitForfait       = model.Params.PubliciteitForfait;
                 bestaand.DoelMargePerc            = model.Params.DoelMargePerc;
                 bestaand.GrondMargePerc           = model.Params.GrondMargePerc;
+                // Het klassieke (niet-gl-v2) formulier kent het recht van opstal niet en post die velden niet: dan blijven ze zoals ze waren.
+                if (Request.Form.ContainsKey("Params.VerwervingswijzeGrond"))
+                {
+                    bestaand.VerwervingswijzeGrond      = model.Params.VerwervingswijzeGrond;
+                    bestaand.OpstalAankoopprijsGrond    = model.Params.OpstalAankoopprijsGrond;
+                    bestaand.OpstalMaandenTotAankoop    = model.Params.OpstalMaandenTotAankoop;
+                    bestaand.OpstalCanonPerJaar         = model.Params.OpstalCanonPerJaar;
+                    bestaand.OpstalVergoedingEenmalig   = model.Params.OpstalVergoedingEenmalig;
+                    bestaand.OpstalRegistratierechtPerc = model.Params.OpstalRegistratierechtPerc;
+                    bestaand.OpstalAktekosten           = model.Params.OpstalAktekosten;
+                    bestaand.OpstalAandeelTussen        = model.Params.OpstalAandeelTussen;
+                    bestaand.OpstalMaandenNaAankoop     = model.Params.OpstalMaandenNaAankoop;
+                }
             }
 
             await _db.SaveChangesAsync();
@@ -1471,6 +1487,11 @@ namespace CPMCore.Controllers
             var verkoopLijnen = await _verkoopVoorstelService.HerberekendeLijnenAsync(versieId);
             var verkoopResultaat = ServiceCore.Budget.VerkoopResultaat.Bereken(resultaat.Verkoop, voorstel, verkoopLijnen, verkoopParams.MakelaarsCommissiePerc ?? 0m, verkoopParams.OverigeVerkoopkosten ?? 0m, resultaat.TotaalKosten);
 
+            var verkoopResultaatVolledig = verkoopResultaat;
+            // Recht van opstal: de kaart toont het actieve scenario (B), zonder het deel van de grond dat rechtstreeks naar de eigenaar gaat
+            if (ServiceCore.Budget.OpstalScenario.IsOpstal(verkoopParams))
+                verkoopResultaat = ServiceCore.Budget.OpstalScenario.Verkoop(verkoopResultaat, verkoopParams, resultaat.Scenario);
+
             var model = new BudgetResultaatModel
             {
                 Voorstel             = voorstel,
@@ -1486,12 +1507,16 @@ namespace CPMCore.Controllers
                 VersieStatus         = versie.Status,
                 BudgetMasterId       = versie.BudgetMasterId,
                 Resultaat            = resultaat,
+                Scenarios            = ServiceCore.Budget.OpstalScenario.IsOpstal(verkoopParams) ? await _berekeningService.BerekenScenariosAsync(versieId) : new List<BOCore.Budget.BudgetResultaatBO>(),
                 TotaalBouwAlternatief = altBouw,
                 // De bewaarde nacalc per lijn is al geïndexeerd naar de huidige index (stap 6, referentieprojecten): niet nog eens indexeren.
                 TotaalBouwNacalc     = nacBouw,
                 GewogenFactor        = gewogen,
                 AndereVersies        = andereVersies
             };
+
+            foreach (var sc in model.Scenarios)
+                model.ScenarioWinsten[sc.Scenario] = ServiceCore.Budget.OpstalScenario.Winst(verkoopParams, sc.Scenario, sc.TotaalKosten, verkoopResultaatVolledig);
 
             SetBudgetPageContext(model.ProjectId, projectNaam, nameof(BudgetResultaat), "Resultaat", new { versieId }, versieId: versieId, versieLabel: model.VersieLabel);
             if (GebruikGlV2)
@@ -1632,12 +1657,12 @@ namespace CPMCore.Controllers
         // ── DownloadBudgetPdfV2 — budget in de gl-v2-layout (design-handoff 35q intern, 35r bank) ──────
 
         [HttpGet]
-        public async Task<IActionResult> DownloadBudgetPdfV2(int versieId, bool intern = true)
+        public async Task<IActionResult> DownloadBudgetPdfV2(int versieId, bool intern = true, string scenario = null)
         {
             var builder = HttpContext.RequestServices.GetRequiredService<CPMCore.Services.BudgetPdfBuilder>();
             var gebruiker = _db.Users.AsNoTracking().FirstOrDefault(u => u.Email == User.Identity.Name);
             var naam = gebruiker == null ? "" : $"{gebruiker.Voornaam} {gebruiker.Familienaam}".Trim();
-            var res = await builder.RenderAsync(versieId, intern, naam, HttpContext.RequestAborted);
+            var res = await builder.RenderAsync(versieId, intern, naam, HttpContext.RequestAborted, scenario);
             if (res is null) return NotFound();
             try
             {
@@ -1653,12 +1678,12 @@ namespace CPMCore.Controllers
         /// <summary>Maakt de budget-PDF op (design 44d/44e) en bewaart hem in Documenten › Budgetten (44f). POST omdat er een document wordt aangemaakt;
         /// lukt het bewaren niet, dan komt de PDF toch terug (X-Bewaard: 0).</summary>
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> BudgetPdfMaken(int versieId, bool intern = true)
+        public async Task<IActionResult> BudgetPdfMaken(int versieId, bool intern = true, string scenario = null)
         {
             var builder = HttpContext.RequestServices.GetRequiredService<CPMCore.Services.BudgetPdfBuilder>();
             var gebruiker = _db.Users.AsNoTracking().FirstOrDefault(u => u.Email == User.Identity.Name);
             var naam = gebruiker == null ? "" : $"{gebruiker.Voornaam} {gebruiker.Familienaam}".Trim();
-            var res = await builder.RenderAsync(versieId, intern, naam, HttpContext.RequestAborted);
+            var res = await builder.RenderAsync(versieId, intern, naam, HttpContext.RequestAborted, scenario);
             if (res is null) return NotFound();
             try
             {
@@ -1703,7 +1728,7 @@ namespace CPMCore.Controllers
         // ── BudgetPdfOpmaken — volle pagina tijdens het opmaken (design-handoff 44d intern, 44e bank, 44f klaar) ──
 
         [HttpGet]
-        public IActionResult BudgetPdfOpmaken(int versieId, bool intern = true)
+        public async Task<IActionResult> BudgetPdfOpmaken(int versieId, bool intern = true, string scenario = null)
         {
             var versie = _uow.BudgetVersies.GetNoTracking()
                 .Include(v => v.BudgetMaster).Include(v => v.Project)
@@ -1718,6 +1743,14 @@ namespace CPMCore.Controllers
                 BudgetNaam = string.IsNullOrWhiteSpace(versie.BudgetMaster?.Naam) ? "Budget" : versie.BudgetMaster!.Naam,
                 Versienummer = versie.Versienummer
             };
+            // Recht van opstal: de interne PDF toont alle scenario's; voor de bankversie kies je eerst één scenario.
+            var opstalParams = await _berekeningService.GetOrCreateParamsAsync(versieId);
+            if (!intern && ServiceCore.Budget.OpstalScenario.IsOpstal(opstalParams))
+            {
+                model.ScenarioOpties = ServiceCore.Budget.OpstalScenario.Alle.Select(c => (c, ServiceCore.Budget.OpstalScenario.KortLabel(c, opstalParams))).ToList();
+                if (string.IsNullOrWhiteSpace(scenario)) model.ToonScenarioKeuze = true;
+                else model.Scenario = ServiceCore.Budget.OpstalScenario.Normaliseer(scenario, opstalParams);
+            }
             SetBudgetOpmakenBreadcrumb(versie);
             ViewData["HelpScreenId"] = "budget-pdf-opmaken";
             return View("BudgetPdfOpmakenV2", model);

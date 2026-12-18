@@ -180,11 +180,11 @@ namespace CPMCore.Controllers
         [HttpPost]
         public async Task<IActionResult> BudgetParamsOpslaan(CPMCore.Models.Budget.BudgetParamsModel model,
             decimal? pctProjectcoord, decimal? pctArchitect, decimal? pctIngenieur, decimal? pctDoelmarge, decimal? pctGrondmarge,
-            decimal? pctVeiligheid, decimal? pctDecennale, decimal? pctABR, decimal? pctOnvoorzien, decimal? pctOpmeting, decimal? pctSondering, decimal? pctRegistratie, decimal? pctPubliciteit, decimal? pctMakelaar, decimal? pctAgrarisch, decimal? pctWetBreyne, decimal? pctSlGebouw, decimal? pctSlGrond)
+            decimal? pctVeiligheid, decimal? pctDecennale, decimal? pctABR, decimal? pctOnvoorzien, decimal? pctOpmeting, decimal? pctSondering, decimal? pctRegistratie, decimal? pctPubliciteit, decimal? pctMakelaar, decimal? pctAgrarisch, decimal? pctWetBreyne, decimal? pctSlGebouw, decimal? pctSlGrond, decimal? pctOpstalReg = null, decimal? pctOpstalTussen = null)
         {
             try
             {
-                await BudgetParams(model, pctProjectcoord, pctArchitect, pctIngenieur, pctDoelmarge, pctGrondmarge, pctVeiligheid, pctDecennale, pctABR, pctOnvoorzien, pctOpmeting, pctSondering, pctRegistratie, pctPubliciteit, pctMakelaar, pctAgrarisch, pctWetBreyne, pctSlGebouw, pctSlGrond);
+                await BudgetParams(model, pctProjectcoord, pctArchitect, pctIngenieur, pctDoelmarge, pctGrondmarge, pctVeiligheid, pctDecennale, pctABR, pctOnvoorzien, pctOpmeting, pctSondering, pctRegistratie, pctPubliciteit, pctMakelaar, pctAgrarisch, pctWetBreyne, pctSlGebouw, pctSlGrond, pctOpstalReg, pctOpstalTussen);
                 return Json(new { success = true });
             }
             catch (Exception ex) { return Json(new { success = false, message = ex.Message }); }
@@ -368,7 +368,7 @@ namespace CPMCore.Controllers
             var cache = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
             foreach (var v in versies.Where(v => v.Status == BudgetVersie.StatusDefinitief || v.Status == BudgetVersie.StatusAfgerond || v.LaatsteStap >= 9))
             {
-                var sleutel = $"bw-ix-marge2:{v.Id}:{(v.GewijzigdOp ?? v.CreatedAt).Ticks}:{v.Status}";
+                var sleutel = $"bw-ix-marge3:{v.Id}:{(v.GewijzigdOp ?? v.CreatedAt).Ticks}:{v.Status}";
                 if (!cache.TryGetValue(sleutel, out CPMCore.Models.Projecten.BudgetMargeVm marge))
                 {
                     try
@@ -379,7 +379,14 @@ namespace CPMCore.Controllers
                         var sam = await _verkoopVoorstelService.SamenvattingAsync(v.Id);
                         var lijnen = await _verkoopVoorstelService.HerberekendeLijnenAsync(v.Id);
                         var vr = ServiceCore.Budget.VerkoopResultaat.Bereken(sam, voorstel, lijnen, p.MakelaarsCommissiePerc ?? 0m, p.OverigeVerkoopkosten ?? 0m, res.TotaalKosten);
-                        marge = vr.HeeftVerkoop ? new CPMCore.Models.Projecten.BudgetMargeVm { Percentage = vr.MargeOpKostprijs, Bedrag = vr.Resultaat } : null;
+                        if (!vr.HeeftVerkoop) marge = null;
+                        else if (ServiceCore.Budget.OpstalScenario.IsOpstal(p))
+                        {
+                            // Recht van opstal: resultaat van scenario B (alles tijdig verkocht) in % van de totale verkoop, grond inbegrepen
+                            var w = ServiceCore.Budget.OpstalScenario.Winst(p, ServiceCore.Budget.OpstalScenario.Tijdig, res.TotaalKosten, vr);
+                            marge = new CPMCore.Models.Projecten.BudgetMargeVm { Percentage = w.Percentage, Bedrag = w.Resultaat };
+                        }
+                        else marge = new CPMCore.Models.Projecten.BudgetMargeVm { Percentage = vr.MargeOpKostprijs, Bedrag = vr.Resultaat };
                     }
                     catch { marge = null; }
                     cache.Set(sleutel, marge, TimeSpan.FromHours(12));

@@ -32,6 +32,11 @@ Bron: dit bestand, `docs/archive/help/HELPCENTRUM_VOORTGANG.md` (o.a. 27/10: 87 
 - `budget-stap-resultaat` (PDF/Excel-sectie) en `budget-pdf-opmaken`: PDF-opmaakpagina is nieuw sinds de opnames, controleer of `1-pdf-menu` en `3-klaar` nog kloppen.
 - Maak de lijst "Bestaande artikels waarvan de afbeelding ontbreekt" (verzekeringen) niet opnieuw af: die 9 bestanden bestaan.
 
+### D2. Recht van opstal (15/12/2026, nog niet gebouwd in de browser getest)
+- `budget/budget-stap-parameters`: kaarten "Grond verwerven" en "Recht van opstal" (stap 7, Verwervingswijze = Recht van opstal). Route: Projecten › Budgetten › stap 7. Uitsnede: beide kaarten. Anonimiseren: nee. Verwijzing staat nog niet in het artikel.
+- `budget/budget-stap-resultaat`: kaart "Scenario's grondverwerving" (stap 9). Uitsnede: de kaart. Anonimiseren: nee. Verwijzing staat nog niet in het artikel.
+- `budget/budget-pdf-opmaken`: de scenariokeuze voor de bankversie. Uitsnede: de kaart "Scenario voor de bank". Verwijzing staat nog niet in het artikel.
+
 ### E. Open punten rond de opnames zelf
 - De eigen facturerende bedrijven (BCO, Group LN, Home-Estate, Coördinatie) staan herkenbaar op de afbeeldingen van Instellingen › Bedrijven: Niels moet beslissen of dat mag.
 - Voor elke nieuwe batch: Niels logt in (nieuw automatiseringsprofiel), cookie `gl_v2_preview=1`, migraties van de recente pagina's moeten gedraaid zijn (o.a. 115 Verkoop, 127 Dashboard Boekhouding, 133 terugkerende facturen), app herstart.
@@ -313,3 +318,4 @@ Gemaakt met Playwright op een eigen instantie (poort 7047), project 81 (testproj
 | punt-toevoegen-en-op-plan-aanduiden | Een nieuwe versie van een plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/10-overzetten-voorbeeld.png | idem, stap 3 | venster met schuiflijn | namen van project en punten |
 | documenten-beheren | De plannen van het project en de eenheden | `CPMCore/wwwroot/img/help/projecten/documenten-beheren/4-plannen.png` | /Projecten/DetailDocs?projectid=…&folder=plannen | mappenpaneel + tabel van de map Plannen | eenheids- en projectnamen |
 | punten-lijst-overzicht | De lijst op een tablet | .../punten-lijst-overzicht/2-tablet.png | ProjectsIssues/Index (tabletbreedte 1100) | kop, statusknoppen, groene regel en enkele rijen | namen van aannemers |
+| punten-lijst-overzicht | De lijst op een gsm | .../punten-lijst-overzicht/3-gsm.png | ProjectsIssues/Index (gsmbreedte 390) | opnieuw nemen: topbar, secties, zoekregel, statusknoppen en enkele rijen; daarnaast de zoekmodus en het filterblad (hoofdniveau en tweede niveau) | namen van aannemers |

@@ -2,7 +2,7 @@
 title: Punten zoeken en bijwerken in de lijst
 topic: punten-verslagen
 role: Werfleider
-device: Desktop · tablet
+device: Desktop · tablet · gsm
 minutes: 4
 updated: 2026-12-11
 screens: issues-index
@@ -32,6 +32,8 @@ De lijst toont standaard enkel open punten. Wil je ook afgesloten punten zien, z
 1. Vink de punten aan die je wilt aanpassen. Bovenaan verschijnt een donkere balk.
 2. Kies **Goedkeuren**, **Status wijzigen**, **Deadline wijzigen**, **Aannemer wijzigen** of **Verwijderen**.
 
+**Goedkeuren** werkt enkel voor punten die **Concept** of **Ter goedkeuring** zijn. **Status wijzigen** volgt dezelfde regels als op de detailpagina. Een punt waarvoor die status niet kan, blijft zoals het was. Je ziet dan hoeveel punten werden overgeslagen. Kies je **Afgewezen**, dan vul je een reden in voor de aannemer. Elke statuswijziging komt in de historiek van het punt.
+
 Een verwijderd punt kun je niet terugzetten. Het verdwijnt definitief, samen met de foto's, de historiek en de meldingen.
 [VRAAG: krijgt de aannemer een melding als je in de lijst Goedkeuren kiest? Bij Goedkeuren en doorsturen op de detailpagina mailt CPM de aannemer wel.]
 
@@ -47,6 +49,37 @@ Op een tablet ziet de lijst er anders uit.
 - Er zijn geen pagina's: scrol naar beneden voor meer punten.
 
 Tik op een rij om rechts een paneel te openen met de foto's. Van daaruit kies je **Op plan**, **Status**, **Bewerken** of **Openen**.
+
+## De lijst op een gsm
+
+![De puntenlijst op een gsm met de zoekregel en de statusknoppen](/img/help/punten-verslagen/punten-lijst-overzicht/3-gsm.png)
+
+Op een gsm is de lijst compacter.
+
+- Onder de topbar staan de secties van het project (Overzicht, Klanten, Planning, Punten …). Rechtsboven staat een knop **Op plan** om naar de plannen te gaan.
+- Daaronder staat het zoekveld, met rechts de knop **Filters**. Op **Filters** staat het aantal filters dat aanstaat.
+- Daaronder staan statusknoppen met het aantal: **Open**, **Te controleren**, **Doorgestuurd**, **Goedgekeurd**, **Afgewezen**, **In de wacht**, **Over deadline** en **Afgesloten**. Schuif zijwaarts voor de rest. Tik op een knop om te filteren. Standaard staat **Open** aan.
+- Onder de knoppen staat "21 open punten" met rechts **Sorteren**. Tik erop om de volgorde te kiezen.
+- **Over deadline** telt open punten met een deadline die voorbij is. Concepten, goedgekeurde punten en punten die in de wacht staan tellen niet mee. De deadline staat dan ook niet in het rood.
+
+### Zoeken
+
+Tik op het zoekveld. De secties, de statusknoppen en de balk onderaan verdwijnen, zodat je meer ruimte hebt. Je zoekt op titel, kamer, lot, aannemer en nummer. Zoeken kijkt altijd in **alle statussen**, dus je vindt ook een afgesloten punt terug. Bovenaan staat dan bijvoorbeeld "3 van 34 punten · alle statussen". Je zoekterm staat goud gemarkeerd in de titels.
+
+Tik op het kruisje in het zoekveld om te stoppen. Je filters van daarvoor staan dan weer zoals ze waren.
+
+### Filters
+
+Tik op **Filters**. Er opent een blad van onderen.
+
+1. Bij **Status** tik je op de tegels van de statussen die je wilt zien. Je kunt er meerdere kiezen. Het getal is het aantal punten. Met **Enkel open** zet je alle open statussen aan.
+2. Bij **Verfijnen** kies je **Eenheid**, **Aannemer** of **Deadline**. Je ziet rechts wat er gekozen is. Tik op een rij voor de keuzes. Bij eenheid en aannemer kun je er meerdere aanvinken en je kunt zoeken in de lijst. Bij aannemer staat ook **Zonder aannemer**. Tik op **Klaar** om terug te gaan.
+3. Bij **Sorteren** kies je **Nieuwste**, **Deadline** of **Lot**.
+4. Onderaan zie je hoeveel punten je krijgt. Tik op **Toon N punten** om te sluiten. Met **Wissen** haal je alle filters weg.
+
+Je keuzes werken meteen. Staan er filters aan, dan zie je ze als knopjes met een kruisje in plaats van de statusknoppen. Tik op het kruisje om één filter weg te halen. Bovenaan de lijst staat "14 van 34 punten" met **Alles wissen**.
+
+Je filters blijven bewaard als je naar **Op plan** gaat en terugkomt.
 
 ## Op een tablet groeperen en meerdere punten kiezen
 

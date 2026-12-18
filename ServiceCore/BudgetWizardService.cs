@@ -408,7 +408,16 @@ namespace ServiceCore
                     OnvoorzienPerc            = p.OnvoorzienPerc,
                     PubliciteitForfait        = p.PubliciteitForfait,
                     DoelMargePerc             = p.DoelMargePerc,
-                    GrondMargePerc            = p.GrondMargePerc
+                    GrondMargePerc            = p.GrondMargePerc,
+                    VerwervingswijzeGrond      = p.VerwervingswijzeGrond,
+                    OpstalAankoopprijsGrond    = p.OpstalAankoopprijsGrond,
+                    OpstalMaandenTotAankoop    = p.OpstalMaandenTotAankoop,
+                    OpstalCanonPerJaar         = p.OpstalCanonPerJaar,
+                    OpstalVergoedingEenmalig   = p.OpstalVergoedingEenmalig,
+                    OpstalRegistratierechtPerc = p.OpstalRegistratierechtPerc,
+                    OpstalAktekosten           = p.OpstalAktekosten,
+                    OpstalAandeelTussen        = p.OpstalAandeelTussen,
+                    OpstalMaandenNaAankoop     = p.OpstalMaandenNaAankoop
                 });
 
             if (Neem("verkoop")) foreach (var v in _uow.BudgetVerkoopLijn.GetNoTracking().Where(x => x.BudgetVersieId == bronVersieId).OrderBy(x => x.SortOrder).ToList())

@@ -156,6 +156,43 @@
         </div>
 
 
+        @if (Model.Scenarios.Count > 1)
+        {
+            var scB = Model.Scenarios.FirstOrDefault(x => x.Scenario == "B") ?? Model.Scenarios[0];
+            string Verschil(decimal v) => v == 0m ? "—" : (v > 0m ? "+ " : "− ") + Eur0(Math.Abs(v));
+            <section class="gl-v2-section-card" id="bw-res-scenarios">
+                <div class="gl-v2-section-card-header">
+                    <span class="gl-v2-section-card-icon"><i class="ph ph-scales" aria-hidden="true"></i></span>
+                    <h2 class="gl-v2-section-card-title">Scenario's grondverwerving</h2>
+                    <span class="gl-v2-field-divider"></span>
+                    <span class="gl-v2-section-card-desc">recht van opstal · het kostenoverzicht hieronder is @r.ScenarioNaam.ToLowerInvariant() · de grond wordt in elk scenario aan dezelfde prijs verkocht; wat tijdig verkocht is, gaat rechtstreeks naar de grondeigenaar</span>
+                </div>
+                <div class="gl-v2-bw-table-wrap">
+                    <table class="gl-v2-bw-table bw-res-tabel">
+                        <thead><tr><th>Post</th>@foreach (var sc in Model.Scenarios) { <th class="is-num">@sc.ScenarioNaam</th> }</tr></thead>
+                        <tbody>
+                            <tr><td class="is-pad">Grondkost <span class="gl-v2-bw-hint">canon, opstalkosten, aankoop, rechten, notaris</span></td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(sc.Grond.Sum(g => g.Bedrag))</td> }</tr>
+                            <tr><td class="is-pad">Financiering</td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(sc.Financiering.Sum(f => f.Bedrag))</td> }</tr>
+                            <tr><td class="is-pad">Overige kosten <span class="gl-v2-bw-hint">bouwkost, erelonen, forfaits, onvoorzien</span></td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(sc.TotaalKosten - sc.Grond.Sum(g => g.Bedrag) - sc.Financiering.Sum(f => f.Bedrag))</td> }</tr>
+                            <tr class="is-totaal"><td>Totale kostprijs</td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(sc.TotaalKosten)</td> }</tr>
+                            <tr><td class="is-pad">Per eenheid</td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(sc.TotaalPerEenheid)</td> }</tr>
+                            <tr><td class="is-pad">Verschil met @scB.ScenarioNaam.ToLowerInvariant()</td>@foreach (var sc in Model.Scenarios) { <td class="is-num is-muted">@(sc.Scenario == scB.Scenario ? "—" : Verschil(sc.TotaalKosten - scB.TotaalKosten))</td> }</tr>
+                            @if (Model.ScenarioWinsten.Count > 0)
+                            {
+                                <tr><td class="is-pad">Totale verkoop project <span class="gl-v2-bw-hint">prijzen uit stap 8, grond inbegrepen</span></td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(Model.ScenarioWinsten[sc.Scenario].TotaalVerkoop)</td> }</tr>
+                                <tr><td class="is-pad">waarvan rechtstreeks aan de grondeigenaar <span class="gl-v2-bw-hint">niet via het project</span></td>@foreach (var sc in Model.Scenarios) { <td class="is-num is-muted">@Eur0(Model.ScenarioWinsten[sc.Scenario].RechtstreeksAanEigenaar)</td> }</tr>
+                                <tr><td class="is-pad">Opbrengst via het project</td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(Model.ScenarioWinsten[sc.Scenario].ViaProject)</td> }</tr>
+                                <tr><td class="is-pad">Verkoopkosten <span class="gl-v2-bw-hint">makelaar + overige</span></td>@foreach (var sc in Model.Scenarios) { <td class="is-num">− @Eur0(Model.ScenarioWinsten[sc.Scenario].Verkoopkosten)</td> }</tr>
+                                <tr><td class="is-pad">Kostprijs</td>@foreach (var sc in Model.Scenarios) { <td class="is-num">− @Eur0(sc.TotaalKosten)</td> }</tr>
+                                <tr class="is-totaal"><td>Resultaat</td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@Eur0(Model.ScenarioWinsten[sc.Scenario].Resultaat)</td> }</tr>
+                                <tr class="is-totaal"><td>Resultaat in % van de totale verkoop</td>@foreach (var sc in Model.Scenarios) { <td class="is-num">@((Model.ScenarioWinsten[sc.Scenario].Percentage * 100m).ToString("0.0", nl)) %</td> }</tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+
         <div class="bw-res-cols">
             <section class="gl-v2-section-card">
                 <div class="gl-v2-section-card-header">

@@ -33,7 +33,7 @@
         function row(label, value) { return "<div><dt>" + label + "</dt><dd>" + esc(value || "—") + "</dd></div>"; }
         function button(act, cls, html, extra) { return '<button type="button" class="' + cls + '" data-act="' + act + '"' + (extra || "") + ">" + html + "</button>"; }
         // een punt voor jezelf heeft een eigen, korter statusverloop
-        function nextOf(p) { return ((p.own ? ctx.statusNextOwn : ctx.statusNext) || {})[p.status] || []; }
+        function nextOf(p) { return ((p.own ? ctx.statusNextOwn : p.sent ? ctx.statusNextSent : ctx.statusNext) || {})[p.status] || []; }
         function render() {
             if (!pin) return;
             var html = '<div class="gl-v2-pp-d-body"><div class="gl-v2-pp-d-head"><span class="gl-v2-pp-d-nr">' + esc(pin.nr) + '</span><span class="gl-v2-badge ' + esc(pin.statusTone) + '">' + esc(pin.statusLabel) + "</span>" +

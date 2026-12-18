@@ -132,6 +132,24 @@
                                 <label class="form-label text-muted small">Totaal incl. BTW</label>
                                 <div class="fw-bold fs-5">€ @Model.TotalAmountInclVat.ToString("N2")</div>
                             </div>
+                            @if (!string.IsNullOrEmpty(Model.PaymentReference) || !string.IsNullOrEmpty(Model.SupplierIban))
+                            {
+                                <div class="col-sm-4">
+                                    <label class="form-label text-muted small">Betalingsmededeling</label>
+                                    <div>@(string.IsNullOrEmpty(Model.PaymentReference) ? "—" : Model.PaymentReference)</div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <label class="form-label text-muted small">Rekeningnummer leverancier</label>
+                                    <div>@(string.IsNullOrEmpty(Model.SupplierIban) ? "—" : Model.SupplierIban)</div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.SupplierReference))
+                            {
+                                <div class="col-sm-4">
+                                    <label class="form-label text-muted small">Referentie</label>
+                                    <div class="text-break">@Model.SupplierReference</div>
+                                </div>
+                            }
                             @if (!string.IsNullOrEmpty(Model.Notes))
                             {
                                 <div class="col-12">
@@ -437,6 +455,11 @@
                             </div>
                         </div>
                     </div>
+                }
+
+                @if (ViewBag.PeppolTest != null)
+                {
+                    @await Html.PartialAsync("_PeppolTestPanel", Model)
                 }
 
                 @await Html.PartialAsync("_RetainmentPanel", Model)

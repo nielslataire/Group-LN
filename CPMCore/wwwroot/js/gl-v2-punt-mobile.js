@@ -28,23 +28,30 @@
 
     // ── kaartlijst (gsm): dezelfde gefilterde en gesorteerde rijen als de tabel ──
     var cardsEl = document.getElementById("pt-cards");
+    // zoekterm goud gemarkeerd in de titel (70n)
+    function hl(text, q) {
+        if (!q) return esc(text);
+        var i = text.toLowerCase().indexOf(q);
+        if (i < 0) return esc(text);
+        return esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + hl(text.slice(i + q.length), q);
+    }
     function renderCards() {
         if (!cardsEl) return;
         if (!phone.matches || !window.jQuery || !window.jQuery.fn.dataTable) { cardsEl.innerHTML = ""; return; }
         var dt = window.jQuery("#datatable-punten").DataTable();
         var rows = dt.rows({ search: "applied", order: "current" }).nodes().toArray();
         if (!rows.length) { cardsEl.innerHTML = '<p class="gl-v2-pt-cards-empty">Geen punten gevonden met deze filters.</p>'; return; }
+        var q = ((document.getElementById("pt-search") || {}).value || "").trim().toLowerCase();
         cardsEl.innerHTML = rows.map(function (tr) {
             var tds = tr.children, title = $(".gl-v2-pt-title-main", tr), badge = $(".gl-v2-badge", tr);
             var sub = [tr.dataset.unitname, (tds[3] ? tds[3].textContent.trim() : ""), (tds[5] ? tds[5].textContent.trim() : "")].filter(function (x) { return x && x !== "—"; }).join(" · ");
             var due = tds[7] ? tds[7].textContent.trim() : "";
-            var tags = $$(".gl-v2-pt-tag", tr).map(function (g) { return g.outerHTML; }).join("");
             var thumb = tr.dataset.photo ? '<img src="' + esc(tr.dataset.photo) + '" alt="" loading="lazy">' : '<i class="ph ph-image" aria-hidden="true"></i>';
             return '<a class="gl-v2-pt-cm' + (tr.dataset.closed === "1" ? " is-closed" : "") + '" href="' + esc(tr.dataset.href) + '">' +
                 '<span class="gl-v2-pt-cm-thumb">' + thumb + '</span>' +
-                '<span class="gl-v2-stack is-loose gl-v2-pt-cm-body"><b>' + esc(title ? title.textContent : "") + '</b><small>' + esc(sub) + '</small>' +
-                '<span class="gl-v2-pt-cm-meta">' + (badge ? badge.outerHTML : "") + tags +
-                (due && due !== "—" ? '<span class="gl-v2-pt-cm-due' + (tr.dataset.overdue === "1" ? " is-overdue" : "") + '">' + esc(due) + '</span>' : "") + '</span></span>' +
+                '<span class="gl-v2-stack is-loose gl-v2-pt-cm-body"><b>' + hl(title ? title.textContent : "", q) + '</b><small>' + esc(sub) + '</small>' +
+                '<span class="gl-v2-pt-cm-meta">' + (badge ? badge.outerHTML : "") +
+                (due && due !== "—" ? '<span class="gl-v2-pt-cm-due' + (tr.dataset.overdue === "1" ? " is-overdue" : "") + '"><i class="ph ph-clock" aria-hidden="true"></i>' + esc(due) + '</span>' : "") + '</span></span>' +
                 '<i class="ph ph-caret-right gl-v2-pt-cm-chev" aria-hidden="true"></i></a>';
         }).join("");
     }

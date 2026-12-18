@@ -34,6 +34,7 @@
         .bw-par-fin { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         @@media (max-width: 1099.98px) { .bw-par-fin { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @@media (max-width: 639.98px) { .bw-par-fin { grid-template-columns: minmax(0, 1fr); } }
+        .gl-v2-section-card[hidden] { display: none; }   /* page-css laadt vóór de shell: [hidden] expliciet afdwingen */
         .bw-par-dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }   /* percentage en looptijd even breed: de foutmelding onder de maanden heeft ruimte nodig */
     </style>
 }
@@ -121,6 +122,45 @@
                 </div>
             </section>
 
+            @{ var opstalIs = p.VerwervingswijzeGrond == 1; }
+            <section class="gl-v2-section-card">
+                <div class="gl-v2-section-card-header">
+                    <span class="gl-v2-section-card-icon"><i class="ph ph-handshake" aria-hidden="true"></i></span>
+                    <h2 class="gl-v2-section-card-title">Grond verwerven</h2>
+                    <span class="gl-v2-field-divider"></span>
+                    <span class="gl-v2-section-card-desc">aankoop, of bouwen op een recht van opstal en pas aankopen wat na x maanden nog niet verkocht is</span>
+                </div>
+                <div class="gl-v2-bw-grid gl-v2-bw-grid--4">
+                    <div class="gl-v2-field">
+                        <span class="gl-v2-field-label">Verwervingswijze</span>
+                        <div class="gl-v2-segmented is-outline is-fill" role="radiogroup" aria-label="Verwervingswijze grond">
+                            <label><input type="radio" name="Params.VerwervingswijzeGrond" value="0" checked="@(!opstalIs)" /><span>Aankoop</span></label>
+                            <label><input type="radio" name="Params.VerwervingswijzeGrond" value="1" checked="@opstalIs" /><span>Recht van opstal</span></label>
+                        </div>
+                        <span class="gl-v2-field-help">bij recht van opstal rekent het budget scenario B (alles tijdig verkocht) en toont het resultaat ook de andere scenario's</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="gl-v2-section-card" id="bw-par-opstal" @(opstalIs ? "" : "hidden")>
+                <div class="gl-v2-section-card-header">
+                    <span class="gl-v2-section-card-icon"><i class="ph ph-file-text" aria-hidden="true"></i></span>
+                    <h2 class="gl-v2-section-card-title">Recht van opstal</h2>
+                    <span class="gl-v2-field-divider"></span>
+                    <span class="gl-v2-section-card-desc">de grond blijft van de eigenaar en wordt per eenheid aan de koper verkocht · geen grondmarge · het niet-verkochte deel koop je na x maanden aan een vaste prijs</span>
+                </div>
+                <div class="gl-v2-bw-grid gl-v2-bw-grid--4">
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", new BwNumVm { Name = "Params.OpstalMaandenTotAankoop", Label = "Aankoop na (x)", Value = p.OpstalMaandenTotAankoop, Unit = "mnd", Decimals = 0, Help = "daarna koop je de niet-verkochte grond aan" })
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", EurVeld("Params.OpstalAankoopprijsGrond", "Aankoopprijs na x maanden", p.OpstalAankoopprijsGrond, "vaste prijs voor het hele perceel · verschilt van de gewone aankoopprijs"))
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", EurVeld("Params.OpstalCanonPerJaar", "Canon per jaar", p.OpstalCanonPerJaar, "leeg = geen canon · geen indexatie"))
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", EurVeld("Params.OpstalVergoedingEenmalig", "Eenmalige vergoeding", p.OpstalVergoedingEenmalig, "leeg = geen"))
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", new BwNumVm { Name = "pctOpstalReg", Label = "Registratierecht opstalrecht", Value = (p.OpstalRegistratierechtPerc ?? 0m) * 100m, Unit = "%", Decimals = 2, Placeholder = "0,00", Help = "op canon (x maanden) + eenmalige vergoeding · leeg = 0 · tarief te bevestigen door de notaris" })
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", EurVeld("Params.OpstalAktekosten", "Aktekosten opstalrecht", p.OpstalAktekosten, "excl. btw, in totaal"))
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", new BwNumVm { Name = "pctOpstalTussen", Label = "Tussenscenario: niet tijdig verkocht", Value = ServiceCore.Budget.OpstalScenario.AandeelTussen(p) * 100m, Unit = "%", Decimals = 2, Help = "aandeel van de grond dat na x maanden nog aangekocht wordt" })
+                    @await Html.PartialAsync("~/Views/Projecten/Budget/V2/_BwNum.cshtml", new BwNumVm { Name = "Params.OpstalMaandenNaAankoop", Label = "Financiering na aankoop", Value = p.OpstalMaandenNaAankoop, Unit = "mnd", Decimals = 0, Help = "straight loan grond tot het deel verkocht is · leeg = looptijd bij Financiering" })
+                </div>
+            </section>
+
             @{
                 var aankopen = ServiceCore.Budget.NotarisTarief.Aankopen(p.GrondAankopenJson, p.AankoopprijsGrond ?? 0m);
                 var aankoop = aankopen.Sum(x => x.P);
@@ -139,7 +179,7 @@
                     <span class="gl-v2-section-card-icon"><i class="ph ph-house-line" aria-hidden="true"></i></span>
                     <h2 class="gl-v2-section-card-title">Grondkost</h2>
                     <span class="gl-v2-field-divider"></span>
-                    <span class="gl-v2-section-card-desc">aankoop van het perceel — telt mee in de totale kost en de grondwaarde in stap 8</span>
+                    <span class="gl-v2-section-card-desc" id="bw-par-grond-desc">aankoop van het perceel — telt mee in de totale kost en de grondwaarde in stap 8</span>
                 </div>
                 <div class="bw-grond" id="bw-par-grondkost" data-schaal='@Html.Raw(ServiceCore.Budget.NotarisTarief.SchaalJson())' data-eenheden="@Model.AantalEenheden">
                     <div class="bw-grond-links">
@@ -338,6 +378,14 @@
         if (dec > 0) { w.hidden = true; ok.hidden = true; } else if (w.getAttribute('data-bevestigd') === 'true') { w.hidden = true; ok.hidden = false; } else { w.hidden = false; ok.hidden = true; }
     }
     document.getElementById('bw-par-decennale').setAttribute('data-bevestigd', '@(decennaleBevestigd ? "true" : "false")');
+    var opstalSec = document.getElementById('bw-par-opstal'), grondDesc = document.getElementById('bw-par-grond-desc');
+    var grondDescAankoop = grondDesc.textContent;
+    function opstalLive() {
+        var r = form.querySelector('[name="Params.VerwervingswijzeGrond"]:checked'), op = !!r && r.value === '1';
+        opstalSec.hidden = !op;
+        grondDesc.textContent = op ? 'gewone aankoop van het perceel — enkel voor scenario A (klassieke aankoop); bij recht van opstal gelden de gegevens hierboven' : grondDescAankoop;
+    }
+    form.addEventListener('change', opstalLive); opstalLive();
     form.addEventListener('input', live); live();
     async function bevestig(b) { var r = await GlV2Budget.post(root.getAttribute('data-url-bevestig'), { versieId: versieId, sleutel: 'decennale', bevestigd: b ? 'true' : 'false' }, false); if (r.success) { document.getElementById('bw-par-decennale').setAttribute('data-bevestigd', b ? 'true' : 'false'); live(); GlV2Budget.toast('success', 'Decennale', b ? 'Bevestigd als elders gedekt — het aandachtspunt verdwijnt uit het stappenplan na het herladen.' : 'Bevestiging ingetrokken.'); } }
     document.getElementById('bw-par-bevestig').addEventListener('click', function () { bevestig(true); });

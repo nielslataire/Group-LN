@@ -458,7 +458,7 @@
     // ── pin-kaart ──
     if (window.PuntKaart) {
         card = window.PuntKaart.create({
-            stage: root, canWrite: !!data.canWrite, statusNext: data.statusNext || {}, statusNextOwn: data.statusNextOwn || {}, toast: toast, movePin: movePin,
+            stage: root, canWrite: !!data.canWrite, statusNext: data.statusNext || {}, statusNextOwn: data.statusNextOwn || {}, statusNextSent: data.statusNextSent || {}, toast: toast, movePin: movePin,
             viewer: function () { return viewer; },
             token: function () { var t = document.querySelector("#pp-status-form input[name=__RequestVerificationToken]"); return t ? t.value : ""; },
             onClose: closeDetail, onStep: step,

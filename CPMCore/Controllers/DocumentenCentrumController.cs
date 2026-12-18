@@ -27,6 +27,7 @@ namespace CPMCore.Controllers
         private readonly IInvoiceEnrichmentPipelineService _enrichmentPipeline;
         private readonly IRetainmentCheckService _retainmentCheckService;
         private readonly cpmRunningContext _db;
+        private readonly CPMCore.Services.Octopus.IPeppolTestBoekingService _peppolTest;
 
         public DocumentenCentrumController(
             IIncomingInvoiceService incomingInvoiceService,
@@ -34,8 +35,10 @@ namespace CPMCore.Controllers
             IPermissionService permissionService,
             IInvoiceEnrichmentPipelineService enrichmentPipeline,
             IRetainmentCheckService retainmentCheckService,
-            cpmRunningContext db)
+            cpmRunningContext db,
+            CPMCore.Services.Octopus.IPeppolTestBoekingService peppolTest)
         {
+            _peppolTest = peppolTest;
             _incomingInvoiceService = incomingInvoiceService;
             _issuerCompanyService = issuerCompanyService;
             _permissionService = permissionService;
@@ -172,6 +175,12 @@ namespace CPMCore.Controllers
             var vm = await _incomingInvoiceService.GetByIdAsync(id, ct);
             if (vm == null)
                 return NotFound();
+
+            // Peppol-factuur (UBL): toont het paneel om te boeken in het Octopus-testdossier.
+            ViewBag.PeppolTest = await _db.IncommingInvoices.AsNoTracking().Where(i => i.Id == id && i.Source == "PeppolUbl")
+                .Select(i => new PeppolTestStatusVm { Status = i.OctopusBookingStatus, Dagboek = i.OctopusJournalKey, Nummer = i.OctopusDocumentSequenceNr, GeboektOp = i.OctopusBookedAt, Geconfigureerd = false })
+                .FirstOrDefaultAsync(ct);
+            if (ViewBag.PeppolTest is PeppolTestStatusVm pt) pt.Geconfigureerd = _peppolTest.IsConfigured;
 
             // Laad projecten gefilterd op bouwheer (= issuer company van de factuur)
             // Harde regel: enkel projecten waarbij het facturatiebedrijf bouwheer is.
@@ -737,9 +746,11 @@ namespace CPMCore.Controllers
             string invoiceNumber,
             decimal totalAmountInclVat,
             string notes,
-            Microsoft.AspNetCore.Http.IFormFile file,
+            Microsoft.AspNetCore.Http.IFormFileCollection files,
             CancellationToken ct = default)
         {
+            var file = files?.FirstOrDefault(f => f.FileName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)) ?? files?.FirstOrDefault();
+            var pdfFile = files?.FirstOrDefault(f => f.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
             await _permissionService.EnsureLoadedAsync();
             if (!_permissionService.HasWrite(PermissionCodes.DocumentCenter) &&
                 !_permissionService.HasWrite(PermissionCodes.DocumentCenterByBillingCompany))
@@ -762,6 +773,32 @@ namespace CPMCore.Controllers
                     contentType = file.ContentType;
                 }
 
+                // Een UBL-bestand (Peppol): alles wordt uit het bestand gelezen, de ingevulde velden zijn dan niet nodig.
+                if (content != null && fileName != null && fileName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    byte[] pdfContent = null;
+                    if (pdfFile != null && pdfFile.Length > 0)
+                    {
+                        using var pms = new System.IO.MemoryStream();
+                        await pdfFile.CopyToAsync(pms, ct);
+                        pdfContent = pms.ToArray();
+                    }
+                    var ubl = await _incomingInvoiceService.UploadUblAsync(new UploadUblRequest
+                    {
+                        IssuerCompanyId = issuerCompanyId,
+                        FileName = fileName,
+                        XmlContent = content,
+                        PdfFileName = pdfFile?.FileName,
+                        PdfContent = pdfContent,
+                        UploadedBy = User.Identity?.Name
+                    }, ct);
+                    // Meteen verrijken (project, contract, dubbels), zoals bij facturen uit Octopus. Mislukt dit, dan blijft het document gewoon bewaard.
+                    try { await _enrichmentPipeline.EnrichAsync(ubl.Id, ct); }
+                    catch (Exception) { /* de gebruiker kan de verrijking op het document zelf starten */ }
+                    AddMessage("success", "Peppol-factuur ingelezen en aangemaakt.", "Upload");
+                    return RedirectToAction(nameof(Detail), new { id = ubl.Id });
+                }
+
                 var vm = await _incomingInvoiceService.UploadManualAsync(new UploadManualRequest
                 {
                     IssuerCompanyId = issuerCompanyId,
@@ -781,10 +818,115 @@ namespace CPMCore.Controllers
                 AddMessage("success", "Document geüpload en aangemaakt.", "Upload");
                 return RedirectToAction(nameof(Detail), new { id = vm.Id });
             }
+            catch (InvoiceUploadException ex) when (ex.BestaandeFactuurId != null)
+            {
+                AddMessage("warning", ex.Message, "Al ingelezen");
+                return RedirectToAction(nameof(Detail), new { id = ex.BestaandeFactuurId });
+            }
             catch (Exception ex)
             {
                 AddMessage("danger", ex.Message, "Upload mislukt");
                 return RedirectToAction(nameof(Index), new { issuerCompanyId });
+            }
+        }
+
+        // ─── Peppol-facturen boeken in het Octopus-testdossier ────────────────────
+
+        public class PeppolTestStatusVm
+        {
+            public string Status { get; set; }
+            public string Dagboek { get; set; }
+            public int? Nummer { get; set; }
+            public DateTime? GeboektOp { get; set; }
+            public bool Geconfigureerd { get; set; }
+        }
+
+        private async Task<bool> MagSchrijvenAsync()
+        {
+            await _permissionService.EnsureLoadedAsync();
+            return _permissionService.HasWrite(PermissionCodes.DocumentCenter) || _permissionService.HasWrite(PermissionCodes.DocumentCenterByBillingCompany);
+        }
+
+        [HttpGet]
+        [Breadcrumb("Boeken in testdossier", FromController = typeof(DocumentenCentrumController), FromAction = nameof(Index))]
+        public async Task<IActionResult> PeppolTestBoeken(int id, CancellationToken ct = default)
+        {
+            if (!await MagSchrijvenAsync()) return Forbid();
+            try
+            {
+                var vm = await _peppolTest.VoorbereidenAsync(id, ct);
+                SetPageHeader("bx bx-transfer", "Boeken in het Octopus-testdossier");
+                return View(vm);
+            }
+            catch (Exception ex)
+            {
+                AddMessage("danger", ex.Message, "Voorbereiden mislukt");
+                return RedirectToAction(nameof(Detail), new { id });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PeppolTestBoeken(CPMCore.Services.Octopus.PeppolTestBoekRequest request, CancellationToken ct = default)
+        {
+            if (!await MagSchrijvenAsync()) return Forbid();
+            try
+            {
+                request.User = User.Identity?.Name;
+                var resultaat = await _peppolTest.BoekAsync(request, ct);
+                AddMessage("success", resultaat, "Geboekt");
+                return RedirectToAction(nameof(Detail), new { id = request.InvoiceId });
+            }
+            catch (Exception ex)
+            {
+                AddMessage("danger", ex.Message, "Boeken mislukt");
+                return RedirectToAction(nameof(PeppolTestBoeken), new { id = request.InvoiceId });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PeppolTestVergeet(int id, CancellationToken ct = default)
+        {
+            if (!await MagSchrijvenAsync()) return Forbid();
+            try
+            {
+                await _peppolTest.VergeetBoekingAsync(id, ct);
+                AddMessage("success", "CPM weet niet meer dat dit document geboekt is. In Octopus staat de testboeking er nog.", "Boeking vergeten");
+            }
+            catch (Exception ex) { AddMessage("danger", ex.Message, "Mislukt"); }
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PeppolTestWisGeheugen(int id, CancellationToken ct = default)
+        {
+            if (!await MagSchrijvenAsync()) return Forbid();
+            try
+            {
+                await _peppolTest.WisGeheugenAsync(id, ct);
+                AddMessage("success", "De onthouden rekening en btw-codes van deze leverancier zijn gewist.", "Gewist");
+            }
+            catch (Exception ex) { AddMessage("danger", ex.Message, "Mislukt"); }
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PeppolVerwijderen(int id, CancellationToken ct = default)
+        {
+            if (!await MagSchrijvenAsync()) return Forbid();
+            try
+            {
+                await _incomingInvoiceService.DeleteUblAsync(id, ct);
+                AddMessage("success", "Het document is verwijderd. Je kan het xml-bestand opnieuw inlezen.", "Verwijderd");
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                AddMessage("danger", ex.Message, "Verwijderen mislukt");
+                return RedirectToAction(nameof(Detail), new { id });
             }
         }
 

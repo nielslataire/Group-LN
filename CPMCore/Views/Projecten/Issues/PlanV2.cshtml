@@ -25,6 +25,9 @@
         // welke statussen de pin-kaart per status aanbiedt (zelfde regels als de detailpagina)
         statusNext = new[] { 8, 9, 10, 11, 12, 13, 5, 6 }.ToDictionary(s => s.ToString(),
             s => CPMCore.Helpers.PuntenWeergave.Next(s).Select(n => new { status = (int)n, label = CPMCore.Helpers.PuntenWeergave.Label((int)n) })),
+        // idem voor een punt dat al naar de aannemer gestuurd is ("terug" gaat dan naar Doorgestuurd)
+        statusNextSent = new[] { 8, 9, 10, 11, 12, 13, 5, 6 }.ToDictionary(s => s.ToString(),
+            s => CPMCore.Helpers.PuntenWeergave.Next(s, true).Select(n => new { status = (int)n, label = CPMCore.Helpers.PuntenWeergave.Label((int)n) })),
         // idem voor een punt voor jezelf
         statusNextOwn = new[] { 8, 9, 10, 11, 12, 13, 5, 6 }.ToDictionary(s => s.ToString(),
             s => CPMCore.Helpers.PuntenWeergave.NextEigen(s).Select(n => new { status = n.Status, label = n.Label })),

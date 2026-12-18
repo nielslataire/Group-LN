@@ -13,6 +13,9 @@ Namespace Budget
     Public Class BudgetResultaatBO
         Public Property BudgetVersieId As Integer
         Public Property VersieNaam As String
+        ''' <summary>Scenario waarvoor dit resultaat berekend is: A klassieke aankoop, B opstal alles tijdig verkocht, T opstal tussenscenario, C opstal niets tijdig verkocht.</summary>
+        Public Property Scenario As String = "A"
+        Public Property ScenarioNaam As String
         Public Property Versienummer As Integer
         Public Property AantalEenheden As Integer
         ''' <summary>Woon-/commerciële eenheden: vermenigvuldiger voor activiteitlijn-totalen.</summary>

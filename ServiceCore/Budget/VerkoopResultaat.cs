@@ -50,6 +50,29 @@ namespace ServiceCore.Budget
         /// <summary>Hoeveel de verkoopwaarde mag zakken voor het resultaat 0 is (negatief = ruimte); t.o.v. de huidige verkoopwaarde.</summary>
         public decimal RuimteTovBreakEven => Verkoopwaarde > 0m && BreakEven > 0m ? (BreakEven - Verkoopwaarde) / Verkoopwaarde : 0m;
 
+        /// <summary>
+        /// Recht van opstal. De totale verkoop van het pand blijft gelijk en de makelaar rekent zijn commissie altijd op de volledige verkoop, ten laste van het project.
+        /// <paramref name="nietVerkocht"/> (0..1) is het aandeel van de grond dat het project zelf koopt en verkoopt zoals de klassieke aankoop (met de klassieke verdeling
+        /// grond/bouw). Het andere aandeel is tijdig verkocht: daar is het grondaandeel de vaste opstalprijs (<paramref name="opstalPrijs"/>, de rest is bouwwaarde) en die
+        /// grond betalen de kopers rechtstreeks aan de grondeigenaar, dus ze valt weg uit de verkoopwaarde van het project. Geeft een kopie; deze instantie blijft ongewijzigd.
+        /// </summary>
+        public VerkoopResultaat VoorOpstal(decimal opstalPrijs, decimal nietVerkocht)
+        {
+            var r = (VerkoopResultaat)MemberwiseClone();
+            if (!HeeftVerkoop) return r;
+            var u = Math.Min(1m, Math.Max(0m, nietVerkocht));
+            var prijs = Math.Min(Math.Max(0m, opstalPrijs), Verkoopwaarde);
+            r.Verkoopwaarde = Verkoopwaarde - Math.Round(prijs * (1m - u), 2);
+            // Grondaandeel voor de commissie (met niet-aftrekbare btw): klassiek voor het aandeel u, de opstalprijs voor de rest
+            r.GrondDeel = Math.Round(GrondDeel * u + prijs * (1m - u), 2);
+            r.BouwDeel = Verkoopwaarde - r.GrondDeel;
+            r.CommissieGrond = Math.Round(r.GrondDeel * CommissiePerc, 2);
+            r.BtwGrond = Math.Round(r.CommissieGrond * BtwCommissie, 2);
+            r.CommissieBouw = Math.Round(r.BouwDeel * CommissiePerc, 2);
+            r.BtwBouwAftrekbaar = Math.Round(r.CommissieBouw * BtwCommissie, 2);
+            return r;
+        }
+
         public static VerkoopResultaat Bereken(BudgetVerkoopSamenvattingBO sam, BudgetVerkoopVoorstelBO voorstel, IReadOnlyList<DALCore.Models.BudgetVerkoopLijn> lijnen,
                                                decimal commissiePerc, decimal overige, decimal kostprijs)
         {

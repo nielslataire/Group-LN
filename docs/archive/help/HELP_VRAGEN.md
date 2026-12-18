@@ -28,6 +28,9 @@ Legende: **[Niels]** = hangt af van jullie werkwijze, **[beslissing]** = de code
 
 ## budget
 
+**De percentages, de grondkost en de marges instellen** (`budget-stap-parameters`)
+- welk registratierecht geldt voor de vestiging van een opstalrecht, en op welke grondslag (canon over de looptijd, eenmalige vergoeding)? Code: een invulveld in procent, leeg = 0 %. Niet officieel bevestigd: historisch 2 %, volgens niet-officiële bronnen 5 % sinds 2024. Laat dit de notaris bevestigen.
+
 **Stap Gevels** (`budget-stap-gevels`)
 - [Niels] wat betekent de code in de kolom Eenheid, bijvoorbeeld W1-4 of W5? Is dat een groep eenheden? (Vrij tekstveld, niet gedocumenteerd.)
 
@@ -48,3 +51,5 @@ Legende: **[Niels]** = hangt af van jullie werkwijze, **[beslissing]** = de code
 **Het dashboard van de boekhouding lezen** (`dashboard-boekhouding-lezen`)
 - wat is de bedoeling van het tabblad Geblokkeerd en welke gegevens bepalen een blokkade (RSZ-schuld met inhoudingsplicht, ontbrekend attest tienjarige aansprakelijkheid)? Code: nog niet beschikbaar, het tabblad blijft leeg.
 - hoe tel je een schijf of wijzigingsopdracht die op een proforma staat mee in het totaal? Code: ze tellen enkel bij de proforma, niet bij Te factureren per klant.
+
+- Peppol-factuur inlezen (facturatie-wijzigingen/peppol-factuur-inlezen): [VRAAG: wordt een inkomende factuur op een ander btw-nummer dan het facturatiebedrijf geweigerd of enkel gemeld? Nu enkel een notitie.]

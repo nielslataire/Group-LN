@@ -210,6 +210,7 @@ namespace ServiceCore.Budget
                 Param("Ingenieur", id, p.StudieIRPerc, Pct); Param("Decennale", id, p.DecennaleGeslRuwbouwPerc, Pct); Param("Registratierechten", id, p.RegistratierechtenPerc, Pct);
                 Param("Publiciteit", id, p.PubliciteitPerc, Pct); Param("Doelmarge", id, p.DoelMargePerc, Pct); Param("Marge op grond", id, p.GrondMargePerc, Pct);
                 Param("Makelaarscommissie", id, p.MakelaarsCommissiePerc, Pct); Param("Overige verkoopkosten", id, p.OverigeVerkoopkosten, Eur); Param("Aankoopprijs grond", id, p.AankoopprijsGrond, Eur);
+                if (OpstalScenario.IsOpstal(p)) { Param("Recht van opstal: aankoopprijs na x mnd", id, p.OpstalAankoopprijsGrond, Eur); Param("Recht van opstal: canon per jaar", id, p.OpstalCanonPerJaar, Eur); Param("Recht van opstal: eenmalige vergoeding", id, p.OpstalVergoedingEenmalig, Eur); }
                 i++;
             }
 
