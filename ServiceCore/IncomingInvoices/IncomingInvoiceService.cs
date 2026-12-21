@@ -439,6 +439,7 @@ namespace ServiceCore.IncomingInvoices
                 IssuerCompanyId = request.IssuerCompanyId,
                 SupplierName = ubl.LeverancierNaam,
                 SupplierVatNumber = ubl.LeverancierBtw,
+                CompanyId = await SupplierCompanyLookup.FindCompanyIdAsync(_db, ubl.LeverancierBtw, ct),
                 DocumentType = type,
                 Date = ubl.Factuurdatum ?? DateOnly.FromDateTime(DateTime.Today),
                 DueDate = ubl.Vervaldatum,

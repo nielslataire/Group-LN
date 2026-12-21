@@ -118,6 +118,20 @@ namespace CPMCore.Services.InvoiceEnrichment
             }
 
             // ── Stap 2: leverancierregels ────────────────────────────────────
+            // Leverancier koppelen aan een bestaande leverancier (op btw-nummer) als dat nog niet gebeurd is;
+            // zonder dat kan een contract niet op leverancier gematcht worden.
+            if (!invoice.CompanyId.HasValue)
+            {
+                var gevonden = await SupplierCompanyLookup.FindCompanyIdAsync(_db, invoice.SupplierVatNumber, ct);
+                if (gevonden.HasValue)
+                    invoice.CompanyId = gevonden;
+                else if (!string.IsNullOrWhiteSpace(invoice.SupplierVatNumber))
+                    // Nooit automatisch een leverancier aanmaken: enkel melden dat hij ontbreekt.
+                    warnings.Add(("SupplierNotFound",
+                        $"Leverancier '{invoice.SupplierName}' ({invoice.SupplierVatNumber}) staat nog niet in CPM (of er zijn er meerdere met dit ondernemingsnummer). Maak hem aan bij Leveranciers en voer de verrijking opnieuw uit.",
+                        "Warning", "SupplierLookup"));
+            }
+
             var supplierInfo = await ResolveSupplierInfoAsync(invoice, warnings, ct);
 
             if (supplierInfo != null)

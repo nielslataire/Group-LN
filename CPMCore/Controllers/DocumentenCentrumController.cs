@@ -199,11 +199,16 @@ namespace CPMCore.Controllers
 
             if (resolvedProjectId.HasValue)
             {
-                ViewBag.Contracts = await _db.Contract
+                var contractRijen = await _db.Contract
+                    .Include(c => c.Company)
+                    .Include(c => c.ContractActivity).ThenInclude(a => a.Activity)
                     .Where(c => c.ProjectId == resolvedProjectId.Value)
-                    .OrderBy(c => c.ContractName)
-                    .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.ContractName ?? $"Contract #{c.Id}" })
+                    .AsNoTracking()
                     .ToListAsync(ct);
+                ViewBag.Contracts = contractRijen
+                    .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = ServiceCore.IncomingInvoices.ContractMatchingService.Label(c) })
+                    .OrderBy(i => i.Text)
+                    .ToList();
             }
             else
             {
@@ -738,7 +743,7 @@ namespace CPMCore.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Upload(
-            int issuerCompanyId,
+            int? issuerCompanyId,
             string supplierName,
             string supplierVatNumber,
             string documentType,
@@ -757,6 +762,8 @@ namespace CPMCore.Controllers
             {
                 return Forbid();
             }
+
+            issuerCompanyId ??= 0;
 
             try
             {
@@ -783,9 +790,34 @@ namespace CPMCore.Controllers
                         await pdfFile.CopyToAsync(pms, ct);
                         pdfContent = pms.ToArray();
                     }
+                    // Facturatiebedrijf: niet gekozen => lezen uit "aan wie is de factuur gericht" in het UBL-bestand.
+                    if (issuerCompanyId <= 0)
+                    {
+                        string redenGeenBedrijf = null;
+                        string klantBtw = null, klantNaam = null;
+                        try { var gelezen = ServiceCore.IncomingInvoices.UblInvoiceParser.Parse(content); klantBtw = gelezen.KlantBtw; klantNaam = gelezen.KlantNaam; } catch { /* onleesbaar: UploadUblAsync meldt dat */ }
+                        var doel = ServiceCore.IncomingInvoices.SupplierCompanyLookup.Cijfers(klantBtw);
+                        if (doel != null)
+                        {
+                            var bedrijven = await _db.IssuerCompany.AsNoTracking()
+                                .Where(c => c.VatNumber != null && c.VatNumber != "")
+                                .Select(c => new { c.Id, c.VatNumber }).ToListAsync(ct);
+                            var treffers = bedrijven.Where(c => ServiceCore.IncomingInvoices.SupplierCompanyLookup.Cijfers(c.VatNumber) == doel).ToList();
+                            if (treffers.Count == 1) issuerCompanyId = treffers[0].Id;
+                            else redenGeenBedrijf = treffers.Count == 0
+                                ? $"De factuur is gericht aan {klantNaam} ({klantBtw}), maar geen enkel facturatiebedrijf heeft dat btw-nummer ingevuld."
+                                : $"De factuur is gericht aan {klantNaam} ({klantBtw}), maar {treffers.Count} facturatiebedrijven hebben dat btw-nummer.";
+                        }
+                        else redenGeenBedrijf = "In het bestand staat geen (leesbaar) btw-nummer van de klant.";
+                        if (issuerCompanyId <= 0)
+                        {
+                            AddMessage("warning", (redenGeenBedrijf ?? "Het facturatiebedrijf kon niet bepaald worden.") + " Kies het facturatiebedrijf zelf en laad het opnieuw op.", "Upload");
+                            return RedirectToAction(nameof(Index));
+                        }
+                    }
                     var ubl = await _incomingInvoiceService.UploadUblAsync(new UploadUblRequest
                     {
-                        IssuerCompanyId = issuerCompanyId,
+                        IssuerCompanyId = issuerCompanyId.Value,
                         FileName = fileName,
                         XmlContent = content,
                         PdfFileName = pdfFile?.FileName,
@@ -799,9 +831,14 @@ namespace CPMCore.Controllers
                     return RedirectToAction(nameof(Detail), new { id = ubl.Id });
                 }
 
+                if (issuerCompanyId <= 0)
+                {
+                    AddMessage("warning", "Kies een facturatiebedrijf.", "Upload");
+                    return RedirectToAction(nameof(Index));
+                }
                 var vm = await _incomingInvoiceService.UploadManualAsync(new UploadManualRequest
                 {
-                    IssuerCompanyId = issuerCompanyId,
+                    IssuerCompanyId = issuerCompanyId.Value,
                     SupplierName = supplierName,
                     SupplierVatNumber = supplierVatNumber,
                     DocumentType = documentType ?? "Invoice",

@@ -26,14 +26,14 @@
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label form-label-sm fw-semibold">Facturatiebedrijf <span class="text-danger">*</span></label>
-                            <select name="issuerCompanyId" class="form-select form-select-sm" required
+                            <select name="issuerCompanyId" class="form-select form-select-sm" required data-ubl-optioneel
                                     asp-items="ViewBag.IssuerCompanies">
                                 <option value="">— Kies bedrijf —</option>
                             </select>
                         </div>
                         <div class="col-12 d-none dc-ubl-hint">
                             <div class="alert alert-info small mb-0">
-                                Peppol-bestand: leverancier, nummer, datum en bedragen worden uit het xml-bestand gelezen. De PDF zit meestal in het xml-bestand. Kies je ook een los pdf-bestand, dan wordt dat de PDF-bijlage. Kies enkel het facturatiebedrijf.
+                                Peppol-bestand: leverancier, nummer, datum en bedragen worden uit het xml-bestand gelezen. De PDF zit meestal in het xml-bestand. Kies je ook een los pdf-bestand, dan wordt dat de PDF-bijlage. Het facturatiebedrijf wordt gelezen uit aan wie de factuur gericht is. Vind CPM geen bedrijf, kies het dan zelf.
                             </div>
                         </div>
                         <div class="col-sm-6 dc-ubl-handmatig">

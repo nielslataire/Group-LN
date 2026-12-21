@@ -42,7 +42,7 @@ faq:
 1. Open het **Documentencentrum**.
 2. Klik op **Document uploaden**.
 3. Sleep het xml-bestand in het vak of klik om het te kiezen.
-4. Kies het **Facturatiebedrijf** waaraan de factuur gericht is.
+4. Het **Facturatiebedrijf** hoef je niet te kiezen: CPM leest uit het xml-bestand aan wie de factuur gericht is en zoekt dat bedrijf op btw-nummer. Vindt CPM geen (of meerdere) bedrijven, dan krijg je een melding en kies je het facturatiebedrijf zelf.
 5. Klik op **Document uploaden**.
 
 Zodra je een xml-bestand kiest, verdwijnen de velden die je anders zelf invult. Leverancier, nummer, datum, vervaldatum en bedragen komen uit het bestand.
@@ -58,6 +58,8 @@ CPM opent het nieuwe document en toont het zoals een andere inkomende factuur. H
 - een notitie met eventuele opmerkingen en afwijkingen
 
 CPM start meteen de verrijking: ze zoekt het bijhorende project en contract, ook op de referentie van de leverancier. Hoort de factuur bij een project dat niet meer in uitvoering is, dan stelt CPM het toch voor, met een waarschuwing.
+
+Heeft het gevonden project nog geen bouwheer (facturatiebedrijf), dan stelt CPM het ook voor, met de waarschuwing dat de bouwheer nog ingevuld moet worden. CPM koppelt zo'n project niet vanzelf: vul eerst de bouwheer in bij het project en start daarna **Verrijking starten** opnieuw.
 
 Een creditnota herkent CPM zelf en zet het type op **Creditnota**.
 

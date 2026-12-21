@@ -528,7 +528,7 @@
                             @if (Model.ContractId.HasValue)
                             {
                                 <div class="mb-2">
-                                    <span class="badge bg-success">Contract #@Model.ContractId</span>
+                                    <span class="badge bg-success">@(contracts.FirstOrDefault(x => x.Value == Model.ContractId.ToString())?.Text ?? ("Contract #" + Model.ContractId))</span>
                                 </div>
                             }
                             <form method="post" asp-action="LinkToContract" asp-controller="DocumentenCentrum">
