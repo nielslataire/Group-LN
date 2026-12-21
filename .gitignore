@@ -366,3 +366,6 @@ MigrationBackup/
 FodyWeavers.xsd
 /CPMCore/appsettings.json
 /CPMCore/appsettings.production.json
+
+# Geheime waarden van de oude VB-websites (zie *.secrets.config; bewaar zelf een veilige kopie)
+*.secrets.config
