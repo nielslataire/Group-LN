@@ -9,8 +9,8 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<MarketData
     {
         var optionsBuilder = new DbContextOptionsBuilder<MarketDataDbContext>();
 
-        var connectionString =
-            "Server=tcp:sql6031.site4now.net,1433;Database=db_ab5fbb_cpmmarketdata;User ID=db_ab5fbb_cpmmarketdata_admin;Password=VERWIJDERD;Encrypt=True;TrustServerCertificate=False;MultipleActiveResultSets=True;Connection Timeout=30;";
+        var connectionString = Environment.GetEnvironmentVariable("MARKETDATA_CONNECTION_STRING")
+            ?? throw new InvalidOperationException("Zet de omgevingsvariabele MARKETDATA_CONNECTION_STRING voor je migraties uitvoert.");
 
         optionsBuilder.UseSqlServer(
             connectionString,
