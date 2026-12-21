@@ -369,3 +369,8 @@ FodyWeavers.xsd
 
 # Geheime waarden van de oude VB-websites (zie *.secrets.config; bewaar zelf een veilige kopie)
 *.secrets.config
+
+# Lokale instellingen met geheimen, nooit in git
+/.claude/settings.json
+/.claude/settings.local.json
+/CPMCore/appsettings.Development.json
