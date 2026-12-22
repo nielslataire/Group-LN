@@ -5,7 +5,6 @@
 
     var lijst = document.getElementById('teamLijst');
     if (!lijst) { return; }
-    lijst.classList.add('met-js');
 
     var minderBeweging = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var stopActieve = null;

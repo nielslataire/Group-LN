@@ -19,14 +19,14 @@ public static class TeamLijst
 {
     private const string FotoMap = "~/Content/img/team/";
 
-    /// <summary>Volgorde op de pagina, drie per rij.</summary>
+    /// <summary>Volgorde op de pagina, bewust gemengd: familie en collega's door elkaar.</summary>
     public static readonly IReadOnlyList<TeamLid> Leden = new[]
     {
-        new TeamLid("ignace", "Ignace", "Lataire", "Bestuurder", "Begon in 1999 met Group LN en kent de werf als zijn broekzak. Pater familias, ook voor wie geen Lataire heet.", "ignace.lataire@groupln.be", FotoMap + "ignace.jpg"),
-        new TeamLid("nele", "Nele", "Lataire", "Bestuurder", "Leerde de stiel eerst elders en kwam toen thuis. Leidt de zaak vandaag samen met Niels.", "nele.lataire@groupln.be", FotoMap + "nele.jpg"),
-        new TeamLid("niels", "Niels", "Lataire", "Bestuurder", "Schoof als laatste Lataire mee aan tafel. Bouwt samen met Nele verder aan wat Ignace begon.", "niels.lataire@groupln.be", FotoMap + "niels.jpg"),
         new TeamLid("nico", "Nico", "Decuyper", "Project Manager", "Geen Lataire, wel familie. Houdt uw project op koers tot de sleutel in uw hand ligt.", "nico.decuyper@groupln.be", FotoMap + "nico.jpg"),
-        new TeamLid("stefanie", "Stefanie", "De Smul", "Projectvoorbereider", "Is al volop met uw thuis bezig nog voor er één steen ligt.", "stefanie@groupln.be", FotoMap + "stefanie.jpeg"),
+        new TeamLid("nele", "Nele", "Lataire", "Bestuurder", "Leerde de stiel eerst elders en kwam toen thuis. Leidt de zaak vandaag samen met Niels.", "nele.lataire@groupln.be", FotoMap + "nele.jpg"),
         new TeamLid("sheila", "Sheila", "Toussaint", "Administratie en boekhouding", "Laat alles kloppen tot na de komma. Weet van elke factuur waar ze woont.", "sheila@groupln.be", FotoMap + "sheila.jpg"),
+        new TeamLid("ignace", "Ignace", "Lataire", "Bestuurder", "Begon in 1999 met Group LN en kent de werf als zijn broekzak. Pater familias, ook voor wie geen Lataire heet.", "ignace.lataire@groupln.be", FotoMap + "ignace.jpg"),
+        new TeamLid("stefanie", "Stefanie", "De Smul", "Projectvoorbereider", "Is al volop met uw thuis bezig nog voor er één steen ligt.", "stefanie@groupln.be", FotoMap + "stefanie.jpeg"),
+        new TeamLid("niels", "Niels", "Lataire", "Bestuurder", "Schoof als laatste Lataire mee aan tafel. Bouwt samen met Nele verder aan wat Ignace begon.", "niels.lataire@groupln.be", FotoMap + "niels.jpg"),
     };
 }

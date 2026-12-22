@@ -46,6 +46,7 @@
     position: relative;
     aspect-ratio: 4 / 5;
     overflow: hidden;
+    border-radius: 16px;
     transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .team-beeld img,
@@ -78,7 +79,7 @@
     opacity: 0.25;
 }
 
-/* De knop bedekt het hele beeld. Met een muis volstaat hover, dus blijft het icoon weg. */
+/* De knop bedekt het hele beeld; het icoon toont dat er een video achter zit. */
 .team-knop {
     position: absolute;
     inset: 0;
@@ -86,20 +87,27 @@
     height: 100%;
     padding: 0;
     border: 0;
+    border-radius: 16px !important;
     background: transparent;
-    color: #fff;
     cursor: pointer;
 }
 .team-knop .fa {
-    display: none;
     position: absolute;
-    left: 14px;
-    bottom: 12px;
-    font-size: 18px;
-    text-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
+    left: 16px;
+    bottom: 16px;
+    width: 48px;
+    height: 48px;
+    padding-left: 4px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--color-primary, #00532D);
+    font-size: 17px;
+    line-height: 48px;
+    text-align: center;
+    transition: opacity 0.25s ease;
 }
 .team-lid.speelt .team-knop .fa {
-    visibility: hidden;
+    opacity: 0;
 }
 .team-knop:focus-visible {
     outline: 3px solid var(--color-primary, #00532D) !important;
@@ -142,20 +150,16 @@
     padding: 10px 0;
     color: var(--color-primary, #00532D);
 }
-/* Met een muis verschijnt de tekst pas bij hover; de plaats blijft gereserveerd zodat niets verspringt. */
+/* html.js-reveal komt uit _Layout: zonder JavaScript blijft de tekst staan.
+   Met een muis verschijnt de tekst pas bij hover; de plaats blijft gereserveerd zodat niets verspringt. */
 @media (hover: hover) and (min-width: 768px) {
-    .met-js .team-meer {
+    html.js-reveal .team-meer {
         opacity: 0;
         transition: opacity 0.25s ease;
     }
-    .met-js .is-actief .team-meer,
-    .met-js .team-lid:focus-within .team-meer {
+    html.js-reveal .is-actief .team-meer,
+    html.js-reveal .team-lid:focus-within .team-meer {
         opacity: 1;
-    }
-}
-@media (hover: none) {
-    .team-knop .fa {
-        display: block;
     }
 }
 
@@ -200,6 +204,14 @@
     }
     .team-lid:nth-child(even) {
         top: 36px;
+    }
+    .team-knop .fa {
+        left: 10px;
+        bottom: 10px;
+        width: 40px;
+        height: 40px;
+        font-size: 14px;
+        line-height: 40px;
     }
     .team-lid .team-naam {
         margin-top: 14px;
