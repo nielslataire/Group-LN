@@ -75,3 +75,8 @@ Controle: 301-redirects en vertaalde paden vergelijken met een URL-lijst oud vs 
 Gebouwd: Contact (/contacteer-ons, /verzenden, /contact/grondaanbieden), Grondverwerving, Newsletter, Vacatures (+solliciteren), cookie-consent-event, Projects Send* modals (plan/doc/brochure/mail) en Inschrijving (GET + POST JSON), mailviews in Views/Emails, services SmtpMailService, ReCaptchaValidator, ViewRenderer, StorageDownloader.
 Getest lokaal (enkel veilige paden): modal-GETs en Inschrijving-pagina vergeleken met live, honeypot/validatie. NIET getest: echte mailverzending en DB-inserts (gedeelde db), Vacatures-detail/solliciteren (geen vacature), Newsletter.
 Verschil met live: Core-formulieren zonder antiforgery-token behalve Vacatures; Send*-modals posten rechtstreeks naar /projects/sendX.
+
+## Stap 6 – blog (22/12/2026)
+Gebouwd: BlogController (/blog, /blog/{slug}, ?prev=PreviewToken, /nieuws → 301 /blog), Models/Blog, Views/Blog (Index, Artikel incl. JSON-LD via System.Text.Json en "ontdek meer"-kaarten). Alle 8 gepubliceerde artikels vergeleken met live: enkel witruimte/entiteiten, prijsnotatie bewust op "." gezet (ICU nl-BE geeft anders een niet-brekende spatie).
+Bewust niet overgenomen: area V2 (/v2, noindex-preview die live bovendien de gewone homepage toont), Shared/_ValidationSummary (nergens gebruikt), Helpers/LatestNews (ongebruikt). Cookie-consent zit in de layout.
+Niet getest: het contactformulier in het artikel (post naar /verzenden → echte mail).
