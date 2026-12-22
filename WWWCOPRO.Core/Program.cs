@@ -25,6 +25,11 @@ builder.Services.AddSingleton<WWWCOPRO.ProjectPromoReader>();
 builder.Services.AddSingleton<WWWCOPRO.ProjectSlugHistoryReader>();
 builder.Services.AddSingleton<WWWCOPRO.ProjectWebsiteReader>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<WWWCOPRO.Services.SmtpMailService>();
+builder.Services.AddScoped<WWWCOPRO.Services.ReCaptchaValidator>();
+builder.Services.AddScoped<WWWCOPRO.Services.ViewRenderer>();
+builder.Services.AddSingleton<WWWCOPRO.Services.StorageDownloader>();
 builder.Services.AddScoped<WWWCOPRO.Services.HomeHeroService>();
 builder.Services.AddScoped<DALCore.UnitOfWorkCore>();
 builder.Services.AddScoped<FacadeCore.IProjectService, ServiceCore.ProjectService>();
@@ -40,6 +45,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 });
 
 var app = builder.Build();
+WWWCOPRO.MailImageHelper.ImageWebUrl = app.Configuration["ImageWebURL"];
 WWWCOPRO.PromoBadgeHtml.Accessor = app.Services.GetRequiredService<IHttpContextAccessor>();
 
 // Nederlands (Belgie) als vaste cultuur, zoals globalization in de oude Web.config

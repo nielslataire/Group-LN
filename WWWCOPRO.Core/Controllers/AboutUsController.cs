@@ -31,5 +31,23 @@ public class AboutUsController : Controller
         return View();
     }
 
-    // /grond-of-pand-aanbieden: formulier met reCAPTCHA, komt in stap 5 (met ContactController)
+    // GET: /grond-of-pand-aanbieden
+    [HttpGet("grond-of-pand-aanbieden", Name = "Grondverwerving")]
+    public IActionResult Grondverwerving([FromServices] IConfiguration config)
+    {
+        ApplyGrondViewData(ViewData);
+        ViewBag.ReCaptchaSiteKey = config["ReCaptchaV3SiteKey"];
+        ViewBag.ReCaptchaAction = "contact";
+        return View();
+    }
+
+    // Gedeeld met ContactController.GrondAanbieden, die deze pagina opnieuw toont bij een fout in het formulier.
+    internal static void ApplyGrondViewData(Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary vd)
+    {
+        vd["HeroHeader"] = true;
+        vd["StickyStartAt"] = 20;
+        vd["Title"] = "Grond of pand verkopen aan projectontwikkelaar | Group LN";
+        vd["MetaDescription"] = "Bouwgrond, een oude woning of verouderd pand? Wij onderzoeken de mogelijkheden, doen een concurrentieel voorstel en nemen het volledige traject uit handen.";
+        vd["canonical"] = "https://www.groupln.be/grond-of-pand-aanbieden";
+    }
 }

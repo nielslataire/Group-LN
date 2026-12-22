@@ -17,9 +17,15 @@ public partial class ProjectsController : Controller
     private readonly ProjectPictureInfoReader _pics;
     private readonly IConfiguration _config;
     private readonly ILogger<ProjectsController> _log;
+    private readonly IWebHostEnvironment _env;
+    private readonly Services.SmtpMailService _smtp;
+    private readonly Services.ReCaptchaValidator _captcha;
+    private readonly Services.ViewRenderer _views;
+    private readonly Services.StorageDownloader _storage;
 
     public ProjectsController(IProjectService projects, IUnitService units, ICompanyService companies, HomeHeroService hero,
-        ProjectPromoReader promos, ProjectSlugHistoryReader slugHistory, ProjectWebsiteReader web, ProjectPictureInfoReader pics, IConfiguration config, ILogger<ProjectsController> log)
+        ProjectPromoReader promos, ProjectSlugHistoryReader slugHistory, ProjectWebsiteReader web, ProjectPictureInfoReader pics, IConfiguration config, ILogger<ProjectsController> log,
+        IWebHostEnvironment env, Services.SmtpMailService smtp, Services.ReCaptchaValidator captcha, Services.ViewRenderer views, Services.StorageDownloader storage)
     {
         _projects = projects;
         _units = units;
@@ -31,6 +37,11 @@ public partial class ProjectsController : Controller
         _pics = pics;
         _config = config;
         _log = log;
+        _env = env;
+        _smtp = smtp;
+        _captcha = captcha;
+        _views = views;
+        _storage = storage;
     }
 
     // GET: /woonprojecten  (oude site: attribuut "Projects/{id?}", vertaald naar "woonprojecten")
