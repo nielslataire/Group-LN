@@ -1,99 +1,80 @@
-/* Teampagina: elk raam is een persoon. Hover, tik of aanbellen doet het licht aan
-   en speelt de video. Het licht blijft aan bij de laatst gekozen persoon.
+/* Teampagina: hover (muis), tik of Enter brengt een persoon naar voren en speelt de video.
    Een video wordt pas gedownload wanneer ze voor het eerst moet spelen. */
 (function () {
     'use strict';
 
-    var gevel = document.getElementById('gevel');
-    if (!gevel) { return; }
+    var lijst = document.getElementById('teamLijst');
+    if (!lijst) { return; }
+    lijst.classList.add('met-js');
 
     var minderBeweging = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var bewoners = {};
-    var speelt = null;
+    var stopActieve = null;
 
-    function lichtAan(sleutel) {
-        gevel.querySelectorAll('.woning, .bel').forEach(function (el) {
-            el.classList.toggle('is-aan', el.getAttribute('data-lid') === sleutel);
-        });
-        gevel.querySelectorAll('[data-info]').forEach(function (el) {
-            el.hidden = el.getAttribute('data-info') !== sleutel;
-        });
-    }
-
-    function maakBewoner(woning) {
-        var video = woning.querySelector('.raam-video');
-        var gewenst = false;
+    lijst.querySelectorAll('.team-lid').forEach(function (lid) {
+        var video = lid.querySelector('video');
+        var knop = lid.querySelector('.team-knop');
+        var speelt = false;
         var terugspoelen = 0;
 
-        function start() {
-            if (!video || gewenst) { return; }
-            if (speelt) { speelt.stop(); }
-            speelt = bewoner;
-            gewenst = true;
+        function activeer() {
+            if (stopActieve && stopActieve !== deactiveer) { stopActieve(); }
+            stopActieve = deactiveer;
+            lid.classList.add('is-actief');
+            lijst.classList.add('heeft-actief');
+        }
+
+        function deactiveer() {
+            stop();
+            if (stopActieve !== deactiveer) { return; }
+            stopActieve = null;
+            lid.classList.remove('is-actief');
+            lijst.classList.remove('heeft-actief');
+        }
+
+        function speel() {
+            if (!video || speelt) { return; }
+            speelt = true;
             clearTimeout(terugspoelen);
             // Geweigerd door de browser of bestand onbruikbaar: terug naar de still.
             var belofte = video.play();
-            if (belofte && belofte.catch) { belofte.catch(function () { if (gewenst && video.paused) { stop(); } }); }
+            if (belofte && belofte.catch) { belofte.catch(function () { if (speelt && video.paused) { stop(); } }); }
             // Speelt ze nog na een korte mouseleave, dan komt er geen nieuw 'playing'-event.
-            if (!video.paused && video.readyState > 2) { woning.classList.add('speelt'); }
+            if (!video.paused && video.readyState > 2) { lid.classList.add('speelt'); }
         }
 
         function stop() {
-            if (!gewenst) { return; }
-            gewenst = false;
-            if (speelt === bewoner) { speelt = null; }
-            woning.classList.remove('speelt');
+            if (!speelt) { return; }
+            speelt = false;
+            lid.classList.remove('speelt');
             // Eerst uitfaden, dan pas terug naar het begin.
             terugspoelen = setTimeout(function () {
                 video.pause();
                 if (video.readyState > 0) { video.currentTime = 0; }
-            }, 350);
+            }, 250);
         }
 
-        if (video) {
-            video.addEventListener('playing', function () {
-                if (gewenst) { woning.classList.add('speelt'); }
-            });
-            // Op een telefoon is er geen mouseleave: stoppen zodra het raam uit beeld scrolt.
-            if ('IntersectionObserver' in window) {
-                new IntersectionObserver(function (entries) {
-                    if (!entries[entries.length - 1].isIntersecting) { stop(); }
-                }).observe(woning);
-            }
-        }
-
-        var bewoner = {
-            start: start,
-            stop: stop,
-            wissel: function () { if (gewenst) { stop(); } else { start(); } }
-        };
-        return bewoner;
-    }
-
-    function koppel(el, knop, sleutel) {
-        el.addEventListener('pointerenter', function (e) {
+        lid.addEventListener('pointerenter', function (e) {
             if (e.pointerType !== 'mouse') { return; }
-            lichtAan(sleutel);
-            if (!minderBeweging) { bewoners[sleutel].start(); }
+            activeer();
+            if (!minderBeweging) { speel(); }
         });
-        el.addEventListener('pointerleave', function (e) {
-            if (e.pointerType === 'mouse') { bewoners[sleutel].stop(); }
+        lid.addEventListener('pointerleave', function (e) {
+            if (e.pointerType === 'mouse') { deactiveer(); }
+        });
+
+        if (!video || !knop) { return; }
+
+        video.addEventListener('playing', function () {
+            if (speelt) { lid.classList.add('speelt'); }
         });
         knop.addEventListener('click', function () {
-            lichtAan(sleutel);
-            bewoners[sleutel].wissel();
+            if (speelt) { deactiveer(); } else { activeer(); speel(); }
         });
-    }
-
-    gevel.querySelectorAll('.woning').forEach(function (woning) {
-        var sleutel = woning.getAttribute('data-lid');
-        bewoners[sleutel] = maakBewoner(woning);
-        koppel(woning.querySelector('.raam'), woning.querySelector('.raam-knop'), sleutel);
+        // Op een telefoon is er geen mouseleave: stoppen zodra het beeld uit het scherm scrolt.
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(function (entries) {
+                if (!entries[entries.length - 1].isIntersecting) { deactiveer(); }
+            }).observe(lid);
+        }
     });
-    gevel.querySelectorAll('.bel').forEach(function (bel) {
-        koppel(bel, bel, bel.getAttribute('data-lid'));
-    });
-
-    var eerste = gevel.querySelector('.woning');
-    if (eerste) { lichtAan(eerste.getAttribute('data-lid')); }
 })();

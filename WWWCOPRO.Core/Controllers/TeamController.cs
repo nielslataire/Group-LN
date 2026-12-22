@@ -14,7 +14,6 @@ public class TeamController : Controller
     [Route("team")]
     public IActionResult Index()
     {
-        ViewData["HeroHeader"] = true;
         return View(TeamLijst.Leden.Select(MetMedia).ToList());
     }
 

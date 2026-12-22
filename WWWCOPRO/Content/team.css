@@ -1,166 +1,55 @@
 /* ================================================
-   Team — het team als appartementsgebouw bij valavond.
-   Elk raam is een persoon; hover, tik of bel aan en het licht
-   gaat aan en de video speelt.
-   Laad samen met home-sections.css en about.css.
+   Team — verspringende portretten. Bij hover kantelt de persoon
+   naar voren, speelt de video en vervagen de anderen.
    ================================================ */
-.gevel {
-    --muur: #0A3521;
-    --plaat: #1D5A3C;
-    --licht: var(--color-cta, #C9A96E);
-    position: relative;
-    padding: 148px 0 0;
-    background: linear-gradient(180deg, #002B17 0%, var(--color-primary-dark, #003D21) 35%, #0E6340 100%);
-    color: #fff;
+.team {
+    padding: 80px 0 96px;
+    background: #fff;
 }
-.gevel-inner {
-    display: grid;
-    grid-template-columns: 320px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: 64px;
-}
-/* Bootstrap 3 zet clearfix-pseudo's op .container; in een grid worden dat extra cellen. */
-.gevel-inner::before,
-.gevel-inner::after {
-    display: none !important;
-}
-
-/* --- Titel --- */
-.gevel .gevel-kicker {
-    margin: 0 0 14px;
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.4;
-    letter-spacing: 2.4px;
-    text-transform: uppercase;
-    color: var(--licht);
-}
-.gevel .gevel-titel {
-    margin: 0 0 14px;
+.team .team-titel {
+    max-width: 760px;
+    margin: 0 0 16px;
     font-family: var(--font-serif);
     font-weight: 500;
     font-size: 46px;
-    line-height: 1.12;
+    line-height: 1.15;
     letter-spacing: normal;
-    color: #fff;
+    color: var(--groen-diep, #2C3B2A);
 }
-.gevel .gevel-tekst {
-    margin: 0 0 32px;
+.team .team-intro {
+    margin: 0 0 64px;
     font-family: var(--font-sans);
-    font-size: 17px;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.85);
-}
-
-/* --- Bellenbord --- */
-.bellen {
-    grid-column: 1;
-    align-self: start;
-    margin-bottom: 64px;
-    padding: 20px 24px 24px;
-    border: 1px solid rgba(201, 169, 110, 0.45);
-    border-radius: 8px;
-    background: rgba(0, 26, 14, 0.55);
-}
-.bellen .bellen-kop {
-    margin: 0 0 8px;
-    font-family: var(--font-serif);
-    font-size: 19px;
-    line-height: 1.3;
-    color: #fff;
-}
-.bellen-lijst,
-.gebouw {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-.bellen-lijst li {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-.bel {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    text-align: left;
-    color: rgba(255, 255, 255, 0.85);
-    cursor: pointer;
-}
-.bel-knop {
-    width: 20px;
-    height: 20px;
-    border: 2px solid var(--licht);
-    border-radius: 50%;
-    transition: background 0.2s ease, box-shadow 0.2s ease;
-}
-.bel.is-aan {
-    color: #fff;
-    font-weight: 700;
-}
-.bel.is-aan .bel-knop {
-    background: var(--licht);
-    box-shadow: 0 0 14px rgba(201, 169, 110, 0.7);
-}
-.bellen-scherm {
-    min-height: 154px;
-    padding-top: 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-.bellen-tekst[hidden] {
-    display: none;
-}
-.bellen .bellen-tekst {
-    margin: 0;
-    font-family: var(--font-serif);
     font-size: 18px;
-    line-height: 1.5;
-    color: #fff;
+    line-height: 1.6;
+    color: var(--tekst-sub, #5A6B58);
 }
 
-/* --- Gebouw: elke rij is een verdieping op een vloerplaat --- */
-.gebouw {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+.team-lijst {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 72px;
+    margin: 0;
+    /* Ruimte voor de middelste kolom, die lager staat. */
+    padding: 0 0 72px;
+    list-style: none;
+}
+.team-lid {
     position: relative;
-    background: var(--muur);
-    border-top: 12px solid var(--plaat);
+    transition: opacity 0.3s ease;
 }
-/* Dakrand die iets uitkraagt. */
-.gebouw::before {
-    content: '';
-    position: absolute;
-    top: -12px;
-    left: -14px;
-    right: -14px;
-    height: 12px;
-    background: var(--plaat);
-}
-.woning {
-    padding: 28px 22px 20px;
-    border-bottom: 8px solid var(--plaat);
+.team-lid:nth-child(3n + 2) {
+    top: 72px;
 }
 
-/* --- Raam --- */
-.raam {
+/* --- Beeld --- */
+.team-beeld {
     position: relative;
     aspect-ratio: 4 / 5;
     overflow: hidden;
-    border: 5px solid #001A0E;
-    background: #001A0E;
-    transition: box-shadow 0.4s ease, border-color 0.4s ease;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.raam-still,
-.raam-video {
+.team-beeld img,
+.team-beeld video {
     position: absolute;
     inset: 0;
     display: block;
@@ -169,181 +58,166 @@
     object-fit: cover;
     border-radius: 0 !important;
 }
-/* Licht uit: zwart-wit en gedempt, maar het gezicht blijft herkenbaar. */
-.raam-still {
-    filter: grayscale(1) brightness(0.8);
-    transition: filter 0.4s ease;
-}
-.raam-video {
+.team-beeld video {
     opacity: 0;
-    transition: opacity 0.35s ease;
-}
-/* Licht aan. */
-.woning.is-aan .raam {
-    border-color: var(--licht);
-    box-shadow: 0 0 44px rgba(201, 169, 110, 0.5);
-}
-.woning.is-aan .raam-still {
-    filter: grayscale(1) sepia(0.28) brightness(1.06);
+    transition: opacity 0.25s ease;
 }
 /* Pas tonen als er echt beeld speelt, zodat er nooit een zwart vlak flitst. */
-.woning.speelt .raam-video {
+.team-lid.speelt video {
     opacity: 1;
 }
 
-/* De knop bedekt het hele raam. */
-.raam-knop {
+/* --- Hover, tik of Enter --- */
+.team-lid.is-actief .team-beeld {
+    transform: rotate(-3deg) scale(1.04);
+}
+.team-lid:nth-child(even).is-actief .team-beeld {
+    transform: rotate(3deg) scale(1.04);
+}
+.team-lijst.heeft-actief .team-lid:not(.is-actief) {
+    opacity: 0.25;
+}
+
+/* De knop bedekt het hele beeld. Met een muis volstaat hover, dus blijft het icoon weg. */
+.team-knop {
     position: absolute;
     inset: 0;
-    z-index: 1;
     width: 100%;
     height: 100%;
     padding: 0;
     border: 0;
     background: transparent;
+    color: #fff;
     cursor: pointer;
 }
-.raam-knop:focus-visible {
-    outline: 3px solid #fff !important;
-    outline-offset: -6px;
+.team-knop .fa {
+    display: none;
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    font-size: 18px;
+    text-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
+}
+.team-lid.speelt .team-knop .fa {
+    visibility: hidden;
+}
+.team-knop:focus-visible {
+    outline: 3px solid var(--color-primary, #00532D) !important;
+    outline-offset: -3px;
     box-shadow: none !important;
 }
-.raam-play {
-    position: absolute;
-    right: 10px;
-    bottom: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: rgba(0, 26, 14, 0.8);
-    color: #fff;
-    font-size: 12px;
-    transition: opacity 0.3s ease;
-}
-.raam-play .fa-play {
-    margin-left: 2px;
-}
-.woning.speelt .raam-play {
-    opacity: 0;
-}
 
-/* --- Naam onder het raam --- */
-.woning .woning-naam {
-    margin: 14px 0 2px;
+/* --- Tekst --- */
+.team-lid .team-naam {
+    margin: 22px 0 2px;
     font-family: var(--font-serif);
     font-weight: 500;
-    font-size: 19px;
+    font-size: 22px;
     line-height: 1.3;
     letter-spacing: normal;
     text-transform: none;
-    color: #fff;
+    color: var(--groen-diep, #2C3B2A);
 }
-.woning .woning-functie {
+.team-lid .team-functie {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.45;
-    color: rgba(255, 255, 255, 0.78);
-}
-/* Op desktop staat deze tekst op het bellenbord. */
-.woning .woning-tekst {
-    display: none;
-    margin: 8px 0 0;
-    font-family: var(--font-serif);
     font-size: 15px;
     line-height: 1.5;
-    color: #fff;
+    color: var(--tekst-sub, #5A6B58);
 }
-.woning .woning-mail {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+.team-meer {
+    padding-top: 10px;
     font-family: var(--font-sans);
-    font-size: 14px;
-    font-weight: 700;
-    color: #fff;
-    text-decoration: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.4);
-    text-underline-offset: 4px;
+    font-size: 15px;
+    line-height: 1.6;
 }
-.woning .woning-mail:hover {
-    color: #fff;
-    text-decoration-color: currentColor;
+.team-meer p {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+    color: var(--groen-diep, #2C3B2A);
 }
-.team-kantoor {
+.team-meer a {
+    display: inline-block;
+    padding: 10px 0;
     color: var(--color-primary, #00532D);
-    white-space: nowrap;
+}
+/* Met een muis verschijnt de tekst pas bij hover; de plaats blijft gereserveerd zodat niets verspringt. */
+@media (hover: hover) {
+    .met-js .team-meer {
+        opacity: 0;
+        transition: opacity 0.25s ease;
+    }
+    .met-js .is-actief .team-meer,
+    .met-js .team-lid:focus-within .team-meer {
+        opacity: 1;
+    }
+}
+@media (hover: none) {
+    .team-knop .fa {
+        display: block;
+    }
 }
 
-@media (max-width: 1199px) {
-    .gevel-inner {
-        grid-template-columns: 270px minmax(0, 1fr);
-        column-gap: 40px;
-    }
-    .bellen {
-        padding: 16px 18px 20px;
-    }
+.team .team-slot {
+    max-width: 620px;
+    margin: 56px 0 0;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--groen-diep, #2C3B2A);
+}
+.team-slot a {
+    color: var(--color-primary, #00532D);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-/* --- Tablet en gsm: de ramen zijn de bellen, de tekst staat onder elk raam. --- */
+/* --- Responsive --- */
 @media (max-width: 991px) {
-    .gevel {
-        padding-top: 128px;
-    }
-    .gevel-inner {
-        display: block;
-    }
-    .gevel .gevel-tekst {
-        margin-bottom: 40px;
-    }
-    .bellen {
-        display: none;
-    }
-    .gebouw {
-        margin: 0 14px;
-    }
-    .woning .woning-tekst {
-        display: block;
+    .team-lijst {
+        column-gap: 32px;
     }
 }
 @media (max-width: 767px) {
-    .gevel {
-        padding-top: 116px;
+    .team {
+        padding: 48px 0 64px;
     }
-    .gevel .gevel-titel {
-        font-size: 36px;
+    .team .team-titel {
+        font-size: 34px;
     }
-    .gevel .gevel-tekst {
+    .team .team-intro {
+        margin-bottom: 40px;
         font-size: 16px;
     }
-    .gebouw {
+    .team-lijst {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin: 0;
+        gap: 28px 20px;
+        padding-bottom: 36px;
     }
-    .gebouw::before {
-        left: -8px;
-        right: -8px;
+    .team-lid:nth-child(n) {
+        top: 0;
     }
-    .woning {
-        padding: 16px 11px 10px;
+    .team-lid:nth-child(even) {
+        top: 36px;
     }
-    .raam {
-        border-width: 4px;
+    .team-lid .team-naam {
+        margin-top: 14px;
+        font-size: 19px;
     }
-    .woning .woning-naam {
-        font-size: 17px;
+    .team-lid .team-functie,
+    .team-meer {
+        font-size: 14px;
+    }
+    .team .team-slot {
+        margin-top: 40px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .raam,
-    .raam-still,
-    .raam-video,
-    .raam-play,
-    .bel-knop {
+    .team-lid .team-beeld,
+    .team-lid.is-actief:nth-child(n) .team-beeld {
+        transform: none;
         transition: none;
     }
 }

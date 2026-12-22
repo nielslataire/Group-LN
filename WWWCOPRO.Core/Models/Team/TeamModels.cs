@@ -11,7 +11,7 @@ public record TeamLid(string Sleutel, string Voornaam, string Achternaam, string
     /// <summary>De still uit de video, of de gewone foto zolang er geen still is.</summary>
     public string StillUrl { get; init; } = Foto;
 
-    /// <summary>Null zolang er geen video is: het raam licht dan op zonder beeld af te spelen.</summary>
+    /// <summary>Null zolang er geen video is: de foto blijft dan staan.</summary>
     public string? VideoUrl { get; init; }
 }
 
@@ -19,7 +19,7 @@ public static class TeamLijst
 {
     private const string FotoMap = "~/Content/img/team/";
 
-    /// <summary>Volgorde van de ramen: per verdieping van links naar rechts, drie per verdieping.</summary>
+    /// <summary>Volgorde op de pagina, drie per rij.</summary>
     public static readonly IReadOnlyList<TeamLid> Leden = new[]
     {
         new TeamLid("ignace", "Ignace", "Lataire", "Bestuurder", "Begon in 1999 met Group LN en kent de werf als zijn broekzak. Pater familias, ook voor wie geen Lataire heet.", "ignace.lataire@groupln.be", FotoMap + "ignace.jpg"),
