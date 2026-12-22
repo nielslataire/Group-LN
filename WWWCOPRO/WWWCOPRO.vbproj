@@ -1023,6 +1023,9 @@
     <Content Include="Vendor\simple-line-icons\fonts\Simple-Line-Icons.svg" />
     <Content Include="Vendor\vide\vide.js" />
     <Content Include="Vendor\vide\vide.min.js" />
+    <Content Include="appSettings.secrets.config" />
+    <Content Include="connectionStrings.secrets.config" />
+    <Content Include="smtp.secrets.config" />
     <Content Include="Web.config">
       <SubType>Designer</SubType>
     </Content>

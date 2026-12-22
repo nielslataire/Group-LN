@@ -63,8 +63,24 @@ namespace ServiceCore
         {
             var response = new GetResponse<ProjectBO>();
 
+            // Zelfde includes als GetProjectByID: de oude (EF6) service haalde de navigaties via lazy loading op.
             var entity = _uow.Projects.GetNoTracking()
-                .FirstOrDefault(m => m.Slug == slug);
+                .Where(m => m.Slug == slug)
+                .Include(m => m.PostalCode).ThenInclude(m => m.Country)
+                .Include(m => m.PostalCode).ThenInclude(m => m.Provincie)
+                .Include(m => m.Developer)
+                .Include(m => m.Builder)
+                .Include(m => m.Architect)
+                .Include(m => m.Engineer)
+                .Include(m => m.EpbReporter)
+                .Include(m => m.SecurityCoordinator)
+                .Include(m => m.NotaryCompany)
+                .Include(m => m.WheaterStation)
+                .Include(m => m.DefaultPicture)
+                .Include(m => m.ProjectDocs)
+                .Include(m => m.ProjectPictures)
+                .Include(m => m.Status)
+                .FirstOrDefault();
 
             var project = new ProjectBO();
             var err = ProjectTranslator.TranslateEntityToBO(entity, project);
@@ -94,6 +110,9 @@ namespace ServiceCore
             public int? BuilderId { get; set; }
             public int ProjectType { get; set; }
             public int ClientCount { get; set; }
+            public bool IsPublished { get; set; }
+            public string Street { get; set; }
+            public string Number { get; set; }
         }
 
         public GetResponse<ProjectBO> GetProjectsForList(
@@ -121,7 +140,10 @@ namespace ServiceCore
                     UserId = m.AspNetUserId,
                     BuilderId = m.BuilderId,
                     ProjectType = m.ProjectType,
-                    ClientCount = m.Units.Count(u => u.ClientAccountId != null)
+                    ClientCount = m.Units.Count(u => u.ClientAccountId != null),
+                    IsPublished = m.IsPublished,
+                    Street = m.Street,
+                    Number = m.Number
                 });
 
             if (Type != 0) q = q.Where(m => m.ProjectType == (int)Type);
@@ -145,6 +167,10 @@ namespace ServiceCore
                 bo.Postalcode.Gemeente = e.Location;
                 bo.StartDateConstruction = e.StartDateConstruction;
                 bo.ClientCount = e.ClientCount;
+                // De publieke website toont enkel gepubliceerde projecten (zoals de oude service); CPMCore negeert de vlag.
+                bo.IsPublished = e.IsPublished;
+                bo.Street = e.Street;
+                bo.HouseNumber = e.Number;
 
                 if (TrimCommercialText && (e.CommercialTextNl?.Length ?? 0) > 150)
                     bo.CommercialTextNL = e.CommercialTextNl.Substring(0, 150) + " ...";

@@ -5,7 +5,7 @@ treeOrder: 6
 role: Projectleider
 device: Desktop · tablet · gsm
 minutes: 3
-updated: 2026-11-20
+updated: 2026-12-10
 screens: projecten-leveranciers
 synonyms: contracten, aannemers, aannemerslijst, contractstatus, waarborg
 newsTag: Nieuw
@@ -42,6 +42,20 @@ klappen.
 
 Onderaan de tabel staat de **Totaal**-rij met de som van alle contractprijzen en facturatie.
 
+## Meldingen bij een leverancier
+
+Naast de naam staat een icoon als er bij die leverancier nog iets open staat. Is het er één, dan zie je het symbool van die melding. Zijn het er meer, dan zie je een waarschuwingsicoon met het aantal. Ga met de muis over het icoon om de lijst te lezen.
+
+| Melding | Wanneer |
+|---|---|
+| Inhoudingsplicht | de laatste controle zegt dat je moet inhouden bij betaling |
+| Contract niet getekend | het contract is nog niet getekend |
+| Bankwaarborg ontbreekt | het waarborgdocument is nog niet ontvangen |
+| Attest tienjarige aansprakelijkheid ontbreekt | het attest is nodig en nog niet vastgelegd bij **Verzekeringen** |
+| BA-attest verlopen | de geldigheid van het attest is voorbij |
+
+Een donker gekleurd icoon betekent dat er minstens één dringende melding bij zit. De melding over de waarborg zie je enkel als je leveranciers mag bewerken. Ontbrekende PID-attesten staan niet in deze lijst, die zie je op de contractpagina.
+
 ## Filteren op status
 
 Boven de tabel kies je tussen **Alle**, **Met contract**, **Niet getekend** en **Zonder contract**.
@@ -54,6 +68,7 @@ Op een gsm staan de leveranciers in drie groepen onder elkaar, zodat je meteen z
 - **Niet getekend — vraagt actie** staat bovenaan, in goud. Elke leverancier toont de contractprijs en wanneer het contract verstuurd is, bijvoorbeeld *verstuurd 16/11 · 3 dagen open*.
 - **Getekend** toont per leverancier hoeveel er gefactureerd is ten opzichte van de contractprijs, als balk. Is er méér gefactureerd dan het contract, dan staat er in goud bijvoorbeeld *+ 6 % boven contract*.
 - **Zonder contract — enkel facturen** toont enkel de naam en het gefactureerde bedrag.
+- Staat er bij een leverancier nog iets open, dan staan de meldingen in een gouden regel onder de naam. Tik erop om het contract te openen. Bij een leverancier zonder contract verschijnt die regel niet.
 - Zoek bovenaan op leverancier of contract, of kies een filter: **Niet getekend**, **Getekend** of **Zonder contract**. Tik op **Alle …** onder een groep om de volledige groep te zien.
 - Tik op de ronde **⋯** knop voor de acties. Bovenaan staat de belangrijkste: **Herinnering sturen** bij een niet-getekend contract, **Contract toevoegen** bij een leverancier zonder contract. Daaronder vind je **Contract openen**, **Bellen**, **Mailen**, **Documenten** en **Verwijderen uit project**. Een actie die niet kan, staat grijs met de reden erbij.
 - In de groene balk onderaan tik je op **Afdrukken** (kolomkeuze voor de aannemerslijst), **Exporteren** of **Leverancier** om een leverancier toe te voegen.

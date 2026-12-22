@@ -71,6 +71,8 @@ public class MtShell
 public class MtVandaagVm
 {
     public MtShell Shell { get; set; } = new();
+    /// <summary>Open werfpunten die op jouw naam staan ("Ikzelf").</summary>
+    public List<MtPunt> Punten { get; set; } = new();
     public DateOnly Datum { get; set; }
     public List<MtDeadline> Deadlines { get; set; } = new();
     public List<string> Contexten { get; set; } = new();
@@ -91,6 +93,21 @@ public class MtVandaagVm
     /// <summary>Tijdlijn van-tot (uren).</summary>
     public int UurVan { get; set; } = 6;
     public int UurTot { get; set; } = 22;
+}
+
+/// <summary>Een werfpunt voor jezelf in Mijn taken; openen gaat naar het punt.</summary>
+public class MtPunt
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public string Nr { get; set; } = "";
+    public string Titel { get; set; } = "";
+    public string Project { get; set; } = "";
+    public string Plaats { get; set; } = "";
+    public string Kleur { get; set; } = "";
+    public DateOnly? Deadline { get; set; }
+    public bool TeLaat { get; set; }
+    public bool InDeWacht { get; set; }
 }
 
 public class MtWeekDag

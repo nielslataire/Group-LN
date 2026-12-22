@@ -1,0 +1,706 @@
+@model WWWCOPRO.ProjectModel
+@using WWWCOPRO
+@using System.Globalization
+@{
+    // Bepaald door de controller (Type-parameter), niet afgeleid uit de projectlijst —
+    // anders wisselt de titel/canonical afhankelijk van welk project toevallig eerst komt,
+    // of zelfs bij een lege lijst.
+    bool isWoonproject = Convert.ToBoolean((ViewBag.IsWoonproject ?? true));
+    string _detailRouteName = (isWoonproject ? "ProjectBySlug" : "CommercieelBySlug");
+    ViewData["Title"] = (isWoonproject ? "Woonprojecten | Group LN" : "Commerciële projecten | Group LN");
+    ViewData["MetaDescription"] = (isWoonproject ? "Ontdek de nieuwbouwappartementen en woningen van Group LN in Vlaanderen — kwalitatieve afwerking, tijdloos ontwerp, één aanspreekpunt." : "Ontdek de commerciële projecten en handelspanden van Group LN in Vlaanderen, zorgvuldig ontwikkeld met oog voor kwaliteit en locatie.");
+    
+    var belgianCulture = new CultureInfo("nl-BE");
+    string imgBase = Configuration["ImageWebURL"] ?? "";
+
+    // Uitgelicht project variabelen
+    var featuredSetting = Model.SalesSettings.FirstOrDefault(s => s.IsFeatured.GetValueOrDefault(false));
+    var fp = (featuredSetting != null ? Model.Projects.FirstOrDefault(p => p.Id == featuredSetting.ProjectId) : (Model.Projects.Any() ? Model.Projects.First() : null));
+    var fpSales = (fp != null ? Model.SalesData.FirstOrDefault(m => m.ProjectId == fp.Id) : null);
+    var fpSettings = (fp != null ? Model.SalesSettings.FirstOrDefault(m => m.ProjectId == fp.Id) : null);
+    decimal fpPrice = (fpSales != null ? fpSales.StartingPrice : 0m);
+    int fpAppts = (fpSales != null ? fpSales.NumberAppartments : 0);
+    int fpHouses = (fpSales != null ? fpSales.NumberHouses : 0);
+    int fpComm = (fpSales != null ? fpSales.NumberCommercial : 0);
+    int fpLivingUnits = (fpSales != null ? fpSales.LivingUnits : 0);
+    int fpLivingUnitsSold = (fpSales != null ? fpSales.LivingUnitsSold : 0);
+    int fpLivingUnitsBeschikbaar = fpLivingUnits - fpLivingUnitsSold;
+    decimal fpPercentageSold = (fpSales != null ? fpSales.PercentageLivingUnitsSold : 0m);
+    bool fpSaleVisible = (fpSettings?.SaleVisible ?? true);
+    int? fpExplicitStatus = (fpSettings != null && fpSettings.SalesDisplayStatus.HasValue ? fpSettings.SalesDisplayStatus : null);
+    bool fpIsNieuw = fpExplicitStatus.HasValue && fpExplicitStatus.Value == 1;
+    bool fpIsBinnenkort = fpExplicitStatus.HasValue && fpExplicitStatus.Value == 2;
+    bool fpIsLancering = fpExplicitStatus.HasValue && fpExplicitStatus.Value == 3;
+    bool fpIsInschrijving = fpExplicitStatus.HasValue && fpExplicitStatus.Value == 4 && !string.IsNullOrWhiteSpace(fpSettings.InschrijvingTitle) && !string.IsNullOrWhiteSpace(fpSettings.InschrijvingText);
+    bool fpIsUitverkocht = (fpPercentageSold == 100) || (fpExplicitStatus.HasValue && fpExplicitStatus.Value == 8);
+
+    // Type label uitgelicht — enkelvoud als count = 1
+    var fpTypes = new List<string>();
+    if (fpAppts == 1)
+    {
+    fpTypes.Add("Appartement");
+    }
+    else if (fpAppts > 1)
+    {
+    fpTypes.Add("Appartementen");
+    }
+    if (fpHouses == 1)
+    {
+    fpTypes.Add("Woning");
+    }
+    else if (fpHouses > 1)
+    {
+    fpTypes.Add("Woningen");
+    }
+    if (fpComm == 1)
+    {
+    fpTypes.Add("Handelspand");
+    }
+    else if (fpComm > 1)
+    {
+    fpTypes.Add("Handelspanden");
+    }
+    string fpTypeLabel = (fpTypes.Any() ? string.Join(" · ", fpTypes) : "Project");
+
+    var videoExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {".mp4", ".webm", ".mov", ".avi"};
+    bool fpIsVideo = fp != null && fp.DefaultPicture != null && (fp.DefaultPicture.MediaType == 1 || videoExts.Contains(System.IO.Path.GetExtension(fp.DefaultPicture.Name)));
+    string fpImgSrc = (fp != null && fp.DefaultPicture != null && !fpIsVideo ? Url.Content(imgBase + "pictures/800/" + fp.DefaultPicture.Name) : Url.Content("~/Content/img/no_image.jpg"));
+    string fpVideoSrc = (fpIsVideo ? Url.Content(imgBase + "videos/" + fp.DefaultPicture.Name) : "");
+    string fpImgAlt = (fp != null && fp.DefaultPicture != null && !string.IsNullOrEmpty(fp.DefaultPicture.Caption) ? fp.DefaultPicture.Caption : (fp != null ? fp.Name : ""));
+    string fpTitel = (fp != null && !string.IsNullOrEmpty(fp.CommercialTitleNL) ? fp.CommercialTitleNL : (fp != null ? fp.Name : ""));
+    // Promobadge (CPMCore, tab SEO & website): zegel op de foto, notitie onder de prijs van het uitgelichte project. Geen i-knop: het hele blok is een link.
+    ProjectPromo fpPromo = (fp != null && !fpIsUitverkocht ? Model.PromoFor(fp.Id) : null);
+
+    // CTA vulling: bereken vrije slots in laatste rij (3 kolommen)
+    int gridProjectCount = Math.Max(0, Model.Projects.Count() - 1);
+    int remainingSlots = (gridProjectCount > 0 ? (3 - (gridProjectCount % 3)) % 3 : 0);
+
+    // ItemList JSON-LD: beschrijft de projecten die op deze
+    // overzichtspagina worden getoond en verwijst naar hun detailpagina's.
+
+    // JSON-string zoals JavaScriptSerializer: niet-ASCII blijft staan, < > & ' worden ge-escaped (veilig in <script>)
+    string Js(string s) => System.Text.Json.JsonSerializer.Serialize(s, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping })
+        .Replace("<", "\\u003c").Replace(">", "\\u003e").Replace("&", "\\u0026").Replace("'", "\\u0027");
+
+    string _listName = isWoonproject ? "Woonprojecten" : "Commerciële projecten";
+
+    // Schone, canonieke URL per type — geen query-string meer (die werd voorheen zelfs
+    // als canonical opgegeven, wat Google net naar de query-string-variant deed wijzen).
+    string _listUrl = isWoonproject ? "https://www.groupln.be/woonprojecten" : "https://www.groupln.be/commerciele-projecten";
+
+    ViewData["canonical"] = _listUrl;
+
+    var _itemsJson = new System.Text.StringBuilder();
+    int _pos = 0;
+
+    foreach (var p in Model.Projects)
+    {
+        _pos += 1;
+        string pName = !string.IsNullOrWhiteSpace(p.CommercialTitleNL) ? p.CommercialTitleNL : p.Name;
+        string pUrl = _listUrl + "/" + Uri.EscapeDataString((p.Slug ?? "").ToLowerInvariant());
+        if (_itemsJson.Length > 0)
+        {
+            _itemsJson.Append(',');
+            _itemsJson.Append(Environment.NewLine);
+        }
+        _itemsJson.Append("    { \"@type\": \"ListItem\", \"position\": " + _pos + ", \"item\": { \"name\": " + Js(pName) + ", \"url\": " + Js(pUrl) + " } }");
+    }
+
+    string _itemListJson = "{" + Environment.NewLine +
+        "  \"@context\": \"https://schema.org\"," + Environment.NewLine +
+        "  \"@type\": \"ItemList\"," + Environment.NewLine +
+        "  \"name\": " + Js(_listName) + "," + Environment.NewLine +
+        "  \"url\": " + Js(_listUrl) + "," + Environment.NewLine +
+        "  \"numberOfItems\": " + _pos + "," + Environment.NewLine +
+        "  \"itemListOrder\": \"https://schema.org/ItemListOrderAscending\"," + Environment.NewLine +
+        "  \"itemListElement\": [" + Environment.NewLine +
+        _itemsJson.ToString() + Environment.NewLine +
+        "  ]" + Environment.NewLine +
+        "}";
+}
+@section PageMeta {
+    @if (Model.Projects.Any())
+    {
+        <!script type="application/ld+json">@Html.Raw(_itemListJson)</!script>
+    }
+}
+@section PageStyle {
+    <link rel="stylesheet" href="/Content/projects-index.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/Content/promobadge.css" asp-append-version="true" />
+}
+
+<section class="projecten-page-header">
+    <div class="container reveal">
+        <h1>@if (isWoonproject) { <text>Woonprojecten</text> } else { <text>Commerciële projecten</text> }</h1>
+        <p class="page-subtitle">
+            @if (isWoonproject)
+            {
+                <text>Ontdek ons aanbod van kwalitatieve nieuwbouwappartementen en woningen.</text>
+            }
+            else
+            {
+                <text>Ontdek ons aanbod van commerciële projecten en handelspanden.</text>
+            }
+        </p>
+        @*<span class="page-accent"></span>*@
+    </div>
+</section>
+
+<div class="container" style="padding-top: 12px; padding-bottom: 64px;">
+
+    @if (!Model.Projects.Any())
+    {
+        <text>
+            <div class="projecten-leeg">
+                <p>Momenteel zijn er geen projecten beschikbaar.</p>
+            </div>
+        </text>
+    }
+
+    @if (fp != null)
+    {
+        <text>
+            <div class="sectie-kop">Uitgelicht project</div>
+            <a href="@((fpIsInschrijving ? Url.Action("Inschrijving", "Projects", new { slug = fp.Slug }) : Url.RouteUrl(_detailRouteName, new { slug = fp.Slug })))" class="uitgelicht-project reveal">
+                <div class="uitgelicht-foto">
+                    @if (fpIsVideo)
+                    {
+                        <video src="@fpVideoSrc" muted loop playsinline data-autoplay="true"></video>
+                    }
+                    else
+                    {
+                        <img src="@fpImgSrc" alt="@fpImgAlt">
+                    }
+                    <div class="uitgelicht-foto-overlay"></div>
+                    @if (fpPromo != null && fpPromo.ListSeal)
+                    {
+                        <span class="uitgelicht-promo">@(PromoBadgeHtml.Render(fpPromo, "zegel", groot: true))</span>
+                    }
+                    @if (fpIsUitverkocht)
+                    {
+                        <text><span class="uitgelicht-foto-badge uitgelicht-foto-badge-uitverkocht">Uitverkocht</span></text>
+                    }
+                    else if (fpIsNieuw)
+                    {
+                        <text><span class="uitgelicht-foto-badge uitgelicht-foto-badge-nieuw">Nieuw</span></text>
+                    }
+                    else if (fpIsBinnenkort)
+                    {
+                        <text><span class="uitgelicht-foto-badge uitgelicht-foto-badge-binnenkort">Binnenkort</span></text>
+                    }
+                    else if (fpIsLancering)
+                    {
+                        <text><span class="uitgelicht-foto-badge uitgelicht-foto-badge-lancering">Lancering</span></text>
+                    }
+                    @if (fpPercentageSold >= 50 && !fpIsUitverkocht && !fpIsBinnenkort)
+                    {
+                        int fpPercentageSoldRounded = Math.Min(100, Convert.ToInt32(Math.Round(fpPercentageSold)));
+                        <text>
+                            <div class="uitgelicht-verkocht-badge">
+                                <div class="verkocht-badge-label">Verkocht</div>
+                                <div class="verkocht-badge-value">@fpPercentageSoldRounded%</div>
+                                <div class="verkocht-badge-bar"><div class="verkocht-badge-bar-fill" style="width:@(fpPercentageSoldRounded)%"></div></div>
+                            </div>
+                        </text>
+                    }
+                </div>
+                <div class="uitgelicht-info">
+                    <div class="uitgelicht-type">@fpTypeLabel</div>
+                    <h2 class="uitgelicht-naam">@fpTitel</h2>
+                    <div class="uitgelicht-locatie">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        @if (!string.IsNullOrEmpty(fp.Street)) { <text>@fp.Street @fp.HouseNumber, </text> }
+                        @fp.Postalcode.Gemeente.ToUpper()
+                    </div>
+                    @if (!string.IsNullOrEmpty(fp.CommercialTextNL))
+                    {
+                        <text><div class="uitgelicht-tekst">@Html.Raw(fp.CommercialTextNL)</div></text>
+                    }
+                    @* Is er nog niets verkocht, dan staat het aantal al in de pill "x wooneenheden beschikbaar": de typeregel zou het dubbel zeggen. *@
+                    @if ((fpAppts > 0 || fpHouses > 0 || fpComm > 0) && !(fpLivingUnitsSold == 0 && fpLivingUnitsBeschikbaar > 0 && !fpIsUitverkocht && !fpIsBinnenkort))
+                    {
+                        <text>
+                            <div class="uitgelicht-specs">
+                                @if (fpAppts == 1)
+                                {
+                                    <text>
+                                        <span class="uitgelicht-spec-item">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                                            Appartement
+                                        </span>
+                                    </text>
+                                }
+                                else if (fpAppts > 1)
+                                {
+                                    <text>
+                                        <span class="uitgelicht-spec-item">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                                            @fpAppts appartementen
+                                        </span>
+                                    </text>
+                                }
+                                @if (fpHouses == 1)
+                                {
+                                    <text>
+                                        <span class="uitgelicht-spec-item">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                            Woning
+                                        </span>
+                                    </text>
+                                }
+                                else if (fpHouses > 1)
+                                {
+                                    <text>
+                                        <span class="uitgelicht-spec-item">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                            @fpHouses woningen
+                                        </span>
+                                    </text>
+                                }
+                                @if (fpComm == 1)
+                                {
+                                    <text>
+                                        <span class="uitgelicht-spec-item">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                            Handelspand
+                                        </span>
+                                    </text>
+                                }
+                                else if (fpComm > 1)
+                                {
+                                    <text>
+                                        <span class="uitgelicht-spec-item">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                            @fpComm handelspanden
+                                        </span>
+                                    </text>
+                                }
+                            </div>
+                        </text>
+                    }
+                    @if (fpLivingUnitsBeschikbaar > 0 && !fpIsUitverkocht && !fpIsBinnenkort)
+                    {
+                        <text>
+                            <span class="beschikbaar-pill">
+                                <span class="beschikbaar-dot"></span>
+                                @fpLivingUnitsBeschikbaar @((fpLivingUnitsBeschikbaar == 1 ? "wooneenheid" : "wooneenheden")) beschikbaar
+                            </span>
+                        </text>
+                    }
+                    @if (fpPrice > 0)
+                    {
+                        <text>
+                            <div class="uitgelicht-prijs">
+                                <span>Vanaf</span>
+                                @WWWCOPRO.Extensions.ToEuroCurrency(fpPrice)
+                            </div>
+                        </text>
+                    }
+                    @if (fpPromo != null && fpPromo.ListText)
+                    {
+                        <div class="uitgelicht-promo-note">@(PromoBadgeHtml.Render(fpPromo, "notitie"))</div>
+                    }
+                    <span class="uitgelicht-cta">
+                        Bekijk project
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </span>
+                </div>
+            </a>
+        </text>
+    }
+
+    @if (Model.Projects.Count() > 1)
+    {
+        <text><div class="sectie-kop" style="margin-top: 8px;">Alle projecten</div></text>
+    }
+
+    <div class="projecten-grid">
+    @foreach (var project in Model.Projects.Where(p => fp == null || p.Id != fp.Id))
+    {
+        var sales = Model.SalesData.FirstOrDefault(m => m.ProjectId == project.Id);
+        var settings = Model.SalesSettings.FirstOrDefault(m => m.ProjectId == project.Id);
+        int livingUnits = (sales != null ? sales.LivingUnits : 0);
+        int livingUnitsSold = (sales != null ? sales.LivingUnitsSold : 0);
+        int livingUnitsBeschikbaar = livingUnits - livingUnitsSold;
+        decimal percentageSold = (sales != null ? sales.PercentageLivingUnitsSold : 0m);
+        decimal startingPrice = (sales != null ? sales.StartingPrice : 0m);
+        int numberAppartments = (sales != null ? sales.NumberAppartments : 0);
+        int numberCommercial = (sales != null ? sales.NumberCommercial : 0);
+        int numberHouses = (sales != null ? sales.NumberHouses : 0);
+        bool saleVisible = (settings?.SaleVisible ?? true);
+
+        int? explicitStatus = (settings != null && settings.SalesDisplayStatus.HasValue ? settings.SalesDisplayStatus : null);
+        bool isNieuw = explicitStatus.HasValue && explicitStatus.Value == 1;
+        bool isBinnenkort = explicitStatus.HasValue && explicitStatus.Value == 2;
+        bool isLancering = explicitStatus.HasValue && explicitStatus.Value == 3;
+        // Status Inschrijving (4) toont de inschrijvingspagina, maar pas als de aparte titel en tekst ingevuld zijn.
+        bool isInschrijving = explicitStatus.HasValue && explicitStatus.Value == 4 && settings != null && !string.IsNullOrWhiteSpace(settings.InschrijvingTitle) && !string.IsNullOrWhiteSpace(settings.InschrijvingText);
+        bool isUitverkocht = (percentageSold == 100) || (explicitStatus.HasValue && explicitStatus.Value == 8);
+
+        // Type label — enkelvoud als count = 1
+        var typeList = new List<string>();
+        if (numberAppartments == 1)
+        {
+            typeList.Add("Appartement");
+        }
+        else if (numberAppartments > 1)
+        {
+            typeList.Add("Appartementen");
+        }
+        if (numberHouses == 1)
+        {
+            typeList.Add("Woning");
+        }
+        else if (numberHouses > 1)
+        {
+            typeList.Add("Woningen");
+        }
+        if (numberCommercial == 1)
+        {
+            typeList.Add("Handelspand");
+        }
+        else if (numberCommercial > 1)
+        {
+            typeList.Add("Handelspanden");
+        }
+        string typeLabel = (typeList.Any() ? string.Join(" · ", typeList) : "Woonproject");
+
+        bool cardIsVideo = project.DefaultPicture != null && (project.DefaultPicture.MediaType == 1 || videoExts.Contains(System.IO.Path.GetExtension(project.DefaultPicture.Name)));
+        string cardImgSrc = (project.DefaultPicture != null && !cardIsVideo ? Url.Content(imgBase + "pictures/447/" + project.DefaultPicture.Name) : Url.Content("~/Content/img/no_image.jpg"));
+        string cardVideoSrc = (cardIsVideo ? Url.Content(imgBase + "videos/" + project.DefaultPicture.Name) : "");
+        string cardImgAlt = (project.DefaultPicture != null && !string.IsNullOrEmpty(project.DefaultPicture.Caption) ? project.DefaultPicture.Caption : project.Name);
+        string cardTitel = (!string.IsNullOrEmpty(project.CommercialTitleNL) ? project.CommercialTitleNL : project.Name);
+        // Promobadge: zegel rechtsboven op de foto, geen tekst (zonder i-knop of link: de kaart is één link)
+        ProjectPromo cardPromo = (isUitverkocht ? null : Model.PromoFor(project.Id));
+
+        @if (isInschrijving)
+        {
+            <text>
+                <a href="@(Url.Action("Inschrijving", "Projects", new { slug = project.Slug }))" class="project-kaart reveal">
+                    @if (cardPromo != null && cardPromo.ListSeal)
+                    {
+                        <span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
+                    }
+                    <div class="kaart-foto">
+                        @if (cardIsVideo)
+                        {
+                            <video src="@cardVideoSrc" muted loop playsinline data-autoplay="true"></video>
+                        }
+                        else
+                        {
+                            <img src="@cardImgSrc" alt="@cardImgAlt">
+                        }
+                        <div class="kaart-foto-overlay"></div>
+                        <div class="kaart-verkocht-overlay">
+                            <span class="kaart-verkocht-label">Inschrijving</span>
+                        </div>
+                        <div class="kaart-pijl">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </div>
+                    </div>
+                    <div class="kaart-body">
+                        <div class="kaart-type">@typeLabel</div>
+                        <div class="kaart-naam">@cardTitel</div>
+                        <div class="kaart-specs">
+                            @if (numberAppartments == 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                                        Appartement
+                                    </span>
+                                </text>
+                            }
+                            else if (numberAppartments > 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                                        @numberAppartments appartementen
+                                    </span>
+                                </text>
+                            }
+                            @if (numberHouses == 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                        Woning
+                                    </span>
+                                </text>
+                            }
+                            else if (numberHouses > 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                        @numberHouses woningen
+                                    </span>
+                                </text>
+                            }
+                            @if (numberCommercial == 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                        Handelspand
+                                    </span>
+                                </text>
+                            }
+                            else if (numberCommercial > 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                        @numberCommercial handelspanden
+                                    </span>
+                                </text>
+                            }
+                        </div>
+                    </div>
+                    <div class="kaart-footer">
+                        <span style="color:var(--tekst-sub)">Schrijf mij in</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--tekst-sub);opacity:0.35"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </div>
+                </a>
+            </text>
+        }
+        else
+        {
+            <text>
+                <a href="@(Url.RouteUrl(_detailRouteName, new { slug = project.Slug }))" class="project-kaart reveal">
+                    @if (cardPromo != null && cardPromo.ListSeal)
+                    {
+                        <span class="kaart-promo">@(PromoBadgeHtml.Render(cardPromo, "zegel"))</span>
+                    }
+                    <div class="kaart-foto">
+                        @if (cardIsVideo)
+                        {
+                            <video src="@cardVideoSrc" muted loop playsinline data-autoplay="true"></video>
+                        }
+                        else
+                        {
+                            <img src="@cardImgSrc" alt="@cardImgAlt">
+                        }
+                        <div class="kaart-foto-overlay"></div>
+                        @if (isUitverkocht)
+                        {
+                            <text>
+                                <div class="kaart-verkocht-overlay">
+                                    <span class="kaart-verkocht-label">Uitverkocht</span>
+                                </div>
+                            </text>
+                        }
+                        @if (isNieuw)
+                        {
+                            <text><span class="kaart-foto-badge kaart-foto-badge-nieuw">Nieuw</span></text>
+                        }
+                        else if (isLancering)
+                        {
+                            <text><span class="kaart-foto-badge kaart-foto-badge-lancering">Lancering</span></text>
+                        }
+                        @if (percentageSold >= 50 && !isUitverkocht)
+                        {
+                            int percentageSoldRounded = Math.Min(100, Convert.ToInt32(Math.Round(percentageSold)));
+                            <text>
+                                <div class="kaart-verkocht-badge">
+                                    <div class="verkocht-badge-label">Verkocht</div>
+                                    <div class="verkocht-badge-value">@percentageSoldRounded%</div>
+                                    <div class="verkocht-badge-bar"><div class="verkocht-badge-bar-fill" style="width:@(percentageSoldRounded)%"></div></div>
+                                </div>
+                            </text>
+                        }
+                        <div class="kaart-pijl">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </div>
+                    </div>
+                    <div class="kaart-body">
+                        <div class="kaart-type">@typeLabel</div>
+                        <div class="kaart-naam">@cardTitel</div>
+                        <div class="kaart-locatie">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            @if (!string.IsNullOrEmpty(project.Street)) { <text>@project.Street @project.HouseNumber, </text> }
+                            @project.Postalcode.Gemeente.ToUpper()
+                        </div>
+                        <div class="kaart-specs">
+                            @if (numberAppartments == 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                                        Appartement
+                                    </span>
+                                </text>
+                            }
+                            else if (numberAppartments > 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                                        @numberAppartments appartementen
+                                    </span>
+                                </text>
+                            }
+                            @if (numberHouses == 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                        Woning
+                                    </span>
+                                </text>
+                            }
+                            else if (numberHouses > 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                        @numberHouses woningen
+                                    </span>
+                                </text>
+                            }
+                            @if (numberCommercial == 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                        Handelspand
+                                    </span>
+                                </text>
+                            }
+                            else if (numberCommercial > 1)
+                            {
+                                <text>
+                                    <span class="kaart-spec">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                        @numberCommercial handelspanden
+                                    </span>
+                                </text>
+                            }
+                        </div>
+                        @if (livingUnitsBeschikbaar > 0 && !isUitverkocht)
+                        {
+                            <text>
+                                <span class="beschikbaar-pill">
+                                    <span class="beschikbaar-dot"></span>
+                                    @livingUnitsBeschikbaar @((livingUnitsBeschikbaar == 1 ? "wooneenheid" : "wooneenheden")) beschikbaar
+                                </span>
+                            </text>
+                        }
+                        @if (startingPrice > 0 && !isUitverkocht)
+                        {
+                            <div class="kaart-prijs">
+                                <span class="kaart-prijs-label">Vanaf</span>
+                                @WWWCOPRO.Extensions.ToEuroCurrency(startingPrice)
+                            </div>
+                        }
+                    </div>
+                    <div class="kaart-footer">
+                        @if (isUitverkocht)
+                        {
+                            <text>
+                                <span class="status-badge status-badge-uitverkocht">
+                                    <span class="status-dot status-dot-uitverkocht"></span>
+                                    Uitverkocht
+                                </span>
+                            </text>
+                        }
+                        else if (isNieuw)
+                        {
+                            <text>
+                                <span class="status-badge status-badge-nieuw">
+                                    <span class="status-dot status-dot-nieuw"></span>
+                                    Nieuw
+                                </span>
+                            </text>
+                        }
+                        else if (isLancering)
+                        {
+                            <text>
+                                <span class="status-badge status-badge-lancering">
+                                    <span class="status-dot status-dot-lancering"></span>
+                                    Lancering
+                                </span>
+                            </text>
+                        }
+                        else
+                        {
+                            <text>
+                                <span style="color:var(--tekst-sub)">
+                                    Meer Info
+                                </span>
+                            </text>
+                        }
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--tekst-sub);opacity:0.35"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+                    </div>
+                </a>
+            </text>
+        }
+
+    }
+
+    @* Vul resterende lege slots op met CTA-kaarten *@
+    @if (remainingSlots == 2)
+    {
+        <text>
+            <div class="cta-kaart cta-kaart-grond reveal">
+                <div class="cta-kaart-label">Grondpositie</div>
+                <div class="cta-kaart-titel">Projectgrond<br />te koop?</div>
+                <p class="cta-kaart-tekst">Heeft u een perceel of pand te koop? Wij bekijken graag de mogelijkheden samen met u.</p>
+                <a href="/contacteer-ons" class="cta-kaart-btn">
+                    Neem contact op
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+            </div>
+            <div class="cta-kaart cta-kaart-contact reveal">
+                <div class="cta-kaart-label">Meer weten?</div>
+                <div class="cta-kaart-titel">Informatie<br />aanvragen</div>
+                <p class="cta-kaart-tekst">Interesse in een van onze projecten? Wij beantwoorden al uw vragen.</p>
+                <a href="/contacteer-ons" class="cta-kaart-btn">
+                    Stuur een bericht
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+            </div>
+        </text>
+    }
+    else if (remainingSlots == 1)
+    {
+        <text>
+            <div class="cta-kaart cta-kaart-grond reveal">
+                <div class="cta-kaart-label">Grondpositie</div>
+                <div class="cta-kaart-titel">Projectgrond<br />te koop?</div>
+                <p class="cta-kaart-tekst">Heeft u een perceel of pand te koop? Wij bekijken graag de mogelijkheden samen met u.</p>
+                <a href="/contacteer-ons" class="cta-kaart-btn">
+                    Neem contact op
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+            </div>
+        </text>
+    }
+    </div>
+
+</div>
+
+@section scripts {
+    <script>
+        $(document).ready(function () {
+            $('a[href="' + this.location.pathname + '"]').parent().addClass('active');
+        });
+
+        (function () {
+            var videos = document.querySelectorAll('video[data-autoplay]');
+            if (!videos.length || !window.IntersectionObserver) return;
+            var obs = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.play().catch(function () {});
+                    } else {
+                        entry.target.pause();
+                    }
+                });
+            }, { threshold: 0.4 });
+            videos.forEach(function (v) { obs.observe(v); });
+        })();
+    </script>
+}
+

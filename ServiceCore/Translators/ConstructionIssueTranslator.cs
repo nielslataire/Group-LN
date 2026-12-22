@@ -25,6 +25,7 @@ internal static class ConstructionIssueTranslator
         entity.Status = bo.Status;
         entity.ResponsiblePartyType = bo.ResponsiblePartyType;
         entity.ResponsiblePartyId = bo.ResponsiblePartyId;
+        entity.AssignedUserId = bo.ResponsiblePartyType == (int)ConstructionIssueResponsiblePartyType.Internal ? bo.AssignedUserId ?? entity.AssignedUserId : null;
         entity.ResponsibleOtherName = bo.ResponsibleOtherName;
         entity.ResponsibleOtherEmail = bo.ResponsibleOtherEmail;
         entity.DueDate = bo.DueDate;

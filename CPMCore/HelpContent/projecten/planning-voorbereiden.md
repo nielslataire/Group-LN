@@ -50,7 +50,7 @@ De planning start op de aanvangsdatum. Valt die op een weekend of een verlofdag,
 
 ## Een weerstation kiezen
 
-Kies op hetzelfde tabblad het **Weerstation** dat bij de werf past. De regen- en winddagen die je voor dat station registreert, tellen dan mee als niet-werkdag. Hoe je ze registreert staat in "Regen- en winddagen registreren in de jaarkalender".
+Kies op hetzelfde tabblad het **Weerstation** dat bij de werf past. De vorst/regendagen en winddagen die je voor dat station registreert, tellen dan mee als niet-werkdag. Hoe je ze registreert staat in "Vorst/regendagen en winddagen registreren in de jaarkalender".
 
 Verletdagen liggen meestal in het verleden. Een planning in de toekomst heeft dus weinig verlet, tot de dagen geregistreerd zijn. Met de knop **Verlet** in de planning bekijk je de planning met en zonder verlet.
 

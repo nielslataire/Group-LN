@@ -118,6 +118,20 @@ namespace CPMCore.Services.InvoiceEnrichment
             }
 
             // ── Stap 2: leverancierregels ────────────────────────────────────
+            // Leverancier koppelen aan een bestaande leverancier (op btw-nummer) als dat nog niet gebeurd is;
+            // zonder dat kan een contract niet op leverancier gematcht worden.
+            if (!invoice.CompanyId.HasValue)
+            {
+                var gevonden = await SupplierCompanyLookup.FindCompanyIdAsync(_db, invoice.SupplierVatNumber, ct);
+                if (gevonden.HasValue)
+                    invoice.CompanyId = gevonden;
+                else if (!string.IsNullOrWhiteSpace(invoice.SupplierVatNumber))
+                    // Nooit automatisch een leverancier aanmaken: enkel melden dat hij ontbreekt.
+                    warnings.Add(("SupplierNotFound",
+                        $"Leverancier '{invoice.SupplierName}' ({invoice.SupplierVatNumber}) staat nog niet in CPM (of er zijn er meerdere met dit ondernemingsnummer). Maak hem aan bij Leveranciers en voer de verrijking opnieuw uit.",
+                        "Warning", "SupplierLookup"));
+            }
+
             var supplierInfo = await ResolveSupplierInfoAsync(invoice, warnings, ct);
 
             if (supplierInfo != null)
@@ -201,6 +215,23 @@ namespace CPMCore.Services.InvoiceEnrichment
                 else
                 {
                     bestProject = null;
+                }
+
+                // Project zonder bouwheer: toch voorstellen, met de waarschuwing dat de bouwheer nog ingevuld moet worden.
+                if (bestProject == null)
+                {
+                    bestProject = projectCandidates
+                        .Where(p => p.BlockReason == "MissingIssuerCompanyRelation" && p.Score >= 20)
+                        .OrderByDescending(p => p.Score)
+                        .FirstOrDefault();
+                }
+                if (bestProject is { BlockReason: "MissingIssuerCompanyRelation" })
+                {
+                    reasonFlags |= (long)InvoiceReasonFlags.ProjectUncertain;
+                    warnings.Add(("ProjectWithoutBuilder",
+                        $"Project '{bestProject.ProjectName}' heeft nog geen bouwheer (facturatiebedrijf). Vul die in bij het project, " +
+                        "anders kan de factuur er niet vanzelf aan gekoppeld worden.",
+                        "Warning", "ProjectMatcher"));
                 }
 
                 if (bestProject != null)
@@ -835,6 +866,11 @@ namespace CPMCore.Services.InvoiceEnrichment
         }
         private static string ClassifyDocument(IncommingInvoices invoice, string pdfText, string ublText)
         {
+            // Een Peppol-factuur zegt zelf wat ze is. De PDF bevat vaak algemene voorwaarden met woorden als "voorschot" of "acompte",
+            // en dat maakt er ten onrechte een voorschotfactuur van.
+            if (invoice.Source == "PeppolUbl")
+                return invoice.DocumentType == "CreditNote" ? "CreditNote" : "Invoice";
+
             // UBL-veld heeft prioriteit
             if (!string.IsNullOrWhiteSpace(invoice.DocumentType))
             {

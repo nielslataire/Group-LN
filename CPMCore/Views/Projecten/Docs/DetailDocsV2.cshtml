@@ -109,6 +109,26 @@
     string Date(DateTime? d) => d.HasValue ? d.Value.ToLocalTime().ToString("dd/MM/yyyy", be) : "—";
     string DateOnlyText(DateOnly? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy", be) : "—";
 
+    // Alle documenten: binnen elke map (soort document) nog een laag per eenheid. Zonder eenheden in de map blijft het één lijst.
+    List<(string Key, string? Label, List<DocRow> Rows)> SubGroups(DocGroup g)
+    {
+        bool HasUnit(DocRow r) => r.Chips.Any(c => c.Type == "unit" && c.Id.HasValue);
+        if (g.Kind != "folder" || !g.Rows.Any(HasUnit)) return new() { (g.Key, null, g.Rows) };
+        var subs = new List<(string, string?, List<DocRow>)>();
+        var loose = g.Rows.Where(r => !HasUnit(r)).ToList();
+        if (loose.Count > 0) subs.Add((g.Key + "-project", "Project", loose));
+        foreach (var u in ov.Units)
+        {
+            var rows = g.Rows.Where(r => r.Chips.Any(c => c.Type == "unit" && c.Id == u.Id)).ToList();
+            if (rows.Count > 0) subs.Add((g.Key + "-unit-" + u.Id, u.Name, rows));
+        }
+        // eenheden die niet in de keuzelijst staan (bv. gekoppelde eenheden)
+        var known = ov.Units.Select(u => u.Id).ToHashSet();
+        var rest = g.Rows.Where(r => HasUnit(r) && !r.Chips.Any(c => c.Type == "unit" && c.Id.HasValue && known.Contains(c.Id.Value))).ToList();
+        if (rest.Count > 0) subs.Add((g.Key + "-andere", "Andere eenheden", rest));
+        return subs;
+    }
+
     var noFilters = !Model.FilterUnitId.HasValue && !Model.FilterClientId.HasValue && !Model.FilterCompanyId.HasValue;
     var folderName = ov.ActiveFolderNav?.Name;
     var smartLabel = ov.ActiveSmart != null ? ov.Smart.FirstOrDefault(s => s.Key == ov.ActiveSmart)?.Label : null;
@@ -213,6 +233,7 @@
                 </div>
             </div>
             <div class="gl-v2-dd-chips" role="group" aria-label="Filter op koppeling">
+                <span class="gl-v2-dd-filterbtn-key gl-v2-dd-col-collapsible" title="Toon enkel de documenten die hieraan gekoppeld zijn">Gekoppeld aan</span>
                 <button type="button" class="gl-v2-dd-chipbtn is-active" data-scope="">Alles <span class="gl-v2-dd-chipbtn-count">@ov.Scope.All</span></button>
                 <button type="button" class="gl-v2-dd-chipbtn" data-scope="project" @(ov.Scope.Project == 0 ? "disabled" : "")>Project <span class="gl-v2-dd-chipbtn-count">@ov.Scope.Project</span></button>
                 <button type="button" class="gl-v2-dd-chipbtn" data-scope="units" @(ov.Scope.Units == 0 ? "disabled" : "")>Eenheden <span class="gl-v2-dd-chipbtn-count">@ov.Scope.Units</span></button>
@@ -343,17 +364,34 @@
                                             </td>
                                         </tr>
                                     }
-                                    @foreach (var r in group.Rows)
+                                    @foreach (var sub in SubGroups(group))
                                     {
+                                    if (sub.Label != null)
+                                    {
+                                        <tr class="gl-v2-dd-group-row is-sub" data-group-row data-group="@sub.Key" data-parent="@group.Key">
+                                            <td colspan="@colCount">
+                                                <button type="button" class="gl-v2-dd-group-toggle" data-group-toggle="@sub.Key" aria-expanded="true">
+                                                    <i class="ph ph-caret-down gl-v2-dd-group-caret" aria-hidden="true"></i>
+                                                    <i class="ph @(sub.Key.EndsWith("-project") ? "ph-buildings" : "ph-house")" aria-hidden="true"></i>
+                                                    @sub.Label
+                                                    <span class="gl-v2-dd-group-count">@sub.Rows.Count</span>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                    @foreach (var r in sub.Rows)
+                                    {
+                                        var plan = r.Kind == "plan" ? Model.PlanRows[r.Id] : null;
                                         var unitIds = string.Join(",", r.Chips.Where(c => c.Type == "unit" && c.Id.HasValue).Select(c => c.Id));
                                         var chips = r.Chips.Where(c => c.Type != "project" || r.Chips.Count == 1).ToList();
                                         var shown = chips.Take(3).ToList();
-                                        var menuId = $"gl-v2-dd-menu-{group.Key}-{r.Kind}-{r.Id}";
+                                        var menuId = $"gl-v2-dd-menu-{sub.Key}-{r.Kind}-{r.Id}";
                                         <tr class="gl-v2-dd-row @(r.IsDraft ? "is-draft" : "")"
                                             data-doc-row
                                             data-kind="@r.Kind"
                                             data-id="@r.Id"
-                                            data-group="@group.Key"
+                                            data-group="@sub.Key"
+                                            data-parent="@(sub.Label != null ? group.Key : null)"
                                             data-scopes="@r.Scopes"
                                             data-audiences="@r.Audiences"
                                             data-units="@unitIds"
@@ -449,14 +487,18 @@
                                                         </span>
                                                     </td>
                                                     <td class="gl-v2-dd-col-collapsible">
-                                                        @if (r.Kind == "doc")
+                                                        @if (plan != null)
+                                                        {
+                                                            <span class="gl-v2-dd-rev">@r.RevLabel</span>
+                                                        }
+                                                        else if (r.Kind == "doc")
                                                         {
                                                             <span class="gl-v2-dd-rev">@r.RevLabel@if (r.PendingRevisions > 0) { <span class="gl-v2-dd-rev-more" title="@r.PendingRevisions nieuwere revisie(s) wachten op goedkeuring">+@r.PendingRevisions</span> }</span>
                                                         }
                                                         else { <span class="gl-v2-dd-muted">—</span> }
                                                     </td>
                                                     <td class="gl-v2-dd-col-collapsible gl-v2-dd-col-secondary">
-                                                        @if (r.Kind == "doc")
+                                                        @if (r.Kind is "doc" or "plan")
                                                         {
                                                             <span class="gl-v2-dd-vis">
                                                                 <span class="gl-v2-dd-vis-dot is-intern is-on" title="Intern team"><i class="ph ph-users-three" aria-hidden="true"></i></span>
@@ -469,17 +511,50 @@
                                                     break;
                                             }
 
-                                            <td><span class="gl-v2-badge @BadgeTone(r.StatusKey)">@r.StatusLabel.ToUpperInvariant()</span></td>
+                                            <td>
+                                                @if (plan == null)
+                                                {
+                                                    <span class="gl-v2-badge @BadgeTone(r.StatusKey)">@r.StatusLabel.ToUpperInvariant()</span>
+                                                }
+                                                else if (plan.PinsOnOlderVersion > 0)
+                                                {
+                                                    <a class="gl-v2-badge is-attention" href="@plan.TransferUrl">@plan.PinsOnOlderVersion @(plan.PinsOnOlderVersion == 1 ? "PIN" : "PINS") OVERZETTEN</a>
+                                                }
+                                                else if (plan.OpenPins > 0)
+                                                {
+                                                    <span class="gl-v2-badge is-neutral">@plan.OpenPins @(plan.OpenPins == 1 ? "OPEN PUNT" : "OPEN PUNTEN")</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="gl-v2-badge is-positive">ACTUEEL</span>
+                                                }
+                                            </td>
                                             @if (kind != "keuringen")
                                             {
-                                                <td class="gl-v2-dd-col-collapsible gl-v2-dd-col-secondary"><span class="gl-v2-dd-date">@(r.Kind == "doc" ? Date(r.UpdatedDate) : "—")</span></td>
+                                                <td class="gl-v2-dd-col-collapsible gl-v2-dd-col-secondary"><span class="gl-v2-dd-date">@(r.Kind is "doc" or "plan" ? Date(r.UpdatedDate) : "—")</span></td>
                                             }
                                             <td>
                                                 <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Meer acties voor @r.Name">
-                                                    <i class="ph ph-dots-three" aria-hidden="true"></i>
+                                                    <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
                                                 </button>
                                                 <div class="gl-v2-menu" id="@menuId">
                                                     <a href="#" class="gl-v2-menu-item" data-open-panel data-kind="@r.Kind" data-id="@r.Id"><i class="ph ph-sidebar-simple" aria-hidden="true"></i>Details</a>
+                                                    @if (plan != null)
+                                                    {
+                                                        <a href="@plan.Url" target="_blank" rel="noopener" class="gl-v2-menu-item"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Openen</a>
+                                                        @if (canWrite)
+                                                        {
+                                                            <a href="#" class="gl-v2-menu-item" data-plan-vervang="@plan.Kind" data-id="@plan.Id" data-project="@ov.ProjectId"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>Plan vervangen</a>
+                                                        }
+                                                        @if (plan.PinsOnOlderVersion > 0)
+                                                        {
+                                                            <a href="@plan.TransferUrl" class="gl-v2-menu-item"><i class="ph ph-map-pin" aria-hidden="true"></i>Pins overzetten</a>
+                                                        }
+                                                        @if (plan.UnitId != null)
+                                                        {
+                                                            <a href="@Url.Action("EditUnit", "Projecten", new { projectid = ov.ProjectId, unitid = plan.UnitId, returnUrl = Url.Action("DetailDocs", "Projecten", new { projectid = ov.ProjectId, folder = ov.ActiveFolder }) })" class="gl-v2-menu-item"><i class="ph ph-house" aria-hidden="true"></i>Eenheid openen</a>
+                                                        }
+                                                    }
                                                     @if (r.Kind == "doc")
                                                     {
                                                         @if (r.RevisionId.HasValue)
@@ -495,13 +570,14 @@
                                                             <a href="#" class="gl-v2-menu-item is-danger js-gl-v2-dd-delete-doc" data-doc-id="@r.Id" data-doc-name="@r.Name"><i class="ph ph-trash" aria-hidden="true"></i>Verwijderen</a>
                                                         }
                                                     }
-                                                    else if (canWrite)
+                                                    else if (canWrite && r.Kind == "request")
                                                     {
                                                         <a href="#" class="gl-v2-menu-item js-gl-v2-dd-upload-for-request" data-request-id="@r.Id"><i class="ph ph-upload-simple" aria-hidden="true"></i>Zelf uploaden</a>
                                                     }
                                                 </div>
                                             </td>
                                         </tr>
+                                    }
                                     }
                                 </tbody>
                             }
@@ -518,7 +594,7 @@
                         <span class="gl-v2-dd-legend-item is-wide"><span class="gl-v2-dd-vis-dot"></span>niet gedeeld</span>
                         }
                         <span class="gl-v2-dd-legend-spacer"></span>
-                        <span class="gl-v2-dd-legend-item" id="gl-v2-dd-shown">@ov.Groups.Sum(g => g.Rows.Select(r => r.Kind + r.Id).Distinct().Count()) van @ov.Total@(ov.ActiveFolder == null && ov.ActiveSmart == null ? "" : " · gefilterd")</span>
+                        <span class="gl-v2-dd-legend-item" id="gl-v2-dd-shown">@ov.Groups.Sum(g => g.Rows.Select(r => r.Kind + r.Id).Distinct().Count()) van @(Model.PlansView ? ov.RowCount : ov.Total)@(ov.ActiveFolder == null && ov.ActiveSmart == null ? "" : " · gefilterd")</span>
                     </div>
                 }
             </div>
@@ -561,6 +637,7 @@
 }
 
 @await Html.PartialAsync("Partials/_DocModalsV2", Model)
+@await Html.PartialAsync("Partials/_PlanVervangenModal")
 
 @section PageScripts
 {
@@ -569,6 +646,7 @@
             projectId: @ov.ProjectId,
             viewKind: "@kind",
             activeFolderId: @(ov.ActiveFolderNav?.Id ?? 0),
+            plansFolderId: @(ov.Folders.FirstOrDefault(f => f.Code == CPMCore.Models.Projecten.DocsV2PageVm.PlansFolder)?.Id ?? 0),
             filterUnitId: @(Model.FilterUnitId ?? 0),
             filterClientId: @(Model.FilterClientId ?? 0),
             filterCompanyId: @(Model.FilterCompanyId ?? 0),
@@ -584,8 +662,10 @@
             urls: {
                 panel: "@Url.Action("DocumentPanelV2", "Projecten")",
                 requestPanel: "@Url.Action("DocumentRequestPanelV2", "Projecten")",
+                planPanel: "@Url.Action("DocumentPlanPanelV2", "Projecten")",
                 replaceOptions: "@Url.Action("DocumentReplaceOptionsV2", "Projecten")",
                 upload: "@Url.Action("DocumentUploadV2", "Projecten")",
+                planUpload: "@Url.Action("DocumentPlanUploadV2", "Projecten")",
                 approve: "@Url.Action("DocumentApproveV2", "Projecten")",
                 reject: "@Url.Action("DocumentRejectV2", "Projecten")",
                 update: "@Url.Action("DocumentUpdateV2", "Projecten")",
@@ -607,4 +687,9 @@
         };
     </script>
     <script src="~/js/gl-v2-projecten-detaildocs.js" asp-append-version="true"></script>
+    @if (Model.PlansView)
+    {
+        <script src="~/lib/vendor/pdfjs-3.11.174/pdf.min.js"></script>
+    }
+    <script src="~/js/gl-v2-plan-vervangen.js" asp-append-version="true"></script>
 }

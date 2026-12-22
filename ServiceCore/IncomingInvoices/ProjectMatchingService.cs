@@ -52,6 +52,10 @@ namespace ServiceCore.IncomingInvoices
         // Minimale score voor een geblokkeerde match om toch zichtbaar te zijn
         private const int MinBlockedVisibleScore = 80;
 
+        // Een project zonder bouwheer is geen echte mismatch maar een onvolledig project: dat tonen we al vanaf een adresmatch,
+        // met een waarschuwing dat de bouwheer nog ingevuld moet worden.
+        private const int MinMissingBuilderVisibleScore = 20;
+
         public async Task<IReadOnlyList<ProjectMatchResult>> FindMatchesAsync(
             string combinedText,
             int? issuerCompanyId = null,
@@ -229,7 +233,8 @@ namespace ServiceCore.IncomingInvoices
                 }
 
                 // Geblokkeerde matches enkel bewaren als ze inhoudelijk sterk zijn
-                if (!allowedByFilter && score < MinBlockedVisibleScore) continue;
+                var minVisible = blockReason == "MissingIssuerCompanyRelation" ? MinMissingBuilderVisibleScore : MinBlockedVisibleScore;
+                if (!allowedByFilter && score < minVisible) continue;
 
                 var isInactive = p.StatusId == (int)ProjectStatusType.Opgeleverd
                               || p.StatusId == (int)ProjectStatusType.Stopgezet;

@@ -1,0 +1,34 @@
+@model CPMCore.Models.Projecten.ProjectPlanningKaartVm
+@if (Model.Kop != null)
+{
+    var pk = Model.Kop;
+    string D(string? iso) => DateOnly.TryParse(iso, out var dd) ? dd.ToString("dd/MM/yyyy") : "?";
+    <div class="gl-v2-notice gl-v2-notice-compact @(pk.Marge is int mg && mg < 0 ? "is-warning" : "")" role="status">
+        <i class="ph ph-chart-bar-horizontal" aria-hidden="true"></i>
+        <span>
+            <b>Planning:</b> @pk.DuurWerkdagen werkdagen · @D(pk.Start) tot @D(pk.Einde)
+            @if (pk.Uitvoeringstermijn is int term && term > 0) { <text> · termijn @term werkdagen</text> }
+            @if (pk.Marge is int marge) { <text> · <b>@(marge < 0 ? "te laat: " + (-marge) + " werkdagen" : "marge " + marge + " werkdagen")</b></text> }
+            @if (Model.Aantal > 1) { <text> · @Model.Aantal plannings samen</text> }
+            · <a href="@Url.Action("Index", "ProjectPlanning", new { projectId = Model.ProjectId })">Open de planning</a>
+        </span>
+    </div>
+}
+@if (Model.Deadlines.Count > 0)
+{
+    var teLaat = Model.Deadlines.Any(x => x.Ernst == FacadeCore.PlanningDeadlineErnst.TeLaat);
+    <div class="gl-v2-notice gl-v2-notice-compact @(teLaat ? "is-danger" : "is-warning")" role="status">
+        <i class="ph ph-timer" aria-hidden="true"></i>
+        <span>
+            <b>@(teLaat ? "Planning te laat" : "Krappe planning")</b>
+            @foreach (var pd in Model.Deadlines.Take(4))
+            {
+                <br />@pd.Tekst
+            }
+            @if (Model.Deadlines.Count > 4)
+            {
+                <br />@:en nog @(Model.Deadlines.Count - 4) in de planning.
+            }
+        </span>
+    </div>
+}

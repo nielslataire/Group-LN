@@ -58,9 +58,9 @@
    die .gl-v2-content se padding opheft) — niet in een wrapper en niet na het Phone-menu, anders blijft er
    een gat boven. Zie Klanten/Core/DetailV2.cshtml. *@
 <div class="gl-v2-tabbar" id="gl-v2-co2-tabs" role="tablist">
-    <button type="button" class="gl-v2-tabbar-tab is-active" role="tab" aria-selected="true" data-type="">Alles <span class="gl-v2-tabbar-count">@Model.AllCount</span></button>
-    <button type="button" class="gl-v2-tabbar-tab" role="tab" aria-selected="false" data-type="offerte">Offertes <span class="gl-v2-tabbar-count">@Model.QuoteCount</span></button>
-    <button type="button" class="gl-v2-tabbar-tab" role="tab" aria-selected="false" data-type="wo">Wijzigingsopdrachten <span class="gl-v2-tabbar-count">@Model.OrderCount</span></button>
+    <button type="button" class="gl-v2-tabbar-tab is-active" role="tab" aria-selected="true" data-type="">Alles <span class="gl-v2-tabbar-count">@(Model.ActiveQuoteCount + Model.ActiveOrderCount)</span></button>
+    <button type="button" class="gl-v2-tabbar-tab" role="tab" aria-selected="false" data-type="offerte">Offertes <span class="gl-v2-tabbar-count">@Model.ActiveQuoteCount</span></button>
+    <button type="button" class="gl-v2-tabbar-tab" role="tab" aria-selected="false" data-type="wo">Wijzigingsopdrachten <span class="gl-v2-tabbar-count">@Model.ActiveOrderCount</span></button>
 </div>
 
 @{ menuVm.Mode = GlV2ProjectMenuMode.Phone; }
@@ -144,7 +144,7 @@
                 </div>
             </div>
             <div class="gl-v2-filters-grid">
-                @* Offertes: alle statussen staan standaard aan, behalve de omgezette. Meerdere statussen tegelijk aan te vinken. *@
+                @* Offertes: alle statussen staan standaard aan, behalve omgezet en gearchiveerd. Meerdere statussen tegelijk aan te vinken. *@
                 <div class="gl-v2-filters-field">
                     <span class="gl-v2-filters-field-label">Status offertes</span>
                     <div class="gl-v2-select gl-v2-filters-select" id="qstatus-select">
@@ -191,6 +191,9 @@
                                 </button>
                                 <button type="button" class="gl-v2-select-option" role="option" data-value="all" data-label="Alles, ook afgerond">
                                     <i class="ph ph-check" aria-hidden="true"></i><span>Alles, ook afgerond</span>
+                                </button>
+                                <button type="button" class="gl-v2-select-option" role="option" data-value="archived" data-label="Gearchiveerd">
+                                    <i class="ph ph-check" aria-hidden="true"></i><span>Gearchiveerd</span>
                                 </button>
                             </div>
                         </div>

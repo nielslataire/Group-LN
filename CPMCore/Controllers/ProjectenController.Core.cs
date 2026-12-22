@@ -441,6 +441,33 @@ namespace CPMCore.Controllers
             return RedirectToAction(nameof(Detail), new { projectid });
         }
 
+        /// <summary>Planningskaart van het projectdetail (D3 + E5), apart geladen zodat de pagina niet op de planning moet wachten.</summary>
+        [HttpGet]
+        public async Task<IActionResult> PlanningKaartV2(int projectid)
+        {
+            var vm = new ProjectPlanningKaartVm { ProjectId = projectid };
+            if (HttpContext.RequestServices.GetRequiredService<IPermissionService>().HasRead(PermissionCodes.ProjectsPlanning))
+            {
+                try
+                {
+                    var planningService = HttpContext.RequestServices.GetService<FacadeCore.IPlanningService>();
+                    if (planningService != null)
+                    {
+                        var ps0 = await planningService.Laad(projectid);
+                        if (ps0.HeeftPlanning)
+                        {
+                            var zichtbaar = ps0.Planningen.Count(p => !p.Verborgen);
+                            vm.Aantal = zichtbaar;
+                            vm.Deadlines = ps0.Deadlines;
+                            vm.Kop = zichtbaar > 1 ? (await planningService.Laad(projectid, ServiceCore.Planning.PlanningService.GlobaalId)).Kop : ps0.Kop;
+                        }
+                    }
+                }
+                catch { /* de kaart is een extra: een fout in de planning mag het projectdetail niet breken */ }
+            }
+            return PartialView("~/Views/Projecten/Core/_PlanningKaartV2.cshtml", vm);
+        }
+
         [HttpGet]
         //[Breadcrumb("Info")]
         [Breadcrumb("Info", FromAction = "Index")]
@@ -451,6 +478,7 @@ namespace CPMCore.Controllers
             //NEXT
 
             ViewBag.sidebarcollapsed = "sidebar-left-collapsed";
+            var __lapSw = System.Diagnostics.Stopwatch.StartNew(); void Lap(string n) { CPMCore.Services.Diagnostics.RequestTiming.Current?.Mark(n, __lapSw.ElapsedMilliseconds); __lapSw.Restart(); }
             var _ps = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
             ViewBag.CanWriteProject = _ps.HasWrite(PermissionCodes.ProjectsDetail);
             ViewBag.CanDeleteProject = _ps.HasDelete(PermissionCodes.ProjectsDetail);
@@ -463,10 +491,12 @@ namespace CPMCore.Controllers
             model.Project.Postalcode.Country.CountryId = 19;
             model.Project.Postalcode.Country.ISOCode = "BE";
             model.ProjectName = model.Project.Name;
+            Lap("project");
             FillInAddSelectListsDetail(ref model);
             model.GeneralDataEditMode = EditGeneralData;
             model.SelectedPostalcode = model.Project.Postalcode.PostcodeId ?? 0;
             model.Docs = Service.GetProjectDocs(projectid).Values;
+            Lap("docs");
             model.Users = GetOrderedUsers();
             if (!model.Project.ExecutionDays.HasValue || model.Project.ExecutionDays.Value == 0)
                 model.ExecutionDays = Service.GetProjectExecutionDays(model.Project.Id);
@@ -476,28 +506,14 @@ namespace CPMCore.Controllers
                 model.StartDate = (DateOnly)model.Project.StartDateConstruction;
             else
                 model.StartDate = Service.GetProjectStartDateConstruction(model.Project.Id);
+            Lap("dagen");
             model.WeatherStationMissing = Service.GetProjectWeatherstation(model.Project.Id) == 0;
             // Kaart met de planning (D3): start, einde, werkdagen en marge; bij meerdere plannings de globale samenvatting
-            if (_ps.HasRead(PermissionCodes.ProjectsPlanning))
-            {
-                try
-                {
-                    var planningService = HttpContext.RequestServices.GetService<FacadeCore.IPlanningService>();
-                    if (planningService != null)
-                    {
-                        var ps0 = await planningService.Laad(model.Project.Id);
-                        if (ps0.HeeftPlanning)
-                        {
-                            var zichtbaar = ps0.Planningen.Count(p => !p.Verborgen);
-                            model.PlanningAantalPlannings = zichtbaar;
-                            model.PlanningDeadlines = ps0.Deadlines;
-                            model.PlanningKop = zichtbaar > 1 ? (await planningService.Laad(model.Project.Id, ServiceCore.Planning.PlanningService.GlobaalId)).Kop : ps0.Kop;
-                        }
-                    }
-                }
-                catch { /* de kaart is een extra: een fout in de planning mag het projectdetail niet breken */ }
-            }
+            Lap("weer");
+            // De planningskaart (start, einde, marge, deadlines) laadt apart via PlanningKaartV2, met een skeleton: de planning laden kost het meeste van deze pagina.
+            model.ToonPlanningKaart = _ps.HasRead(PermissionCodes.ProjectsPlanning);
             // Het gekozen projectsjabloon (E1), enkel voor wie de planning mag wijzigen
+            Lap("planning");
             if (_ps.HasWrite(PermissionCodes.ProjectsPlanning))
             {
                 var sjabloonService = HttpContext.RequestServices.GetService<FacadeCore.IProjectSjabloonService>();
@@ -507,6 +523,7 @@ namespace CPMCore.Controllers
                     if (model.ProjectSjabloonKeuze.SjabloonId == null) model.SjabloonOpties = await sjabloonService.Keuzes();
                 }
             }
+            Lap("sjabloon");
             model.WorkingDaysLeft = -9999;
             if (model.ExecutionDays != 0 && model.StartDate != DateOnly.MinValue)
             {
@@ -514,6 +531,7 @@ namespace CPMCore.Controllers
                 if (model.FinalConstructionDate != DateOnly.MinValue)
                     model.WorkingDaysLeft = Service.GetWorkingDaysLeft(model.FinalConstructionDate, model.Project.Id);
             }
+            Lap("werkdagen");
             var response2 = cservice.GetClientAccountsByProjectIdLast5(projectid);
             if ((response2.Success))
                 model.RecentClients = response2.Values;
@@ -525,6 +543,7 @@ namespace CPMCore.Controllers
                 if (model.LatestNews.TextNL is not null & model.LatestNews.TextNL.Length > 250)
                     model.LatestNews.TextNL = model.LatestNews.TextNL.Substring(0, 250).ToString() + " ...";
             }
+            Lap("klantennieuws");
             var response4 = Service.GetPicturesByProjectId(projectid);
             if ((response4.Success))
             {
@@ -532,6 +551,7 @@ namespace CPMCore.Controllers
                 model.LatestPictures = allPics.Take(4).ToList();
                 model.TotalPictureCount = allPics.Count;
             }
+            Lap("fotos");
             var response5 = Service.GetLatestProjectDocs(5, projectid);
             if ((response5.Success))
                 model.LatestDocs = response5.Values;
@@ -539,6 +559,7 @@ namespace CPMCore.Controllers
             // Voortgang: dezelfde databron als de projectenlijst (Index) en het
             // projectleider-dashboard, hier voor het eerst op de project-hub zelf
             // getoond i.p.v. enkel op de kaart-overzichten.
+            Lap("docs5");
             _voortgangService.GetForProjects(new[] { projectid }).TryGetValue(projectid, out var voortgang);
             model.Voortgang = voortgang;
 
@@ -546,6 +567,7 @@ namespace CPMCore.Controllers
             // (zie ProjectIssuesController.SendPreview's activeStatuses) — Search()
             // zonder statusfilter geeft alles terug, inclusief Opgelost/Afgesloten/
             // Afgewezen, die geen aandacht meer vragen op een opvolgingspaneel.
+            Lap("voortgang");
             var activeIssueStatuses = new HashSet<int> { 0, 2, 3, 7 }; // Open, Gepland, WaitingInspection, Reopened
             var allIssues = await _issueService.Search(projectid, new ConstructionIssueFilterBO());
             model.OpenIssues = allIssues.Where(i => activeIssueStatuses.Contains(i.Status))
@@ -557,6 +579,7 @@ namespace CPMCore.Controllers
             // Mijlpalen: enkel de nog niet bereikte/n.v.t. mijlpalen van dit project, voor het
             // aandachtspaneel (achterstallig = urgent, binnen 14 dagen = op te lossen) — zelfde
             // statusuitsluiting als ProjectTraject/Index.cshtml en _MijnKeypointsWidget.
+            Lap("punten");
             var alleMijlpalen = await _mijlpaalService.SearchPortfolio(new[] { projectid }, new MijlpaalFilterBO { ProjectId = projectid });
             model.AttentionMijlpalen = alleMijlpalen
                 .Where(m => m.Status != (int)MijlpaalStatus.Bereikt && m.Status != (int)MijlpaalStatus.NietVanToepassing)
@@ -564,6 +587,7 @@ namespace CPMCore.Controllers
                 .ToList();
 
             // Contracten: opvolging die nog actie vraagt (niet getekend / waarborg ontbreekt).
+            Lap("mijlpalen");
             var contractsResp = Service.GetProjectContracts(projectid);
             var contracts = contractsResp.Success ? contractsResp.Values : new List<ContractBO>();
             model.UnsignedContracts = contracts.Where(c => !c.ContractSigned).ToList();
@@ -571,6 +595,7 @@ namespace CPMCore.Controllers
 
             // Offertes en wijzigingsopdrachten zonder contract (het contract is optioneel, migratie 131): waarschuwing
             // tot ze gekoppeld zijn. Een omgezette offerte telt niet mee — de wijzigingsopdracht ervan staat er al.
+            Lap("contracten");
             var noContract = await _db.ChangeOrder.AsNoTracking()
                 // Meerdere leveranciers (migratie 140): ook een groep zonder contract telt; de eerste groep spiegelt ContractActivityId.
                 .Where(c => c.ProjectId == projectid && (c.ContractActivityId == null || c.Groups.Any(g => g.ContractActivityId == null)) && !c.QuoteConvertedAt.HasValue)
@@ -588,6 +613,7 @@ namespace CPMCore.Controllers
             // Verzekeringen: CheckInsurances() heeft geen project-specifieke overload,
             // dus alle projecten ophalen en hier filteren (zelfde aanpak als HomeController
             // voor het projectleider-dashboard).
+            Lap("offertes");
             var insuranceResp = _insuranceService.CheckInsurances();
             model.ProjectInsuranceWarnings = insuranceResp.Success
                 ? insuranceResp.Values.Where(w => w.ProjectId == projectid).ToList()
@@ -601,12 +627,14 @@ namespace CPMCore.Controllers
 
             // Verkoop-KPI's: hergebruikt dezelfde aggregatie als de projectenlijst
             // (Index) — percentage/waarde verkocht, geen eigen berekening nodig.
+            Lap("verzekeringen");
             var salesDataResp = Service.GetProjectSalesData(new List<int> { projectid });
             model.SalesData = salesDataResp.Success ? salesDataResp.Values.FirstOrDefault() : null;
 
             // Eenheden & verkoopstatus: per-lot rij met status (Beschikbaar/Optie/
             // Verkocht/Akte verleden) en klantnaam, via een reverse unit->klant
             // lookup (er bestaat geen klaar-voor-gebruik unit->klant join).
+            Lap("verkoop");
             var unitsResp = _unitService.GetUnitsWithAttachedByProjectId(projectid);
             if (unitsResp.Success && unitsResp.Values is not null)
             {
@@ -689,10 +717,11 @@ namespace CPMCore.Controllers
             // Facturatie: recentste vorderingsstaten van dit project + openstaand
             // bedrag (dezelfde "openstaand"-definitie als de Boekhouding/CEO-
             // dashboards, hier voor één project).
+            Lap("eenheden");
             model.RecentInvoices = (await _invoiceQueryService.GetByProjectAsync(projectid))
                 .Take(5).ToList();
             model.ProjectInvoiceSummary = await _invoiceQueryService.GetDashboardSummaryForProjectAsync(projectid);
-
+            Lap("facturen");
             //BREADCRUMBS
             // Kruimelpad stopt bij "Projecten" (wáár dit zit) i.p.v. nog een "Detail"-knoop toe te
             // voegen die letterlijk model.Project.Name herhaalt — exact wat SetPageHeader hieronder al

@@ -476,6 +476,8 @@ tr[data-detail-url] { cursor: pointer; }
     color: transparent;
     font-size: 10px;
 }
+/* Het vinkje neemt de kleur van het vakje over: zonder dit wint .gl-v2-select-option i (groen op groen = onzichtbaar). */
+.gl-v2-select-option.is-multi .gl-v2-select-option-check i { width: auto; font-size: 11px; color: inherit; }
 .gl-v2-select-option.is-multi.is-selected {
     background: transparent;
     font-weight: 450;

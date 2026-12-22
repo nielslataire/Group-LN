@@ -1,0 +1,272 @@
+@model List<WWWCOPRO.Models.Blog.BlogArtikelModel>
+@using System.Globalization
+@{
+    string pageTitle = "Nieuws & inspiratie over nieuwbouw in Gent | Group LN";
+    string pageDesc = "Lees het laatste nieuws en inspiratie over nieuwbouw en projectontwikkeling in Vlaanderen. Group LN deelt marktinzichten, architectuurtrends en tips voor investeren in vastgoed.";
+    ViewData["Title"] = pageTitle;
+    ViewData["MetaDescription"] = pageDesc;
+    ViewData["ogtitle"] = pageTitle;
+    ViewData["ogtype"] = "website";
+    ViewData["ogdescription"] = pageDesc;
+    ViewData["ogimage"] = "https://www.groupln.be/Content/img/logoimg.jpg";
+    ViewData["ogurl"] = "https://www.groupln.be/blog";
+    ViewData["canonical"] = "https://www.groupln.be/blog";
+    
+    var nlBE = new CultureInfo("nl-BE");
+    string imgBase = Configuration["ImageWebURL"];
+    Func<String, String> sentenceCase = s => (string.IsNullOrEmpty(s) ? s : s.Substring(0, 1).ToUpper() + s.Substring(1).ToLower());
+    var uitgelicht = (Model.Any() ? Model.First() : null);
+    var overige = (Model.Count > 1 ? Model.Skip(1).ToList() : new List<WWWCOPRO.Models.Blog.BlogArtikelModel>());
+    int remainder = overige.Count % 3;
+    List<WWWCOPRO.Models.Blog.BlogArtikelModel> speciaal = (remainder > 0 ? overige.Take(remainder).ToList() : new List<WWWCOPRO.Models.Blog.BlogArtikelModel>());
+    List<WWWCOPRO.Models.Blog.BlogArtikelModel> normaal = (remainder > 0 ? overige.Skip(remainder).ToList() : overige);
+}
+
+@section PageMeta {
+    <meta name="geo.region" content="BE-VOV" />
+    <meta name="geo.placename" content="Drongen, Gent, Oost-Vlaanderen" />
+    <meta name="geo.position" content="51.0682;3.6566" />
+    <meta name="ICBM" content="51.0682, 3.6566" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nieuws & inspiratie over nieuwbouw in Gent | Group LN" />
+    <meta name="twitter:description" content="Lees het laatste nieuws en inspiratie over nieuwbouw en projectontwikkeling in Vlaanderen." />
+    <meta name="twitter:image" content="https://www.groupln.be/Content/img/logoimg.jpg" />
+}
+
+@section PageStyle {
+    <link rel="stylesheet" href="~/Content/blog-index.css" />
+}
+
+@* ── Paginakoptekst ── *@
+<section class="blog-page-header">
+    <div class="container reveal">
+        <h1>Nieuws &amp; inspiratie</h1>
+        <p class="page-subtitle">Op onze blog delen we het laatste nieuws over nieuwbouwprojecten, projectontwikkeling en de vastgoedmarkt in Vlaanderen. U vindt er praktische informatie over een nieuwbouwappartement of nieuwbouwwoning kopen, investeren in vastgoed, duurzaam en energiezuinig wonen, vastgoedfinanciering en alles wat komt kijken bij de aankoop van een woning, appartement of bouwgrond. Daarnaast delen we marktinzichten, bouwtrends en deskundig advies zodat u goed geïnformeerde keuzes kunt maken op de vastgoedmarkt van vandaag en morgen.</p>
+    </div>
+</section>
+
+<div class="container" style="padding-top: 48px; padding-bottom: 64px;">
+
+    @if (!Model.Any())
+    {
+        <div class="blog-leeg"><p>Er zijn momenteel geen artikelen beschikbaar.</p></div>
+    }
+    else
+    {
+
+        @* ── Uitgelicht artikel (meest recente) ── *@
+        <text>
+            <div class="sectie-kop">Uitgelicht artikel</div>
+            <a href="@Url.RouteUrl("BlogArtikel", new { slug = uitgelicht.Slug })" class="blog-uitgelicht reveal">
+                <div class="blog-uitgelicht-foto">
+                    @if (!string.IsNullOrEmpty(uitgelicht.FotoBestand))
+                    {
+                        <img src="@(uitgelicht.FotoBestand)" alt="@uitgelicht.Titel" />
+                    }
+                    else
+                    {
+                        <div class="blog-uitgelicht-foto-placeholder"></div>
+                    }
+                </div>
+                <div class="blog-uitgelicht-info">
+                    <div class="blog-uitgelicht-label">Uitgelicht artikel</div>
+                    <h2 class="blog-uitgelicht-naam">@uitgelicht.Titel</h2>
+                    <div class="blog-uitgelicht-meta">
+                        @uitgelicht.Datum.ToString("d MMMM yyyy", nlBE)
+                        @if (uitgelicht.LeestijdMinuten > 0)
+                        {
+                            <text> &middot; @uitgelicht.LeestijdMinuten min. leestijd</text>
+                        }
+                    </div>
+                    @if (!string.IsNullOrEmpty(uitgelicht.PreviewTekst))
+                    {
+                        <p class="blog-uitgelicht-tekst">@uitgelicht.PreviewTekst</p>
+                    }
+                    <span class="blog-uitgelicht-cta">
+                        Lees artikel
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+                    </span>
+                </div>
+            </a>
+        </text>
+
+        @* ── Alle artikels ── *@
+        @if (overige.Any())
+        {
+            <text>
+                <div class="sectie-kop">Alle artikels</div>
+
+                @* Overschot-artikels (nieuwste, bovenaan) *@
+                @if (speciaal.Any())
+                {
+                    <text>
+                        <div class="blog-speciaal blog-speciaal--@(remainder)">
+                            <a href="@Url.RouteUrl("BlogArtikel", new { slug = speciaal[0].Slug })" class="blog-kaart-h reveal">
+                                <div class="blog-kaart-h-foto">
+                                    @if (!string.IsNullOrEmpty(speciaal[0].FotoBestand))
+                                    {
+                                        <img src="@(speciaal[0].FotoBestand)" alt="@speciaal[0].Titel" />
+                                    }
+                                    else
+                                    {
+                                        <div class="blog-kaart-h-foto-placeholder"></div>
+                                    }
+                                </div>
+                                <div class="blog-kaart-h-body">
+                                    <h3 class="blog-kaart-h-naam">@sentenceCase(speciaal[0].Titel)</h3>
+                                    <div class="blog-kaart-h-datum">@speciaal[0].Datum.ToString("d MMMM yyyy", nlBE)</div>
+                                    @if (speciaal[0].LeestijdMinuten > 0)
+                                    {
+                                        <text><div class="blog-kaart-h-datum">@speciaal[0].LeestijdMinuten min. leestijd</div></text>
+                                    }
+                                    @if (!string.IsNullOrEmpty(speciaal[0].PreviewTekst))
+                                    {
+                                        <p class="blog-kaart-h-tekst">@speciaal[0].PreviewTekst</p>
+                                    }
+                                    <span class="blog-kaart-h-link">
+                                        Lees verder
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+                                    </span>
+                                </div>
+                                                                </a>
+                                    @if (remainder == 2)
+                                    {
+                                    <text>
+                                        <a href="@Url.RouteUrl("BlogArtikel", new { slug = speciaal[1].Slug })" class="blog-kaart reveal">
+                                            <div class="blog-kaart-foto">
+                                                @if (!string.IsNullOrEmpty(speciaal[1].FotoBestand))
+                                                {
+                                                <img src="@(speciaal[1].FotoBestand)" alt="@speciaal[1].Titel" />
+                                                                                            }
+                                                                                            else
+                                                                                            {
+                                                                <div class="blog-kaart-foto-placeholder"></div>
+                                                                }
+                                            </div>
+                                            <div class="blog-kaart-body">
+                                                <h3 class="blog-kaart-naam">@sentenceCase(speciaal[1].Titel)</h3>
+                                                <div class="blog-kaart-datum">@speciaal[1].Datum.ToString("d MMMM yyyy", nlBE)</div>
+                                                @if (!string.IsNullOrEmpty(speciaal[1].PreviewTekst))
+                                                {
+                                                <p class="blog-kaart-tekst">@speciaal[1].PreviewTekst</p>
+                                                                                            }
+                                            </div>
+                                            <div class="blog-kaart-footer">
+                                                <span class="blog-kaart-link">
+                                                    Lees verder
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+                                                </span>
+                                            </div>
+                                        </a>
+                                    </text>
+                                    }
+                                                            </div>
+                                                        </text>
+                                                    }
+
+                                    @* Reguliere 3-kolommenrij *@
+                                    @if (normaal.Any())
+                                    {
+                                    <text>
+                                        <div class="blog-grid">
+                                            @foreach (var artikel in normaal)
+                                            {
+                            <a href="@Url.RouteUrl("BlogArtikel", new { slug = artikel.Slug })" class="blog-kaart reveal">
+                                <div class="blog-kaart-foto">
+                                    @if (!string.IsNullOrEmpty(artikel.FotoBestand))
+                                    {
+                                    <img src="@(artikel.FotoBestand)" alt="@artikel.Titel" />
+                                                                            }
+                                                                            else
+                                                                            {
+                                                    <div class="blog-kaart-foto-placeholder"></div>
+                                                    }
+                                </div>
+                                <div class="blog-kaart-body">
+                                    <h3 class="blog-kaart-naam">@sentenceCase(artikel.Titel)</h3>
+                                    <div class="blog-kaart-datum">@artikel.Datum.ToString("d MMMM yyyy", nlBE)</div>
+                                    @if (!string.IsNullOrEmpty(artikel.PreviewTekst))
+                                    {
+                                    <p class="blog-kaart-tekst">@artikel.PreviewTekst</p>
+                                                                            }
+                                </div>
+                                <div class="blog-kaart-footer">
+                                    <span class="blog-kaart-link">
+                                        Lees verder
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+                                    </span>
+                                </div>
+                            </a>
+                            }
+                                        </div>
+                                    </text>
+                                    }
+                    </text>
+                    }
+
+                }
+
+            </div>
+
+@section scripts {
+                <script>
+                    $(document).ready(function () {
+                        $('a[href="' + this.location.pathname + '"]').parent().addClass('active');
+                    });
+                </script>
+                <!script type="application/ld+json">
+                    {
+                      "@@context": "https://schema.org",
+                      "@@graph": [
+                        {
+                          "@@type": "BreadcrumbList",
+                          "itemListElement": [
+                            {
+                              "@@type": "ListItem",
+                              "position": 1,
+                              "name": "Home",
+                              "item": "https://www.groupln.be/"
+                            },
+                            {
+                              "@@type": "ListItem",
+                              "position": 2,
+                              "name": "Blog",
+                              "item": "https://www.groupln.be/blog"
+                            }
+                          ]
+                        },
+                        {
+                          "@@type": "Blog",
+                          "name": "Nieuws & inspiratie | Group LN",
+                          "description": "Marktinzichten, architectuurtrends, duurzaam bouwen, financieringstips en updates over nieuwbouwprojecten in Vlaanderen.",
+                          "url": "https://www.groupln.be/blog",
+                          "inLanguage": "nl-BE",
+                          "publisher": {
+                            "@@type": "Organization",
+                            "name": "Group LN",
+                            "url": "https://www.groupln.be",
+                            "logo": {
+                              "@@type": "ImageObject",
+                              "url": "https://www.groupln.be/Content/img/logoimg.jpg"
+                            },
+                            "address": {
+                              "@@type": "PostalAddress",
+                              "streetAddress": "Klaverdries 53",
+                              "addressLocality": "Drongen",
+                              "postalCode": "9031",
+                              "addressCountry": "BE"
+                            },
+                            "telephone": "+3292164950",
+                            "email": "info@@groupln.be",
+                            "sameAs": [
+                              "https://www.facebook.com/GROUPLN",
+                              "https://www.linkedin.com/company/group-ln",
+                              "https://www.instagram.com/group.ln/"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                </!script>
+}
+

@@ -153,11 +153,4 @@
 .gl-v2-ptrg-b-open small { font: 450 11.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
 .gl-v2-ptrg-b-x { width: 32px; height: 32px; margin: -6px -8px -6px 0; border: 0; background: transparent; color: var(--gl-v2-muted); cursor: pointer; }
 
-/* microfoon bij de titel (gsm) */
-.gl-v2-pt-mic { display: none; }
-@media (max-width: 767.98px) {
-    .gl-v2-pt-mic { display: inline-flex; flex: none; width: 36px; height: 36px; margin-right: -6px; border: 0; border-radius: 50%; background: transparent; color: var(--gl-v2-primary); font-size: 20px; align-items: center; justify-content: center; cursor: pointer; }
-    .gl-v2-pt-mic.is-rec { background: var(--gl-v2-danger); color: #fff; animation: gl-v2-ptv-halo 1.5s ease-out infinite; }
-    .gl-v2-pt-mic.is-busy { opacity: .5; pointer-events: none; }
-}
-@media (prefers-reduced-motion: reduce) { .gl-v2-ptv-mic.is-rec, .gl-v2-pt-mic.is-rec, .gl-v2-ptrg-rec i, .gl-v2-ptv-wave.is-css.is-rec span { animation: none; } .gl-v2-ptv-sc.is-act i { animation-duration: 2.4s; } .gl-v2-ptrg-flash.is-on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gl-v2-ptv-mic.is-rec, .gl-v2-ptrg-rec i, .gl-v2-ptv-wave.is-css.is-rec span { animation: none; } .gl-v2-ptv-sc.is-act i { animation-duration: 2.4s; } .gl-v2-ptrg-flash.is-on { animation: none; } }

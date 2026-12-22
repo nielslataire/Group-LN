@@ -434,30 +434,4 @@
     if (canWrite()) fetch(base + "/RondgangLopendV2", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
         if (j && j.ok && !j.none && j.id) pollRondgang(j.id, j.duration || 0);
     }).catch(function () { /* geen kaart */ });
-
-    // ───────────────────────────── microfoon bij de titel (41a stap 2) ─────────────────────────────
-    var title = document.getElementById("pt-new-title");
-    if (title) {
-        var box = title.closest(".gl-v2-field-box");
-        if (box) {
-            var mb = document.createElement("button"); mb.type = "button"; mb.className = "gl-v2-pt-mic"; mb.setAttribute("aria-label", "Titel inspreken"); mb.innerHTML = '<i class="ph ph-microphone" aria-hidden="true"></i>';
-            box.appendChild(mb);
-            var t = null;
-            mb.addEventListener("click", function () {
-                if (t) { var h = t; t = null; mb.classList.remove("is-rec"); h.handle.stop().then(function (blob) {
-                    stopTracks(h.stream); if (blob.size < 1000) return;
-                    mb.classList.add("is-busy"); var fd = new FormData(); fd.append("audio", blob, "titel." + extOf(blob.type));
-                    var u = document.getElementById("pt-new-unit"); if (u && u.value && u.value !== "0") fd.append("unitId", u.value);
-                    post("SpraakTranscribeV2", fd).then(function (j) {
-                        if (!j.ok) throw new Error(j.error || "Uitschrijven mislukt.");
-                        var txt = (j.text || "").trim().replace(/[.!?]+$/, ""); if (txt) { title.value = txt.charAt(0).toUpperCase() + txt.slice(1); title.dispatchEvent(new Event("input", { bubbles: true })); }
-                    }).catch(function (err) { toast(err.message); }).then(function () { mb.classList.remove("is-busy"); title.focus(); });
-                }); return; }
-                ensureConfigured().then(function (ok) {
-                    if (!ok) return;
-                    micStream().then(function (s) { t = { stream: s, handle: recordStream(s) }; mb.classList.add("is-rec"); }).catch(micError);
-                });
-            });
-        }
-    }
 })();

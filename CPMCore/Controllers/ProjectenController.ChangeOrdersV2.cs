@@ -125,6 +125,10 @@ namespace CPMCore.Controllers
                     _ => (ChangeOrderStatusHelper.DisplayName(status), "is-neutral"),
                 };
 
+                row.IsArchived = co.ArchivedAt.HasValue;
+                row.CanArchive = !row.IsArchived && !isConverted && IsExpiredChangeOrder(status, signingCase?.Status);
+                if (row.IsArchived) (row.PillLabel, row.PillTone) = ("Gearchiveerd", "is-neutral");
+
                 if (co.IsQuote)
                 {
                     row.SubText = isConverted ? $"omgezet naar {CoNo(convertedToId)}"
@@ -135,6 +139,12 @@ namespace CPMCore.Controllers
                     row.Hint = isConverted ? null : co.DateSendToClient.HasValue ? "wacht op akkoord klant" : "nog te verzenden";
                     row.IsOpen = !isConverted && status != ChangeOrderStatus.Verlopen;
                     row.QuoteStatusKey = isConverted ? "omgezet" : status == ChangeOrderStatus.Verlopen ? "verlopen" : co.DateSendToClient.HasValue ? "verzonden" : "concept";
+                    if (row.IsArchived)
+                    {
+                        row.IsOpen = false;
+                        row.Hint = null;
+                        row.QuoteStatusKey = "gearchiveerd";
+                    }
                     vm.Quotes.Add(row);
                 }
                 else
@@ -163,6 +173,11 @@ namespace CPMCore.Controllers
                         row.SourceReference = co.SourceKind == 3 ? $"uit {CoNo(co.SourceChangeOrderId)}"
                             : (co.SourceKind == 2 ? "versie van " : "kopie van ") + $"{CoNo(co.SourceChangeOrderId)}";
                     row.IsOpen = status is not (ChangeOrderStatus.Betaald or ChangeOrderStatus.Geweigerd);
+                    if (row.IsArchived)
+                    {
+                        row.IsOpen = false;
+                        row.Hint = null;
+                    }
                     vm.Orders.Add(row);
                 }
             }
@@ -187,10 +202,10 @@ namespace CPMCore.Controllers
             vm.Quotes = vm.Quotes.OrderByDescending(r => r.Status == ChangeOrderStatus.Offerte).ThenBy(r => r.ExpirationDate).ToList();
             vm.Orders = vm.Orders.OrderBy(r => ChangeOrderStepsBuilder.RowPosition(r.Status)).ThenByDescending(r => r.Id).ToList();
 
-            var all = vm.Quotes.Concat(vm.Orders).ToList();
+            var all = vm.Quotes.Concat(vm.Orders).Where(r => !r.IsArchived).ToList();
             vm.Funnel = new List<ChangeOrderFunnelStepV2>
             {
-                new() { Label = "Offerte", Count = vm.Quotes.Count(r => r.IsOpen) },
+                new() { Label = "Offerte", Count = vm.Quotes.Count(r => r.IsOpen) },   // gearchiveerd is nooit open
                 new() { Label = "Opgemaakt", Count = all.Count(r => r.Status == ChangeOrderStatus.Opgemaakt) },
                 new() { Label = "Verzonden", Count = all.Count(r => r.Status == ChangeOrderStatus.Verzonden), IsHighlighted = true },
                 new() { Label = "Ondertekend", Count = all.Count(r => r.Status == ChangeOrderStatus.Ondertekend || r.Status == ChangeOrderStatus.Factureerbaar) },
@@ -200,6 +215,47 @@ namespace CPMCore.Controllers
 
             ViewData["HelpScreenId"] = "wijzigingen-opmaken,wijzigingen-overzicht";
             return View(vm);
+        }
+
+        /// <summary>"Verlopen": een offerte voorbij haar geldigheidsdatum, of een verzonden wijzigingsopdracht waarvan de ondertekenlink vervallen is.</summary>
+        private static bool IsExpiredChangeOrder(ChangeOrderStatus status, int? signingCaseStatus) =>
+            status == ChangeOrderStatus.Verlopen
+            || (status == ChangeOrderStatus.Verzonden && signingCaseStatus == (int)SigningCaseStatus.Expired);
+
+        /// <summary>Archiveren (enkel als verlopen) en terugzetten, voor iedereen met schrijfrecht op wijzigingen.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangeOrderArchiveV2(int projectId, int changeOrderId, bool archive)
+        {
+            var back = RedirectToAction(nameof(ChangeOrdersV2), new { projectid = projectId });
+            if (!HttpContext.RequestServices.GetRequiredService<IPermissionService>().HasWrite(PermissionCodes.ProjectsChangeOrders))
+            {
+                AddMessage("error", "U hebt geen rechten om dit te wijzigen.", "Geen toegang");
+                return back;
+            }
+
+            var co = await _db.ChangeOrder.AsNoTracking()
+                .Include(c => c.ChangeOrderPaymentTerm)
+                .FirstOrDefaultAsync(c => c.Id == changeOrderId && c.ProjectId == projectId);
+            if (co is null) return back;
+
+            if (archive)
+            {
+                var facts = await LoadChangeOrderFlowFactsAsync(projectId, new List<ChangeOrder> { co });
+                facts.LatestCase.TryGetValue(co.Id, out var signingCase);
+                var status = ComputeFlowStatus(co, facts, DateOnly.FromDateTime(DateTime.Today));
+                if (!IsExpiredChangeOrder(status, signingCase?.Status))
+                {
+                    AddMessage("error", "Enkel een verlopen offerte of wijzigingsopdracht kan gearchiveerd worden.", "Niet gearchiveerd");
+                    return back;
+                }
+            }
+
+            DateTime? archivedAt = archive ? DateTime.Now : null;
+            await _db.ChangeOrder.Where(c => c.Id == changeOrderId)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.ArchivedAt, archivedAt));
+            AddMessage("success", archive ? $"{co.PublicNumber} is gearchiveerd." : $"{co.PublicNumber} staat terug in de lijst.", archive ? "Gearchiveerd" : "Teruggezet");
+            return back;
         }
 
         private string? ResolveUnitNameForAccount(int clientAccountId, int projectId)

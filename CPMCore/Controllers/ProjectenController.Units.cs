@@ -519,13 +519,23 @@ namespace CPMCore.Controllers
                 .Where(x => x.UnitId == unitId && x.DeletedDate == null)
                 .OrderByDescending(x => x.CreatedDate)
                 .ToListAsync();
+            var planIds = plans.Select(x => x.Id).ToList();
+            var pinned = await _db.ConstructionIssue.AsNoTracking()
+                .Where(i => i.PlanDocumentId != null && i.PlanXnormalized != null && planIds.Contains(i.PlanDocumentId.Value))
+                .Select(i => i.PlanDocumentId!.Value).ToListAsync();
 
-            return plans.Select(x => new UnitExecutionPlanVm
+            // per plan (naam) enkel de nieuwste versie
+            return plans.GroupBy(x => x.Name.ToLowerInvariant())
+                .Select(g => (Latest: g.OrderByDescending(p => p.Versie).ThenByDescending(p => p.Id).First(), Pins: pinned.Count(id => g.Any(p => p.Id == id))))
+                .OrderByDescending(g => g.Latest.CreatedDate)
+                .Select(g => new UnitExecutionPlanVm
             {
-                Id = x.Id,
-                Name = x.Name,
-                FileId = x.FileId,
-                Url = GetSignedAssetUrlByFileName(x.FileId, "plans")
+                Id = g.Latest.Id,
+                Versie = g.Latest.Versie,
+                Name = g.Latest.Name,
+                FileId = g.Latest.FileId,
+                Url = GetSignedAssetUrlByFileName(g.Latest.FileId, "plans"),
+                Pins = g.Pins
             }).ToList();
         }
 

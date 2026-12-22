@@ -120,10 +120,19 @@
 
         $dropzone.on('click', function () { $fileInput.trigger('click'); });
 
+        // Een Peppol-bestand (.xml) bevat alle gegevens: de handmatige velden zijn dan niet nodig.
+        function toonUblModus(files) {
+            var isUbl = Array.prototype.some.call(files || [], function (f) { return /\.xml$/i.test(f.name); });
+            $('#uploadModal [data-ubl-optioneel]').prop('required', !isUbl);
+            $('#uploadModal .dc-ubl-hint').toggleClass('d-none', !isUbl);
+            $('#uploadModal .dc-ubl-handmatig').toggleClass('d-none', isUbl);
+        }
+
         $fileInput.on('change', function () {
             var file = this.files[0];
+            toonUblModus(this.files);
             if (file) {
-                $fileName.text(file.name);
+                $fileName.text(Array.prototype.map.call(this.files, function (f) { return f.name; }).join(', '));
                 $dropzone.addClass('has-file');
                 $dropzone.find('.dc-dz-icon').hide();
                 $dropzone.find('.dc-dz-label').text('Bestand geselecteerd');
@@ -138,12 +147,13 @@
         }).on('drop', function (e) {
             e.preventDefault();
             $(this).removeClass('drag-over');
-            var file = e.originalEvent.dataTransfer.files[0];
-            if (file) {
+            var dropped = e.originalEvent.dataTransfer.files;
+            if (dropped && dropped.length) {
                 var dt = new DataTransfer();
-                dt.items.add(file);
+                Array.prototype.forEach.call(dropped, function (f) { dt.items.add(f); });
                 $fileInput[0].files = dt.files;
-                $fileName.text(file.name);
+                toonUblModus(dt.files);
+                $fileName.text(Array.prototype.map.call(dt.files, function (f) { return f.name; }).join(', '));
             }
         });
     };

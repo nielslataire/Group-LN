@@ -33,11 +33,11 @@ Een punt heeft altijd één status. Die zie je in de lijst en op het punt zelf. 
 |---|---|---|---|
 | **Concept** | Je hebt het punt ingegeven. Het is nog niet nagekeken. | Nee | Ter goedkeuring, Goedgekeurd |
 | **Ter goedkeuring** | Het punt wacht op goedkeuring door de werfleider. | Nee | Goedgekeurd, Concept |
-| **Goedgekeurd** | Het punt is nagekeken en klaar om te versturen. Het is nog niet bij de aannemer. | Nee, tot het wordt doorgestuurd | Concept. Of doorsturen, dan wordt het Doorgestuurd. |
+| **Goedgekeurd** | Het punt is nagekeken en klaar om te versturen. Het is nog niet bij de aannemer. | Nee, tot het wordt doorgestuurd | Concept, Afgesloten, Afgewezen, In de wacht. Of doorsturen, dan wordt het Doorgestuurd. |
 | **Doorgestuurd** | De aannemer heeft het punt gekregen en moet het oplossen. | Ja | Gemeld uitgevoerd, Afgesloten, In de wacht |
 | **Gemeld uitgevoerd** | De aannemer meldt dat het opgelost is. Jij controleert het nog. | Ja | Afgesloten als het in orde is, Afgewezen als het niet in orde is |
-| **Afgewezen** | Je keurt de uitvoering af. Het punt gaat met een reden terug naar de aannemer. | Ja | Gemeld uitgevoerd, Afgesloten, In de wacht |
-| **In de wacht** | Het punt ligt tijdelijk stil, met een reden. De deadline telt niet door. | Ja, als In de wacht | Doorgestuurd (met **Hervatten**) |
+| **Afgewezen** | Je keurt de uitvoering af. Het punt gaat met een reden terug naar de aannemer. | Ja | Goedgekeurd (of Doorgestuurd als het al naar de aannemer ging), Gemeld uitgevoerd, Afgesloten, In de wacht |
+| **In de wacht** | Het punt ligt tijdelijk stil, met een reden. De deadline telt niet door. | Ja, als In de wacht | Doorgestuurd (met **Hervatten**). Was het punt nog niet naar de aannemer gestuurd, dan Goedgekeurd. |
 | **Afgesloten** | Het punt is afgehandeld. | Nee, het telt niet meer als open | Doorgestuurd, als je het opnieuw wilt openen |
 
 Een punt dat In de wacht staat, gaat niet mee bij het doorsturen en niet in de avondmelding. De aannemer krijgt er dus geen mail over, maar ziet het wel in het portaal.
@@ -74,12 +74,13 @@ werfportaal en een pdf. De punten staan daarna op **Doorgestuurd**. Punten zonde
 2. Klik rechtsboven op **Status** en kies de nieuwe status. Op een gsm staat **Status** in de balk onderaan.
 
 Je ziet enkel de logische volgende stappen. Zo kun je een punt dat **Gemeld uitgevoerd** is, afsluiten of afwijzen.
-Voor meerdere punten tegelijk kies je in de balk onderaan **Status**.
+Voor meerdere punten tegelijk kies je in de balk onderaan **Status**. Punten waarvoor die status niet kan, worden overgeslagen. Bij **Afgewezen** vul je één reden in voor alle gekozen punten.
 
 ## Een punt verwijderen
 
 Open het punt en klik op **Verwijderen**. Op een gsm staat die knop in de balk onderaan. CPM vraagt eerst een bevestiging.
 Het punt wordt definitief verwijderd, met de foto's en de historiek. Je ziet deze knop alleen als je verwijderrechten hebt.
+Daarna kom je terug op de pagina van waar je het punt opende, bijvoorbeeld het plan of de puntenlijst. Ook de pijl terug bovenaan brengt je daarheen.
 
 ## Een punt afwijzen
 

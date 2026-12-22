@@ -32,6 +32,11 @@ Bron: dit bestand, `docs/archive/help/HELPCENTRUM_VOORTGANG.md` (o.a. 27/10: 87 
 - `budget-stap-resultaat` (PDF/Excel-sectie) en `budget-pdf-opmaken`: PDF-opmaakpagina is nieuw sinds de opnames, controleer of `1-pdf-menu` en `3-klaar` nog kloppen.
 - Maak de lijst "Bestaande artikels waarvan de afbeelding ontbreekt" (verzekeringen) niet opnieuw af: die 9 bestanden bestaan.
 
+### D2. Recht van opstal (15/12/2026, nog niet gebouwd in de browser getest)
+- `budget/budget-stap-parameters`: kaarten "Grond verwerven" en "Recht van opstal" (stap 7, Verwervingswijze = Recht van opstal). Route: Projecten › Budgetten › stap 7. Uitsnede: beide kaarten. Anonimiseren: nee. Verwijzing staat nog niet in het artikel.
+- `budget/budget-stap-resultaat`: kaart "Scenario's grondverwerving" (stap 9). Uitsnede: de kaart. Anonimiseren: nee. Verwijzing staat nog niet in het artikel.
+- `budget/budget-pdf-opmaken`: de scenariokeuze voor de bankversie. Uitsnede: de kaart "Scenario voor de bank". Verwijzing staat nog niet in het artikel.
+
 ### E. Open punten rond de opnames zelf
 - De eigen facturerende bedrijven (BCO, Group LN, Home-Estate, Coördinatie) staan herkenbaar op de afbeeldingen van Instellingen › Bedrijven: Niels moet beslissen of dat mag.
 - Voor elke nieuwe batch: Niels logt in (nieuw automatiseringsprofiel), cookie `gl_v2_preview=1`, migraties van de recente pagina's moeten gedraaid zijn (o.a. 115 Verkoop, 127 Dashboard Boekhouding, 133 terugkerende facturen), app herstart.
@@ -125,7 +130,7 @@ Alle paden onder `CPMCore/wwwroot/img/help/projecten/<slug>/`. Nog geen `![...]`
 | eenheid-koppelen | Koppelen vanuit de lijst | .../eenheid-koppelen/1-koppeldialoog.png | idem, Eenheid koppelen | het dialoogvenster | geen |
 | eenheid-bewerken | Het formulier openen | .../eenheid-bewerken/1-sectielijst.png | Projecten/EditUnit?projectid=X&unitid=Y | sectielijst links + eerste sectie | adres |
 | eenheid-bewerken | 3. Bedragen | .../eenheid-bewerken/3-bedragen.png | idem | sectie Bedragen met kaart VERKOOPPRIJS | geen |
-| slechtweerdagen-registreren | Een dag registreren | .../slechtweerdagen-registreren/1-kalender.png | Projecten/Weather | toolbar + twee maanden met regen/wind | geen |
+| slechtweerdagen-registreren | Een dag registreren | .../slechtweerdagen-registreren/1-kalender.png | Projecten/Weather | opnieuw nemen: toolbar (Vorst/regendag, verletdagen) + twee maanden met vorst/regen en wind | geen |
 
 
 # Schermafbeeldingen te maken (w4)
@@ -299,3 +304,18 @@ Nog open voor planning: planning-sjablonen/1-toepassen (venster Sjabloon toepass
 Gemaakt met Playwright op een eigen instantie (poort 7047), project 81 (testproject, fictieve namen), bewaaropdrachten geblokkeerd, voorbeeldgegevens enkel in de pagina. **Afgehandeld (30 beelden onder img/help/projecten/):** planning-handleiding/1-planning-overzicht, planning-navigeren/1-schaal-alles, 2-lijstbreedte en tablet, planning-grafiek-slepen/1-verschuiven en 2-fase, voorgangers-en-wachttijd-invullen/1-trekken en 2-pijl, taak-datums-en-verantwoordelijke/1-taakpaneel en 2-koppeling-traject, planning-voortgang-budget/1-fasepaneel-lot, planning-schijven-koppelen/1-koppeling en 2-bereikt, basisplanning-vastleggen/1-basisplanning-aan, planning-per-aannemer/1, 2, 3 en 4-versturen, planning-afdrukken/1-venster en 2-blad, planning-op-je-gsm/1-week, 2-lijst, 3-taakblad en lang-drukken, planning-meerdere-taken/1-selectiebalk en 2-verschuiven, planning-opbouwen/3-rijmenu, planning-importeren-ms-project/2-controle, 3-uitvoerders en 3-opties.
 
 **Nog open:** planning-sjablonen/1 tot 5 en projectsjabloon-toepassen/1 (het projectsjabloon is nu een eigen scherm met zes stappen, geen venster meer; de beelden moeten per stap opnieuw), planning-voorbereiden/1-tabblad-planning, planning-per-bouwdeel/* (project 81 heeft enkel een hoofdplanning), planning-deadlinewaarschuwingen/1-dashboard, dashboard-lezen/4 en 5, projecten-algemeen/3. De gsm-beelden Tijdlijn, Aannemer en Selecteren en een staande tablet zijn nog niet genomen.
+
+## Punten op plan, nieuwe indeling (punt 70), 10/12/2026
+
+| Artikel | Stap | Pad | Route/pagina | Uitsnede | Anonimiseren |
+|---|---|---|---|---|---|
+| punt-toevoegen-en-op-plan-aanduiden | Werken op de pagina Op plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/5-op-plan.png | Projects/{id}/Issues/Plan | hele pagina, met enkele pins | namen van aannemers en project |
+| punt-toevoegen-en-op-plan-aanduiden | Een ander plan kiezen | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/6-plannen.png | Projects/{id}/Issues/Plan, plannenlijst open | paneel links met plan ernaast | namen van project |
+| project-leveranciers-overzicht | De lijst lezen | CPMCore/wwwroot/img/help/projecten/project-leveranciers-overzicht/1-lijst.png | Projecten/DetailContracts?projectid={id} | opnieuw nemen: tabel met meldingsicoon naast enkele leveranciers | namen van leveranciers en project |
+| punt-toevoegen-en-op-plan-aanduiden | Snel een punt ingeven op het plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/7-snel-punt.png | Projects/{id}/Issues/Plan, klik op het plan | formulier met de nieuwe pin ernaast | namen van aannemers en project |
+| punt-toevoegen-en-op-plan-aanduiden | Een punt bekijken en bijwerken op het plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/8-pin-kaart.png | Projects/{id}/Issues/Plan, klik op een pin | kaart naast de pin | namen van aannemers, personen en project |
+| punt-toevoegen-en-op-plan-aanduiden | Een nieuwe versie van een plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/9-overzetten-manier.png | Projects/{id}/Issues/Plan, plan met twee versies, Pins overzetten | venster stap 1 | namen van project |
+| punt-toevoegen-en-op-plan-aanduiden | Een nieuwe versie van een plan | CPMCore/wwwroot/img/help/punten-verslagen/punt-toevoegen-en-op-plan-aanduiden/10-overzetten-voorbeeld.png | idem, stap 3 | venster met schuiflijn | namen van project en punten |
+| documenten-beheren | De plannen van het project en de eenheden | `CPMCore/wwwroot/img/help/projecten/documenten-beheren/4-plannen.png` | /Projecten/DetailDocs?projectid=…&folder=plannen | mappenpaneel + tabel van de map Plannen | eenheids- en projectnamen |
+| punten-lijst-overzicht | De lijst op een tablet | .../punten-lijst-overzicht/2-tablet.png | ProjectsIssues/Index (tabletbreedte 1100) | kop, statusknoppen, groene regel en enkele rijen | namen van aannemers |
+| punten-lijst-overzicht | De lijst op een gsm | .../punten-lijst-overzicht/3-gsm.png | ProjectsIssues/Index (gsmbreedte 390) | opnieuw nemen: topbar, secties, zoekregel, statusknoppen en enkele rijen; daarnaast de zoekmodus en het filterblad (hoofdniveau en tweede niveau) | namen van aannemers |

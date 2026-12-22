@@ -94,7 +94,7 @@
                             </label>
                             <label class="gl-v2-radio-card" title="@(peppolOk ? "" : Model.OctopusNote)">
                                 <input type="radio" name="Channel" value="peppol" @(channel == "peppol" ? "checked" : "") @(!peppolOk || copyMode ? "disabled" : "") />
-                                <span><b><i class="ph ph-globe" aria-hidden="true"></i>Peppol via Octopus@if (!peppolOk && !copyMode) { <span class="gl-v2-is-soft">Niet beschikbaar</span> }</b><small>@(!peppolOk && !copyMode && !string.IsNullOrWhiteSpace(Model.OctopusNote) ? Model.OctopusNote : "doorsturen naar je Octopus, dat de factuur via Peppol naar de klant verstuurt")</small></span>
+                                <span><b><i class="ph ph-globe" aria-hidden="true"></i>Peppol via Octopus@("")@if (!peppolOk && !copyMode) { <span class="gl-v2-is-soft">Niet beschikbaar</span> }</b><small>@(!peppolOk && !copyMode && !string.IsNullOrWhiteSpace(Model.OctopusNote) ? Model.OctopusNote : "doorsturen naar je Octopus, dat de factuur via Peppol naar de klant verstuurt")</small></span>
                             </label>
                             <label class="gl-v2-radio-card" title="@(peppolOk ? "" : Model.OctopusNote)">
                                 <input type="radio" name="Channel" value="both" @(channel == "both" ? "checked" : "") @(!peppolOk || copyMode ? "disabled" : "") />

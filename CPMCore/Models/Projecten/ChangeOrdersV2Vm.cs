@@ -26,13 +26,16 @@ public class ChangeOrdersV2Vm
     /// <summary>Alle mogelijke statussen van een offerte (sleutel, label) voor de filter "Status offertes", in de volgorde van het verloop.</summary>
     public static readonly (string Key, string Label)[] QuoteStatuses =
     {
-        ("concept", "Concept"), ("verzonden", "Verzonden"), ("verlopen", "Verlopen"), ("omgezet", "Omgezet"),
+        ("concept", "Concept"), ("verzonden", "Verzonden"), ("verlopen", "Verlopen"), ("omgezet", "Omgezet"), ("gearchiveerd", "Gearchiveerd"),
     };
-    /// <summary>Standaard zichtbaar: alle statussen behalve de omgezette offertes (die staan al als wijzigingsopdracht in de lijst).</summary>
+    /// <summary>Standaard zichtbaar: alle statussen behalve de omgezette offertes (die staan al als wijzigingsopdracht in de lijst) en de gearchiveerde.</summary>
     public static readonly string[] DefaultQuoteStatuses = { "concept", "verzonden", "verlopen" };
     public int QuoteStatusCount(string key) => Quotes.Count(q => q.QuoteStatusKey == key);
     public int OrderCount => Orders.Count;
     public int AllCount => QuoteCount + OrderCount;
+    /// <summary>Tellers op de tabbladen: zonder de gearchiveerde.</summary>
+    public int ActiveQuoteCount => Quotes.Count(r => !r.IsArchived);
+    public int ActiveOrderCount => Orders.Count(r => !r.IsArchived);
 
     public decimal SignedExtraTotal => Orders.Where(o => o.Status >= ChangeOrderStatus.Ondertekend && o.Amount > 0).Sum(o => o.Amount);
     public decimal SignedReductionTotal => Orders.Where(o => o.Status >= ChangeOrderStatus.Ondertekend && o.Amount < 0).Sum(o => o.Amount);
@@ -81,7 +84,7 @@ public class ChangeOrderRowV2
     /// <summary>Telt mee onder het filter "Status: open" (nog werk aan): niet voor afgesloten WO's en niet
     /// voor een offerte die al omgezet is.</summary>
     public bool IsOpen { get; set; }
-    /// <summary>Enkel voor een offerte: concept | verzonden | verlopen | omgezet (filter "Status offertes").</summary>
+    /// <summary>Enkel voor een offerte: concept | verzonden | verlopen | omgezet | gearchiveerd (filter "Status offertes").</summary>
     public string? QuoteStatusKey { get; set; }
     /// <summary>Offerte: de WO die eruit gemaakt is (dan is ze "Omgezet").</summary>
     public int? ConvertedToId { get; set; }
@@ -91,6 +94,9 @@ public class ChangeOrderRowV2
     public CPMCore.Models.GlV2.GlV2StepsVm Steps { get; set; } = new();
     public bool IsRejectedOrCancelled => Status == ChangeOrderStatus.Geweigerd || Status == ChangeOrderStatus.Geannuleerd;
     public bool CanRemind { get; set; }
+    public bool IsArchived { get; set; }
+    /// <summary>Verlopen (offerte voorbij haar geldigheid, of ondertekenlink van een WO vervallen) en nog niet gearchiveerd.</summary>
+    public bool CanArchive { get; set; }
     public int? SigningCaseId { get; set; }
     public DateOnly ExpirationDate { get; set; }
 }

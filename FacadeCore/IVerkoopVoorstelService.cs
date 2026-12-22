@@ -12,6 +12,8 @@ namespace FacadeCore
     public interface IVerkoopVoorstelService
     {
         Task<BudgetVerkoopVoorstelBO> BerekenAsync(int budgetVersieId);
+        /// <summary>Voorstel voor een opstal-scenario (A, B, T of C); null = het actieve scenario.</summary>
+        Task<BudgetVerkoopVoorstelBO> BerekenAsync(int budgetVersieId, string scenario);
 
         /// <summary>Voorstel + vastgelegde vraagprijzen op de verkooplijnen → opbrengst en marge (stap 9, vergelijking, PDF/Excel).</summary>
         Task<BudgetVerkoopSamenvattingBO> SamenvattingAsync(int budgetVersieId);

@@ -20,6 +20,8 @@ public class GlV2ProjectMenuVm
     public string ProjectSubtitle { get; set; } = "";
     public bool IsCoordinationProject { get; set; }
     public GlV2ProjectMenuMode Mode { get; set; } = GlV2ProjectMenuMode.Outer;
+    /// <summary>Ook op brede schermen enkel de iconenbalk tonen, met een knop om het volledige menu te openen (pagina's die alle breedte nodig hebben).</summary>
+    public bool Compact { get; set; }
 
     // Design-handoff 12a/12d: een item toont een teller (bv. "Klanten … 2") ná het label, maar enkel
     // wanneer dat item ook de ACTIEVE ingang is — de mockup's eigen conventie, elders in het menu komt

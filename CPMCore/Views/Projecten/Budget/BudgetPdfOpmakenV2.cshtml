@@ -25,13 +25,46 @@
 @{ var menuPhone = new GlV2ProjectMenuVm { ProjectId = menu.ProjectId, ProjectName = menu.ProjectName, ProjectSubtitle = menu.ProjectSubtitle, Mode = GlV2ProjectMenuMode.Phone }; }
 @await Html.PartialAsync("GlV2/_ProjectInnerMenuV2", menuPhone)
 
+@if (Model.ToonScenarioKeuze)
+{
+    <section class="gl-v2-section-card" id="bw-pdf-scenario" style="max-width:640px;margin:24px auto">
+        <div class="gl-v2-section-card-header">
+            <span class="gl-v2-section-card-icon"><i class="ph ph-scales" aria-hidden="true"></i></span>
+            <h2 class="gl-v2-section-card-title">Scenario voor de bank</h2>
+        </div>
+        <form method="get" action="@Url.Action("BudgetPdfOpmaken", "Projecten")" style="padding:6px 20px 20px;display:flex;flex-direction:column;gap:14px">
+            <input type="hidden" name="versieId" value="@Model.BudgetVersieId" />
+            <input type="hidden" name="intern" value="false" />
+            <p style="margin:0">De grond van dit budget wordt verworven via een recht van opstal. Kies welk scenario de bank te zien krijgt; de andere scenario's staan enkel in het interne budget.</p>
+            <div class="gl-v2-field">
+                <span class="gl-v2-field-label">Scenario</span>
+                <div class="gl-v2-segmented is-outline is-fill" role="radiogroup" aria-label="Scenario">
+                    @foreach (var o in Model.ScenarioOpties)
+                    {
+                        <label><input type="radio" name="scenario" value="@o.Code" checked="@(o.Code == "B")" /><span>@o.Naam</span></label>
+                    }
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <a href="@terug" class="gl-v2-btn gl-v2-btn-text">Annuleren</a>
+                <button type="submit" class="gl-v2-btn gl-v2-btn-primary">Budget voor de bank maken</button>
+            </div>
+        </form>
+    </section>
+}
+else
+{
 <section id="bw-pdf-prep" class="gl-v2-vsprep" role="status" aria-live="polite"
-         data-url="@(Model.Excel ? Url.Action("BudgetExcelMaken", "Projecten", new { versieId = Model.BudgetVersieId }) : Url.Action("BudgetPdfMaken", "Projecten", new { versieId = Model.BudgetVersieId, intern = Model.Intern }))"
+         data-url="@(Model.Excel ? Url.Action("BudgetExcelMaken", "Projecten", new { versieId = Model.BudgetVersieId }) : Url.Action("BudgetPdfMaken", "Projecten", new { versieId = Model.BudgetVersieId, intern = Model.Intern, scenario = Model.Scenario }))"
          data-excel="@(Model.Excel ? "1" : "0")"
          data-token="@Antiforgery.GetAndStoreTokens(Context).RequestToken"
          data-intern="@(Model.Intern ? "1" : "0")" data-terug="@terug"></section>
+}
 
 @section PageScripts
 {
-<script src="~/js/gl-v2-budget-pdf.js" asp-append-version="true"></script>
+@if (!Model.ToonScenarioKeuze)
+{
+    <script src="~/js/gl-v2-budget-pdf.js" asp-append-version="true"></script>
+}
 }

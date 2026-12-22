@@ -113,6 +113,9 @@ namespace FacadeCore
         public string ProjectName { get; set; }
         public int? ContractId { get; set; }
         public string Notes { get; set; }
+        public string PaymentReference { get; set; }
+        public string SupplierIban { get; set; }
+        public string SupplierReference { get; set; }
         public string OctopusExternalId { get; set; }
         public DateTime? SyncedAt { get; set; }
         public string SyncError { get; set; }
@@ -236,6 +239,18 @@ namespace FacadeCore
         public string UploadedBy { get; set; }
     }
 
+    /// <summary>Een Peppol-factuur (UBL-xml) die zelf ingelezen wordt, in plaats van via het toegangspunt van Octopus.</summary>
+    public class UploadUblRequest
+    {
+        public int IssuerCompanyId { get; set; }
+        public string FileName { get; set; }
+        public byte[] XmlContent { get; set; }
+        /// <summary>Optioneel: een los meegestuurde PDF. Die wordt dan de PDF-bijlage in plaats van de PDF die in het xml-bestand zit.</summary>
+        public string PdfFileName { get; set; }
+        public byte[] PdfContent { get; set; }
+        public string UploadedBy { get; set; }
+    }
+
     public class SetCostContextRequest
     {
         public int IncomingInvoiceId { get; set; }
@@ -264,6 +279,19 @@ namespace FacadeCore
 
         Task<IncomingInvoiceDetailVm> UploadManualAsync(UploadManualRequest request, CancellationToken ct = default);
 
+        /// <summary>Leest een UBL-factuur of -creditnota in en maakt er een binnenkomend document van (met PDF en UBL als bijlage). Gooit een InvoiceUploadException bij een dubbel of onleesbaar bestand.</summary>
+        Task<IncomingInvoiceDetailVm> UploadUblAsync(UploadUblRequest request, CancellationToken ct = default);
+
+        /// <summary>Verwijdert een ingelezen Peppol-factuur met al haar bijlagen. Een boeking in het Octopus-testdossier blijft staan en moet daar zelf verwijderd worden.</summary>
+        Task DeleteUblAsync(int incomingInvoiceId, CancellationToken ct = default);
+
         Task SetCostContextAsync(SetCostContextRequest request, CancellationToken ct = default);
+    }
+
+    /// <summary>Fout met een boodschap die rechtstreeks aan de gebruiker getoond mag worden.</summary>
+    public class InvoiceUploadException : Exception
+    {
+        public int? BestaandeFactuurId { get; }
+        public InvoiceUploadException(string message, int? bestaandeFactuurId = null) : base(message) { BestaandeFactuurId = bestaandeFactuurId; }
     }
 }

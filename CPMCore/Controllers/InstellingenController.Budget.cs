@@ -22,7 +22,7 @@ using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Schema;
 using ServiceCore.Invoicing.Pdf.Templates;
 using System.Collections.Generic;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;

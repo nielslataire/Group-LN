@@ -1,0 +1,27 @@
+@model BOCore.CompanyBO
+<div class="col-md-offset-1 col-md-11">
+    <p class="text-center"><h5 class="mb-none heading-primary">@Model.Bedrijfsnaam</h5></p>
+    <p>
+        <ul class="list list-icons">
+            <li class="mb-none"><i class="fa fa-map-marker"></i> @Model.Straat @Model.Huisnummer <br /> @Model.Postcode.Postcode @Model.Postcode.Gemeente</li>
+            @if (Model.FormattedTelefoon != null)
+            {
+                <text>
+                    <li class="mb-none"><i class="fa fa-phone"></i> @Model.FormattedTelefoon</li>
+                </text>
+            }
+            @if (Model.Email != null)
+            {
+                <text>
+                    <li class="mb-none"><i class="fa fa-envelope"></i> <a href="mailto:@Model.Email">@Model.Email</a></li>
+                </text>
+            }
+            @if (Model.URL != null)
+            {
+                <text>
+                    <li class="mb-none"><i class="fa fa-globe"></i> <a href="http://@Model.URL" target="_blank">@Model.URL</a></li>
+                </text>
+            }
+        </ul>
+    </p>
+</div>

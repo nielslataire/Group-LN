@@ -28,6 +28,27 @@ Punten op de werf sneller ingeven op een plan, op gsm en tablet, later ook offli
 | Q18/22 | Vergrendelen na 5 min achtergrond, Face ID met toestelcode als terugval. Lokale gegevens wissen enkel bij bewuste afmelding (pas na verzenden) of uitschakelen door de beheerder, nooit bij een verlopen sessie. Geen cijfers in het werfpakket. "Niet verwerkt"-lijst voor items zonder bestaand punt. |
 | Q23 | Pins 28 px gsm / 36 px iPad met raakzone 44 px. Op gsm vult het plan het scherm, plannenlijst in een bottom sheet. |
 
+## Ontwerp punt 70 (10/12/2026)
+Bron: `design-handoff/Menu en toast design updates - CRM Punten op plan.html` (70a overzicht, 70b/c computer, 70d nieuw punt, 70e iPad, 70f gsm). Het ontwerp gaat voor op de beslissingen hierboven waar ze verschillen.
+
+Keuzes van Niels bij het ontwerp:
+1. Kamer/zone: knopjes met de laatst gebruikte zones. Automatisch herkennen uit de PDF pas later proberen.
+2. Laatst gebruikte aannemer staat vooraf aangeduid, een tik zet hem op "Later".
+3. Twee knoppen "Nog één" en "Bewaren" (vervangt de standaard reeksmodus van Q8).
+
+Ontbreekt in het ontwerp, door Claude zelf in dezelfde stijl: Foto en Opmerking op de pin-kaart, eerder gebruikte titels als knopjes onder het titelveld, verplaatsen met vergrootglas, project zonder plannen, gekozen foto's in het formulier, iPad rechtop.
+Later een ontwerp van Niels nodig: pins overzetten naar een nieuwe planversie, en de offline toestanden. Bij twijfel vragen.
+
+Volgorde: (1) nieuwe indeling (#25), (2) nieuw punt (#19), (3) pin-kaart (#20), (4) versiebanner samen met overzetten (#24).
+
+**Stand 10/12:** stap 1 gebouwd op branch `punten-plan-70`; gebuild en in headless Edge met nagebootste gegevens bekeken (computer en gsm-breedte), niet in de echte app of op een toestel getest. De pin-kaart is nog de eenvoudige versie rechtsboven.
+
+**Stap 2 gebouwd (10/12, #19):** snel formulier `_PuntSnelV2.cshtml` + `gl-v2-punt-snel.js/.css` (kaart / zijpaneel / blad), versleepbare nieuwe pin met vergrootglas, titelknopjes, laatst gebruikte aannemer, "Nog één", foto's verkleind tot 2048 px, versturen via `adapters` (later de offline wachtrij). Gebuild; opslaan en "Nog één" getest in headless Edge met nagebootste server, niet in de echte app of op een toestel. Afwijking van het ontwerp: op een plan van een eenheid ligt de eenheid vast (de server weigert een andere eenheid). Het oude zijpaneel blijft voor bewerken en voor een project zonder plan. Markeren op foto's zit niet in het snelle formulier.
+
+**Stap 3 gebouwd (10/12, #20):** pin-kaart `gl-v2-punt-kaart.js/.css` (naast de pin / rechts / blad) met Foto, Opmerking (altijd intern), Status… (zelfde overgangen als de detailpagina, reden bij Afgewezen en In de wacht), verplaatsen met bevestiging, vorig/volgend, Openen. Serveracties `StatusV2`, `RemarkV2`, `AddMediaV2`. Filters zaten al in stap 1; clusteren van pins uitgesteld. Gebuild en in headless Edge met nagebootste server getest, niet in de echte app of op een toestel.
+
+**Stap 4 gebouwd (10/12, #24, ontwerp 70g-j):** versiebanner (goud op een oude versie, blauw op de nieuwste met punten achter), elk plan staat één keer in de lijst en opent op de versie met de punten, venster `gl-v2-punt-overzetten.js/.css` (1 op 1 of 2-3 herkenningspunten, voorbeeld met schuiflijn/doorzicht, Ongedaan maken). Serveracties `TransferPinsV2` / `UndoTransferV2`; geen migratie, de oude plaats staat in de historiek (nieuwe actie `PlanTransferred` = 10). Per pagina van het plan. Op de iPad tik je het herkenningspunt en sleep je het bij met de loep (de loep verschijnt niet al bij de eerste aanraking). Getest in headless Edge met nagebootste server, niet in de echte app of op een toestel.
+
 ## Fasen
 | Fase | Inhoud | Online/offline | Schatting |
 |---|---|---|---|

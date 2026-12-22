@@ -94,13 +94,13 @@ dotnet build GroupLN.MarketData.Worker
 
 # Installeer Chromium (eenmalig per machine)
 $env:PLAYWRIGHT_BROWSERS_PATH = "$env:USERPROFILE\.playwright"
-pwsh GroupLN.MarketData.Worker\bin\Debug\net8.0\playwright.ps1 install chromium
+pwsh GroupLN.MarketData.Worker\bin\Debug\net10.0\playwright.ps1 install chromium
 
 # Controleer installatie
-pwsh GroupLN.MarketData.Worker\bin\Debug\net8.0\playwright.ps1 install-deps chromium
+pwsh GroupLN.MarketData.Worker\bin\Debug\net10.0\playwright.ps1 install-deps chromium
 ```
 
-> **Opmerking**: Als `playwright.ps1` niet gevonden wordt, zoek dan in `bin\Debug\net8.0\` of bouw eerst met `dotnet build`.
+> **Opmerking**: Als `playwright.ps1` niet gevonden wordt, zoek dan in `bin\Debug\net10.0\` of bouw eerst met `dotnet build`.
 
 ---
 

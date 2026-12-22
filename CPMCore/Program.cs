@@ -1,4 +1,4 @@
-﻿using CPMCore.Configuration;
+using CPMCore.Configuration;
 using GroupLN.MarketData.Persistence.Extensions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -37,7 +37,7 @@ using ServiceCore.Issues;
 using ServiceCore.Stubs;
 using SmartBreadcrumbs;
 using SmartBreadcrumbs.Extensions;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Globalization;
 using System.IO;
 using System.Net.Http.Headers;
@@ -164,7 +164,7 @@ builder.Services.AddDbContext<cpmRunningContext>((sp, options) =>
             // meerdere collection-Includes: één query per collectie i.p.v. cartesisch product
             .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
         // Verzekeringen: een eenheid die een koper krijgt, krijgt ook de tienjarige polissen en attesten (zie BuyerLinkInterceptor)
-        .AddInterceptors(sp.GetRequiredService<CPMCore.Services.Verzekeringen.BuyerLinkInterceptor>())
+        .AddInterceptors(sp.GetRequiredService<CPMCore.Services.Verzekeringen.BuyerLinkInterceptor>(), new CPMCore.Services.Diagnostics.DbTimingInterceptor())
 );
 
 // Maak de options ook beschikbaar voor ServiceFactory (gebruik static helpers)
@@ -209,6 +209,7 @@ builder.Services.AddScoped<IPartyLookupService, PartyLookupService>();
 builder.Services.AddScoped<IInvoiceCommandService, InvoiceCommandService>();
 builder.Services.AddScoped<FacadeCore.IAkteFactuurService, ServiceCore.Invoicing.AkteFactuurService>();   // aktefacturen klaarzetten (grond + kosten)
 builder.Services.AddScoped<FacadeCore.IRecurringInvoiceService, ServiceCore.Invoicing.RecurringInvoiceService>();   // terugkerende facturen (migratie 133)
+builder.Services.AddHostedService<CPMCore.Services.Diagnostics.StartupWarmupHostedService>();   // warmt EF/verbinding op bij het opstarten (tegen de trage eerste aanvraag)
 builder.Services.AddHostedService<CPMCore.Services.RecurringInvoiceHostedService>();
 builder.Services.AddHttpClient<FacadeCore.IHealthIndexService, ServiceCore.Invoicing.HealthIndexService>(c => c.Timeout = TimeSpan.FromSeconds(30));   // gezondheidsindex Statbel (migratie 135)
 builder.Services.AddHostedService<CPMCore.Services.HealthIndexHostedService>();
@@ -281,6 +282,9 @@ builder.Services.Configure<CPMCore.Configuration.GlV2PdfCompanyOptions>(builder.
 builder.Services.AddHttpClient<IOctopusApiClient, OctopusApiClient>();
 builder.Services.AddHttpClient<FacadeCore.IRouteService, ServiceCore.RouteService>();
 builder.Services.AddScoped<IOctopusTokenManager, OctopusTokenManager>();
+// Peppol-facturen boeken in een apart Octopus-testdossier (login in de gebruikersgeheimen, sectie "PeppolTest")
+builder.Services.Configure<PeppolTestOptions>(builder.Configuration.GetSection("PeppolTest"));
+builder.Services.AddScoped<IPeppolTestBoekingService, PeppolTestBoekingService>();
 builder.Services.AddScoped<FacadeCore.IProjectVoortgangService, ServiceCore.ProjectVoortgangService>();
 builder.Services.AddScoped<FacadeCore.IBudgetService, ServiceCore.BudgetWizardService>();
 builder.Services.AddScoped<ServiceCore.Budget.BouwIndexService>();
@@ -763,6 +767,29 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Tijdmeting per aanvraag (enkel dynamische pagina's, statische bestanden zijn hierboven al afgehandeld): totale tijd en database-tijd.
+// DevTools → Netwerk → Timing toont "app" en "db" (alleen voor ingelogde gebruikers); een aanvraag van 500 ms of meer komt als waarschuwing in de log.
+app.Use(async (ctx, next) =>
+{
+    var stats = new CPMCore.Services.Diagnostics.RequestTimingStats();
+    CPMCore.Services.Diagnostics.RequestTiming.Current = stats;
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    ctx.Response.OnStarting(() =>
+    {
+        if (ctx.User.Identity?.IsAuthenticated == true)
+            ctx.Response.Headers["Server-Timing"] = $"app;dur={sw.ElapsedMilliseconds}, db;dur={stats.DbMs};desc=\"{stats.Queries} query's\"{stats.MarksHeader()}";
+        return Task.CompletedTask;
+    });
+    try { await next(); }
+    finally
+    {
+        sw.Stop();
+        if (sw.ElapsedMilliseconds >= 500)
+            ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("RequestTiming")
+                .LogWarning("Trage aanvraag {Method} {Path}: totaal {Total} ms, database {Db} ms in {Queries} query's", ctx.Request.Method, ctx.Request.Path.Value, sw.ElapsedMilliseconds, stats.DbMs, stats.Queries);
+    }
+});
 app.UseSession();
 
 

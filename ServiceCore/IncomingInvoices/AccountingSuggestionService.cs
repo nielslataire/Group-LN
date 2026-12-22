@@ -79,7 +79,7 @@ namespace ServiceCore.IncomingInvoices
 
         // ── Helpers ───────────────────────────────────────────────────────────
 
-        private static AccountingSuggestion MatchByDescription(string description, bool hasProject)
+        public static AccountingSuggestion MatchByDescription(string description, bool hasProject)
         {
             if (string.IsNullOrWhiteSpace(description)) return null;
 

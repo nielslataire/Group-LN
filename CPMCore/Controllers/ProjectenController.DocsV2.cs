@@ -60,6 +60,8 @@ namespace CPMCore.Controllers
                 Folder = filter.Folder,
                 Smart = filter.Smart
             };
+            // plannen hangen niet aan een klant of leverancier
+            if (!filter.ClientAccountId.HasValue && !filter.CompanyId.HasValue) await AddPlansToDocOverview(vm);
             if (filter.UnitId.HasValue) vm.FilterLabel = overview.Units.FirstOrDefault(u => u.Id == filter.UnitId)?.Name;
             else if (filter.ClientAccountId.HasValue) vm.FilterLabel = overview.Clients.FirstOrDefault(c => c.Id == filter.ClientAccountId)?.Name;
             else if (filter.CompanyId.HasValue) vm.FilterLabel = overview.Companies.FirstOrDefault(c => c.Id == filter.CompanyId)?.Name;

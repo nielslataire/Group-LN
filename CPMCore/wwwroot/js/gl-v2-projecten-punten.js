@@ -29,6 +29,12 @@
         verslag: { el: $("#pt-f-verslag"), def: "", name: "Verslag" }
     };
     var sortKey = "", sortDir = 1;
+    // gsm (70n): meerdere statussen tegelijk. Staat dit aan, dan staat het statusfilter zelf op "alle" en bepaalt deze lijst (canonieke status-id's) welke rijen tellen.
+    var statusSet = null, keepSet = false;
+    // Idem voor Eenheid en Aannemer: meerdere keuzes tegelijk. Dan staat de gewone keuzelijst op "alle" en bepaalt deze lijst welke rijen tellen.
+    var multi = { unit: null, contractor: null };
+    function isActive(k) { return val(k) !== filters[k].def || !!multi[k]; }
+    function activeKeys() { return Object.keys(filters).filter(isActive); }
 
     function val(k) { var f = filters[k]; return f.el ? f.el.value : f.def; }
     function labelOf(k) {
@@ -44,10 +50,13 @@
 
     function rowVisible(tr, q) {
         var st = val("status");
-        if (st === "open") { if (tr.dataset.closed === "1") return false; }
+        if (statusSet) { if (statusSet.indexOf(tr.dataset.status) < 0) return false; }
+        else if (st === "open") { if (tr.dataset.closed === "1") return false; }
         else if (st !== "all" && tr.dataset.status !== st) return false;
-        if (val("unit") !== "" && tr.dataset.unit !== val("unit")) return false;
-        if (val("contractor") !== "" && tr.dataset.contractor !== val("contractor")) return false;
+        if (multi.unit) { if (multi.unit.indexOf(tr.dataset.unit) < 0) return false; }
+        else if (val("unit") !== "" && tr.dataset.unit !== val("unit")) return false;
+        if (multi.contractor) { if (multi.contractor.indexOf(tr.dataset.contractor) < 0) return false; }
+        else if (val("contractor") !== "" && tr.dataset.contractor !== val("contractor")) return false;
         if (val("phase") !== "" && tr.dataset.phase !== val("phase")) return false;
         if (val("priority") !== "" && tr.dataset.priority !== val("priority")) return false;
         if (val("verslag") !== "" && ("," + (tr.dataset.verslagen || "") + ",").indexOf("," + val("verslag") + ",") < 0) return false;
@@ -67,16 +76,16 @@
 
     function refreshChrome() {
         if (searchClear) searchClear.hidden = !search.value;
-        var active = Object.keys(filters).filter(function (k) { return val(k) !== filters[k].def; });
+        var active = activeKeys();
         countBadge.textContent = active.length; countBadge.hidden = active.length === 0;
         toggle.classList.toggle("has-active", active.length > 0);
         chips.innerHTML = "";
         active.forEach(function (k) {
             var c = document.createElement("button"); c.type = "button"; c.className = "gl-v2-filters-chip";
             c.setAttribute("aria-label", filters[k].name + "-filter verwijderen");
-            var t = document.createElement("span"); t.textContent = filters[k].name + ": " + labelOf(k); c.appendChild(t);
+            var t = document.createElement("span"); t.textContent = filters[k].name + ": " + (multi[k] ? multi[k].length + " gekozen" : labelOf(k)); c.appendChild(t);
             var i = document.createElement("i"); i.className = "ph ph-x"; i.setAttribute("aria-hidden", "true"); c.appendChild(i);
-            c.addEventListener("click", function () { setFilter(k, filters[k].def); });
+            c.addEventListener("click", function () { multi[k] = null; setFilter(k, filters[k].def); apply(); });
             chips.appendChild(c);
         });
         clearBtn.hidden = active.length === 0;
@@ -85,7 +94,7 @@
     // ── KPI-kaarten als filter (7a): status:N zet het statusfilter, critical = open + prioriteit kritiek; nogmaals klikken wist ──
     function kpiActiveKey() {
         var st = val("status"), pr = val("priority");
-        var others = ["unit", "contractor", "phase", "due", "plan", "verslag"].some(function (k) { return val(k) !== filters[k].def; });
+        var others = ["unit", "contractor", "phase", "due", "plan", "verslag"].some(isActive);
         if (others) return "";
         if (pr === "3" && st === "open") return "critical";
         if (pr === "" && /^\d+$/.test(st)) return "status:" + st;
@@ -100,7 +109,9 @@
     }
     function clickKpi(card) {
         var key = card.dataset.kpiFilter, on = kpiActiveKey() === key;
+        multi.unit = multi.contractor = null;
         Object.keys(filters).forEach(function (k) { if (val(k) !== filters[k].def) setFilter(k, filters[k].def); });
+        apply();
         if (on) return;
         if (key === "critical") setFilter("priority", "3");
         else if (key.indexOf("status:") === 0) setFilter("status", key.slice(7));
@@ -111,6 +122,8 @@
     });
 
     function apply() {
+        if (statusSet && !keepSet && val("status") !== "all") statusSet = null;   // het statusfilter is intussen anders gekozen
+        ["unit", "contractor"].forEach(function (k) { if (multi[k] && !keepSet && val(k) !== "") multi[k] = null; });
         // verborgen rijen mogen niet geselecteerd blijven
         allRows().forEach(function (tr) {
             if (!rowVisible(tr, search.value.trim().toLowerCase())) { var cb = $(".js-pt-check", tr); if (cb) cb.checked = false; }
@@ -135,7 +148,7 @@
         toggle.classList.toggle("is-open", open); toggle.setAttribute("aria-expanded", open ? "true" : "false");
         syncPageLength();
     });
-    clearBtn.addEventListener("click", function () { Object.keys(filters).forEach(function (k) { if (val(k) !== filters[k].def) setFilter(k, filters[k].def); }); });
+    clearBtn.addEventListener("click", function () { multi.unit = multi.contractor = null; Object.keys(filters).forEach(function (k) { if (val(k) !== filters[k].def) setFilter(k, filters[k].def); }); apply(); });
 
     // ── Rij openen ──
     body.addEventListener("click", function (e) {
@@ -161,13 +174,15 @@
             checkAll.indeterminate = sel.length > 0 && sel.length < vis;
         }
     }
+    function notifySelection() { document.dispatchEvent(new CustomEvent("pt:selection")); }
+    function clearSelection() { allRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb) cb.checked = false; }); updateSelection(); notifySelection(); }
     body.addEventListener("change", function (e) { if (e.target.classList.contains("js-pt-check")) updateSelection(); });
     if (checkAll) checkAll.addEventListener("change", function () {
         appliedRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb) cb.checked = checkAll.checked; });
         updateSelection();
     });
     var selClear = $("#pt-sel-clear");
-    if (selClear) selClear.addEventListener("click", function () { allRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb) cb.checked = false; }); updateSelection(); });
+    if (selClear) selClear.addEventListener("click", clearSelection);
 
     function closePops() { $$(".gl-v2-pt-pop").forEach(function (p) { p.hidden = true; }); $$(".js-pt-pop").forEach(function (b) { b.classList.remove("is-open"); }); }
     document.addEventListener("click", function (e) {
@@ -202,6 +217,12 @@
             else if (op === "status") submitBulk("status", { status: b.dataset.status });
             else if (op === "contractor") submitBulk("contractor", { contractor: b.dataset.contractor });
             else if (op === "verslag") submitBulk("verslag", { verslag: b.dataset.verslag });
+            else if (op === "reject") {
+                var rwhy = $("#pt-reject-reason"), rerr = $("#pt-reject-error");
+                if (!rwhy.value.trim()) { if (rerr) rerr.hidden = false; rwhy.focus(); return; }
+                if (rerr) rerr.hidden = true;
+                submitBulk("status", { status: "6", reason: rwhy.value.trim() });
+            }
             else if (op === "hold") {
                 var why = $("#pt-hold-reason"), err = $("#pt-hold-error");
                 if (!why.value.trim()) { if (err) err.hidden = false; why.focus(); return; }
@@ -247,10 +268,43 @@
         all: function () { return table ? allRows() : []; },
         checked: function () { return table ? selected() : []; },
         statusFilter: function () { return val("status"); },
+        // Voor de tabletlijst (gl-v2-punten-tablet.js): gefilterde rijen in de huidige volgorde, filters, sortering en selectie.
+        ordered: function () { return table ? table.rows({ search: "applied", order: "current" }).nodes().toArray() : []; },
+        value: val,
+        setFilter: function (k, v) { if (val(k) !== v) setFilter(k, v); },
+        statusSet: function () { return statusSet ? statusSet.slice() : null; },
+        setStatusSet: function (arr) {
+            statusSet = arr && arr.length ? arr.map(String) : null;
+            keepSet = true;
+            try { if (statusSet && val("status") !== "all") setFilter("status", "all"); else apply(); } finally { keepSet = false; }
+        },
+        // meerdere keuzes voor Eenheid / Aannemer ("0" = zonder aannemer, "Algemeen" bij eenheden); null = geen
+        multi: function (k) { return multi[k] ? multi[k].slice() : null; },
+        setMulti: function (k, arr) {
+            arr = (arr || []).map(String);
+            var wrap = filters[k].el && filters[k].el.closest("[data-gl-v2-select]");
+            var hasOpt = function (v) { return !!(wrap && wrap.querySelector('.gl-v2-select-option[data-value="' + v + '"]')); };
+            keepSet = true;
+            try {
+                if (!arr.length) { multi[k] = null; setFilter(k, ""); apply(); }
+                else if (arr.length === 1 && hasOpt(arr[0])) { multi[k] = null; setFilter(k, arr[0]); apply(); }
+                else { multi[k] = arr; if (val(k) !== "") setFilter(k, ""); apply(); }
+            } finally { keepSet = false; }
+        },
+        // aantal filters dat afwijkt van de standaard (een lijst statussen telt als één)
+        activeCount: function () { return activeKeys().length; },
+        isFiltered: function () { return !!search.value || activeKeys().length > 0; },
+        reset: function () { search.value = ""; statusSet = null; multi.unit = multi.contractor = null; Object.keys(filters).forEach(function (k) { if (val(k) !== filters[k].def) setFilter(k, filters[k].def); }); apply(); },
+        sort: function (column, dir) { if (table) table.order([[column, dir]]).draw(); },
+        check: function (ids, on) {
+            allRows().forEach(function (tr) { var cb = $(".js-pt-check", tr); if (cb && ids.indexOf(tr.dataset.id) >= 0) cb.checked = on; });
+            updateSelection(); notifySelection();
+        },
+        clearSelection: clearSelection,
         // "Status open · Verslag werfbezoek nr. 14": de filters die nu aanstaan, voor de ondertitel van de modal
         filtersText: function () {
-            return Object.keys(filters).filter(function (k) { return val(k) !== filters[k].def; })
-                .map(function (k) { return filters[k].name + " " + labelOf(k).toLowerCase(); }).join(" · ");
+            return activeKeys()
+                .map(function (k) { return k === "status" && statusSet ? "Status " + statusSet.length + " statussen" : multi[k] ? filters[k].name + " " + multi[k].length + " gekozen" : filters[k].name + " " + labelOf(k).toLowerCase(); }).join(" · ");
         }
     };
 
@@ -296,11 +350,15 @@
         table: table,
         collect: function () {
             var f = {}; Object.keys(filters).forEach(function (k) { if (val(k) !== filters[k].def) f[k] = val(k); });
-            return { q: search.value, f: f };
+            return { q: search.value, f: f, ss: statusSet, ms: { unit: multi.unit, contractor: multi.contractor } };
         },
         restore: function (s) {
             if (s.q) search.value = s.q;
-            Object.keys(s.f || {}).forEach(function (k) { if (filters[k] && filters[k].el) setFilter(k, s.f[k]); });
+            statusSet = s.ss && s.ss.length ? s.ss : null;
+            multi.unit = s.ms && s.ms.unit && s.ms.unit.length ? s.ms.unit : null;
+            multi.contractor = s.ms && s.ms.contractor && s.ms.contractor.length ? s.ms.contractor : null;
+            keepSet = true;
+            try { Object.keys(s.f || {}).forEach(function (k) { if (filters[k] && filters[k].el) setFilter(k, s.f[k]); }); } finally { keepSet = false; }
         }
     }) : null;
     refreshChrome();

@@ -17,3 +17,25 @@
     .gl-v2-skeleton-card-row { display: flex; align-items: center; gap: 10px; }
     .gl-v2-skeleton-card-row-divided { padding-top: 8px; border-top: 1px solid var(--gl-v2-hairline-soft); }
 }
+
+/* Foto's: skeleton tot de afbeelding er is (gl-v2-img-skeleton.js zet .is-img-loading en daarna .is-img-in). Eén regel voor het hele project. */
+@keyframes gl-v2-img-shimmer { 0% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+@keyframes gl-v2-img-in { from { opacity: 0; } to { opacity: 1; } }
+.gl-v2 img.is-img-loading { background-color: #EDEFEA; background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .7) 50%, rgba(255, 255, 255, 0) 70%); background-repeat: no-repeat; background-size: 60% 100%; animation: gl-v2-img-shimmer 1.3s linear infinite; color: transparent; }
+.gl-v2 img.is-img-min { min-height: 96px; }
+.gl-v2 img.is-img-in { animation: gl-v2-img-in .25s ease backwards; }
+.gl-v2 img.is-img-error { background: #EDEFEA; color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+    .gl-v2 img.is-img-loading { animation: none; background-image: none; }
+    .gl-v2 img.is-img-in { animation: none; }
+}
+
+/* Fotokader: de foto heeft altijd een vaste plek, dus ook het skeleton. <span class="gl-v2-photo is-4x3"><img src="…" alt="…" loading="lazy"></span>
+   Zonder modifier is het 4:3. De breedte volgt de omgeving (of zet width op het kader); de hoogte volgt uit de verhouding. */
+.gl-v2-photo { position: relative; display: block; overflow: hidden; background: #EDEFEA; border-radius: var(--gl-v2-radius-sm, 8px); aspect-ratio: 4 / 3; }
+.gl-v2-photo.is-square { aspect-ratio: 1 / 1; }
+.gl-v2-photo.is-3x2 { aspect-ratio: 3 / 2; }
+.gl-v2-photo.is-wide { aspect-ratio: 16 / 9; }
+.gl-v2-photo.is-portrait { aspect-ratio: 3 / 4; }
+.gl-v2-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gl-v2 .gl-v2-photo > img.is-img-min { min-height: 0; }

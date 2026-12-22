@@ -17,7 +17,7 @@
     var subParts = new[] { Model.SupplierName, Model.SourceReference, Model.SubText }.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
     var menuId = $"gl-v2-co2-rowmenu-{Model.Id}";
 }
-<tr class="gl-v2-co2-row" data-co2-type="@(Model.IsQuote ? "offerte" : "wo")" data-co2-status="@Model.Status" data-co2-open="@(Model.IsOpen ? "true" : "false")" data-co2-qstatus="@Model.QuoteStatusKey" data-co2-account="@Model.ClientAccountId" data-co2-suppliers=",@(string.Join(",", Model.SupplierIds))," data-co2-search="@searchText" data-href="@detailUrl">
+<tr class="gl-v2-co2-row" data-co2-type="@(Model.IsQuote ? "offerte" : "wo")" data-co2-status="@Model.Status" data-co2-open="@(Model.IsOpen ? "true" : "false")" data-co2-qstatus="@Model.QuoteStatusKey" data-co2-archived="@(Model.IsArchived ? "true" : "false")" data-co2-account="@Model.ClientAccountId" data-co2-suppliers=",@(string.Join(",", Model.SupplierIds))," data-co2-search="@searchText" data-href="@detailUrl">
     <td class="gl-v2-co2-tabular gl-v2-co2-nr" data-order="@Model.Id"><a href="@detailUrl">@Model.Number</a></td>
     <td class="gl-v2-co2-desc" data-order="@Model.Title">
         <span class="gl-v2-co2-desc-title">@Model.Title</span>
@@ -49,11 +49,11 @@
         }
         @* "···"-menu voor offerte én wijzigingsopdracht (Openen · Kopie maken · PDF) *@
             <button type="button" class="gl-v2-icon-btn js-gl-v2-menu-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="@menuId" aria-label="Meer acties voor @Model.Number">
-                <i class="ph ph-dots-three" aria-hidden="true"></i>
+                <i class="ph ph-dots-three-outline" aria-hidden="true"></i>
             </button>
             <div class="gl-v2-menu gl-v2-co2-row-menu" id="@menuId">
                 <a href="@detailUrl" class="gl-v2-menu-item"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Openen</a>
-                @if (canWrite && Model.IsQuote && Model.ConvertedToId == null)
+                @if (canWrite && Model.IsQuote && Model.ConvertedToId == null && !Model.IsArchived)
                 {
                     <button type="button" class="gl-v2-menu-item js-co2-convert" data-co-id="@Model.Id"><i class="ph ph-arrow-right" aria-hidden="true"></i>Omzetten naar wijzigingsopdracht</button>
                 }
@@ -62,6 +62,16 @@
                     <button type="button" class="gl-v2-menu-item js-co2-copy" data-co-id="@Model.Id"><i class="ph ph-copy" aria-hidden="true"></i>Kopie maken</button>
                 }
                 <a href="@Url.Action("ChangeOrderPDF", "Projecten", new { changeorderid = Model.Id })" target="_blank" rel="noopener" class="gl-v2-menu-item"><i class="ph ph-file-pdf" aria-hidden="true"></i>PDF</a>
+                @if (canWrite && (Model.CanArchive || Model.IsArchived))
+                {
+                    <form method="post" action="@Url.Action("ChangeOrderArchiveV2", "Projecten")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="projectId" value="@projectId" />
+                        <input type="hidden" name="changeOrderId" value="@Model.Id" />
+                        <input type="hidden" name="archive" value="@(Model.IsArchived ? "false" : "true")" />
+                        <button type="submit" class="gl-v2-menu-item"><i class="ph @(Model.IsArchived ? "ph-arrow-counter-clockwise" : "ph-archive-box")" aria-hidden="true"></i>@(Model.IsArchived ? "Terugzetten uit archief" : "Archiveren")</button>
+                    </form>
+                }
             </div>
         <i class="ph ph-caret-right gl-v2-co2-chevron" aria-hidden="true"></i>
     </td>

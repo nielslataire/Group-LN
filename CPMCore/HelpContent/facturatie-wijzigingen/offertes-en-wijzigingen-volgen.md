@@ -4,17 +4,17 @@ topic: facturatie-wijzigingen
 role: Projectleider
 device: Desktop · tablet
 minutes: 5
-updated: 2026-11-30
+updated: 2026-12-11
 newsTag: Nieuw
 screens: wijzigingen-overzicht
 related: wijzigingsopdracht-opmaken, project-factureren, betalingsschijven-volgen
-synonyms: offertes, wijzigingsopdrachten, WO, verloop, funnel, omzetten, kopie maken, meerwerk, minwerk, wacht op handtekening, verlopen
+synonyms: offertes, wijzigingsopdrachten, WO, verloop, funnel, omzetten, kopie maken, meerwerk, minwerk, wacht op handtekening, verlopen, archiveren, gearchiveerd, archief
 description: de lijst met alle offertes en wijzigingsopdrachten en hun stand in het verloop
 intro: |
   Op **Offertes & wijzigingen** zie je in één lijst waar elke offerte en wijzigingsopdracht van het project staat. Je ziet wat nog verzonden moet worden, wat op een handtekening wacht en wat al gefactureerd is.
   Van hieruit start je ook een nieuwe offerte of wijzigingsopdracht.
 before: |
-  Zonder schrijfrecht op wijzigingsopdrachten kun je de lijst bekijken, maar geen nieuwe starten, kopiëren of omzetten.
+  Zonder schrijfrecht op wijzigingsopdrachten kun je de lijst bekijken, maar geen nieuwe starten, kopiëren, omzetten of archiveren.
 faq:
   - q: Wat is het verschil tussen een offerte en een wijzigingsopdracht?
     a: Een offerte is een voorstel aan de klant waarover nog geen afspraak is. Pas na akkoord zet je ze om naar een wijzigingsopdracht, die de klant ondertekent.
@@ -37,7 +37,7 @@ faq:
 
 Bovenaan staat per fase van het verloop het aantal: **Offerte**, **Opgemaakt**, **Verzonden**, **Ondertekend**, **Gefactureerd** en **Betaald**. Verzonden staat gemarkeerd, want daar wacht je op de klant.
 
-Het cijfer bij Offerte telt enkel offertes die nog open zijn. Omgezette en verlopen offertes tellen niet mee.
+Het cijfer bij Offerte telt enkel offertes die nog open zijn. Omgezette en verlopen offertes tellen niet mee. Gearchiveerde offertes en wijzigingsopdrachten tellen nergens mee.
 
 ## Zoeken en filteren
 
@@ -49,11 +49,13 @@ Klik op **Filters**. Daar staan vier filters.
 
 - **Concept**, **Verzonden** en **Verlopen** staan standaard aan.
 - **Omgezet** staat standaard uit, want die offertes staan al als wijzigingsopdracht in de lijst. Zet de status aan om ze toch te zien.
+- **Gearchiveerd** staat standaard uit.
 
 **Status wijzigingsopdrachten**:
 
 - **Open (nog werk aan)**: de standaard. Betaalde en geweigerde wijzigingsopdrachten verdwijnen.
-- **Alles, ook afgerond**: toont ook die rijen.
+- **Alles, ook afgerond**: toont ook die rijen, zonder de gearchiveerde.
+- **Gearchiveerd**: toont enkel de gearchiveerde wijzigingsopdrachten.
 
 **Eenheid · klant**: typ een eenheid of klantnaam en kies uit de lijst. Je ziet enkel de offertes en wijzigingsopdrachten van die klant.
 
@@ -130,6 +132,15 @@ Regels, beelden en prijzen gaan mee. In de wijzigingsopdracht liggen de prijzen 
 Kies in het menu achter een rij **Kopie maken**. Kies de eenheid waarvoor de kopie bedoeld is en klik op **Kopie maken en openen**. Een kopie van een offerte wordt altijd een offerte.
 
 Kies **PDF** om de offerte of wijzigingsopdracht als pdf te openen in een nieuw tabblad.
+
+## Een verlopen offerte of wijzigingsopdracht archiveren
+
+Wat verlopen is en je niet meer wilt zien, archiveer je. Dat kan bij een offerte met status **Offerte · verlopen** en bij een wijzigingsopdracht met status **Niet ondertekend** (de ondertekenlink is vervallen).
+
+1. Klik op de drie puntjes achter de rij.
+2. Kies **Archiveren**.
+
+De rij verdwijnt uit de lijst. Je vindt ze terug via **Filters** met de status **Gearchiveerd**. Kies daar in het menu achter de rij **Terugzetten uit archief** om ze weer in de lijst te zetten.
 
 ## Let op
 

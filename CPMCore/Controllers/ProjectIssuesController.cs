@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Graph;
 using Microsoft.Graph.ExternalConnectors;
 using SixLabors.ImageSharp;
@@ -80,7 +81,15 @@ public partial class ProjectsIssuesController : BaseController
         {
             // Design-handoff punt 41d — koppelt dit scherm aan het Helpcentrum-zijpaneel.
             ViewData["HelpScreenId"] = "issues-index";
-            return View("IndexV2", await BuildIndexV2(projectId, projectName));
+            // Raamwerk meteen, de punten laden apart (IndexInhoudV2) met een skeleton — zie DESIGN.md "Gegevens laden met skeleton".
+            var ps = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
+            return View("IndexV2", new PuntenIndexV2Vm
+            {
+                ProjectId = projectId,
+                ProjectName = projectName,
+                CanWrite = ps.HasWrite(PermissionCodes.ProjectsIssues),
+                CanDelete = ps.HasDelete(PermissionCodes.ProjectsIssues),
+            });
         }
         filters ??= new ConstructionIssueFilterBO();
         var hasExplicitStatusFilter = Request.Query.ContainsKey("status");
@@ -357,10 +366,12 @@ public partial class ProjectsIssuesController : BaseController
 
     [HttpPost("Delete/{id:int}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int projectId, int id)
+    public async Task<IActionResult> Delete(int projectId, int id, string? returnUrl = null)
     {
         var deleted = await _service.Delete(projectId, id, User.FindFirst(CpmClaims.UserId)?.Value);
         AddMessage(deleted ? "success" : "error", deleted ? "Punt verwijderd." : "Punt niet gevonden.", deleted ? "Geslaagd" : "Fout");
+        // terug naar de pagina van waaruit het punt geopend werd (op plan, lijst, dashboard, ...)
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
         return RedirectToAction(nameof(Index), new { projectId });
     }
 
@@ -401,7 +412,8 @@ public partial class ProjectsIssuesController : BaseController
             priorityLabel = GetEnumDisplayName<ConstructionIssuePriority>(issue.Priority),
             status = issue.Status,
             statusLabel = GetEnumDisplayName<ConstructionIssueStatus>(issue.Status),
-            issue.ResponsiblePartyId,
+            // een punt voor jezelf staat in het bewerkformulier als de keuze "Ikzelf"
+            ResponsiblePartyId = issue.AssignedUserId != null && issue.AssignedUserId == User.GetCpmUserId() ? CPMCore.Helpers.PuntenWeergave.Ikzelf : issue.ResponsiblePartyId,
             issue.ResponsibleOtherName,
             issue.ResponsibleOtherEmail,
             dueDate = issue.DueDate?.ToString("yyyy-MM-dd"),
@@ -743,24 +755,32 @@ public partial class ProjectsIssuesController : BaseController
         var projectExists = await _db.Project.AnyAsync(p => p.ProjectId == projectId);
         if (!projectExists) return NotFound();
 
-        var signedUrl = GetSignedAssetUrlByFileName(safeFileId, "plans");
-        if (string.IsNullOrWhiteSpace(signedUrl)) return NotFound();
+        // pdf.js vraagt een plan in meerdere stukken op (Range). Zonder cache haalde elke aanvraag het hele bestand opnieuw uit de opslag,
+        // en bij een groot plan duurde elke keer de hele download. Het bestand staat daarom een tijd in het geheugen van de server.
+        var cache = HttpContext.RequestServices.GetService<IMemoryCache>();
+        var cacheKey = "plan-content:" + safeFileId;
+        if (cache == null || !cache.TryGetValue(cacheKey, out (byte[] Bytes, string Type) hit))
+        {
+            var signedUrl = GetSignedAssetUrlByFileName(safeFileId, "plans");
+            if (string.IsNullOrWhiteSpace(signedUrl)) return NotFound();
 
-        using var httpClient = new HttpClient();
-        using var response = await httpClient.GetAsync(signedUrl);
-        if (!response.IsSuccessStatusCode) return NotFound();
+            using var response = await PlanHttp.GetAsync(signedUrl);
+            if (!response.IsSuccessStatusCode) return NotFound();
 
-        await using var sourceStream = await response.Content.ReadAsStreamAsync();
-        var memory = new MemoryStream();
-        await sourceStream.CopyToAsync(memory);
-        memory.Position = 0;
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var type = response.Content.Headers.ContentType?.MediaType;
+            if (string.IsNullOrWhiteSpace(type)) type = "application/pdf";
+            hit = (bytes, type);
+            if (cache != null && bytes.Length <= 60 * 1024 * 1024)
+                cache.Set(cacheKey, hit, new MemoryCacheEntryOptions { SlidingExpiration = TimeSpan.FromMinutes(10) });
+        }
 
-        var contentType = response.Content.Headers.ContentType?.MediaType;
-        if (string.IsNullOrWhiteSpace(contentType))
-            contentType = "application/pdf";
-
-        return File(memory, contentType, enableRangeProcessing: true);
+        // een plan krijgt bij elke nieuwe versie een nieuwe bestandsnaam: de browser mag het dus bewaren
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return File(hit.Bytes, hit.Type, lastModified: null, entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue("\"" + safeFileId + "\""), enableRangeProcessing: true);
     }
+
+    private static readonly HttpClient PlanHttp = new() { Timeout = TimeSpan.FromMinutes(2) };
 
     private async Task<object?> ResolveIssuePlan(int projectId, ConstructionIssue issue)
     {

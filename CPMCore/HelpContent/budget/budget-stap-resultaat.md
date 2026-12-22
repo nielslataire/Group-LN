@@ -7,10 +7,10 @@ treeLabel: Stap 9 · Resultaat
 role: Projectleider
 device: Desktop · tablet
 minutes: 7
-updated: 2026-10-21
+updated: 2026-12-15
 newsTag: Bijgewerkt
 screens: budget-stap-9
-synonyms: stap 9, resultaat, kostprijs, kostenoverzicht, marge, netto opbrengst, break-even, nacalc, versies vergelijken
+synonyms: stap 9, resultaat, scenario, recht van opstal, kostprijs, kostenoverzicht, marge, netto opbrengst, break-even, nacalc, versies vergelijken
 description: de kostprijs, de verkoop tegenover de kost en de marge
 related: budgetten-vergelijken, eerste-budget, budget-definitief, budget-meldingen, budget-stap-verkoop
 intro: |
@@ -98,6 +98,20 @@ Onderaan staan drie knoppen: **Kopie als nieuwe versie**, **Afronden** en **Afro
 
 Je weet nu wat het project kost, wat het opbrengt en hoeveel marge overblijft. Is die marge te laag, ga dan terug naar stap 6, 7 of 8 en pas de kosten of prijzen aan.
 
+## De scenario's bij een recht van opstal
+
+Is de grond verworven via een recht van opstal (stap 7), dan staat bovenaan de kaart **Scenario's grondverwerving**. Ze toont naast elkaar de klassieke aankoop, alles tijdig verkocht, het tussenscenario en niets tijdig verkocht. Per scenario zie je de grondkost, de financiering, de overige kosten, de totale kostprijs, de kost per eenheid en het verschil met alles tijdig verkocht.
+Onder de kosten staat het **resultaat per scenario**, in bedrag en als percentage van de totale verkoop van het project (grond inbegrepen). De totale verkoopprijs van het pand uit stap 8 is in alle scenario's dezelfde en rekent op de klassieke aankoop van de grond. Bij een recht van opstal is het grondaandeel in die prijs de vaste opstalprijs uit stap 7, en de rest is bouwwaarde. Verkoopt het pand bijvoorbeeld voor 700.000 euro met 300.000 euro grond en 400.000 euro bouw, en is de opstalprijs 250.000 euro, dan wordt het 250.000 euro grond en 450.000 euro bouw:
+
+- **Alles tijdig verkocht (B):** de grond is verkocht aan de opstalprijs en die betalen de kopers rechtstreeks aan de grondeigenaar. Dat bedrag zit niet in de opbrengst van het project. De makelaar rekent zijn commissie wel op de volledige verkoop, ten laste van het project.
+- **Niets tijdig verkocht (C):** het project koopt de grond en verkoopt het pand zoals bij de klassieke aankoop (300.000 euro grond, 400.000 euro bouw in het voorbeeld). De marge op de grond is dan waarschijnlijk kleiner, omdat de grond aan de opstalprijs gekocht werd.
+- **Tussenscenario:** het deel dat het project zelf koopt, verkoopt het als scenario A. Het andere deel is verkocht als scenario B.
+- Resultaat = opbrengst via het project − verkoopkosten − kostprijs van het scenario. Het percentage is dat resultaat gedeeld door de totale verkoop, zodat de scenario's onderling vergelijkbaar zijn.
+
+In de budgetindex staat bij een budget met recht van opstal het resultaat van scenario B (alles tijdig verkocht) in procent van de totale verkoop.
+
+Het kostenoverzicht en de rest van de pagina rekenen met scenario B. De kaart "Verkoop t.o.v. kostprijs" toont bij een recht van opstal dezelfde cijfers als scenario B: zonder het deel van de grond dat rechtstreeks naar de eigenaar gaat.
+
 ## Een PDF kiezen
 
 ![Het menu PDF met PDF intern en PDF bank](/img/help/budget/budget-stap-resultaat/4-pdf-menu.png)
@@ -107,7 +121,9 @@ Klik bovenaan op **PDF** en kies **PDF intern** of **PDF bank**.
 | PDF | Inhoud |
 |---|---|
 | **PDF intern** | Alle kosten, ook financiering, onvoorzien en publiciteit, met verkoop en resultaat per eenheid. Bij een correctie op stap 6 staat de reden onder de activiteit. Niet te verspreiden. |
-| **PDF bank** | Zonder financieringskosten, onvoorzien en publiciteit, zonder marge en zonder redenen van correcties. Geschikt voor de bank. |
+| **PDF bank** | Zonder financieringskosten, onvoorzien en publiciteit, zonder marge en zonder redenen van correcties. Geschikt voor de bank. Bij een recht van opstal kies je eerst één scenario dat de bank ziet. |
+
+Bij een recht van opstal toont **PDF intern** alle scenario's naast elkaar op de pagina met de grondkost.
 
 ## Wachten tot de PDF klaar is
 

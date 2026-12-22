@@ -78,7 +78,7 @@ public sealed class PrijsberekeningDocumentV2 : GlV2PdfDocumentBase
             col.Spacing(3f, Unit.Millimetre);
             col.Item().Element(x => Fiche(x, BodyFont, new List<FicheVeld>
             {
-                new("Eenheid", $"{r.TypeNaam} {r.Naam}".Trim(), r.Verdieping),
+                new("Eenheid", $"{r.TypeNaam} {r.Naam}".Trim(), null),
                 new("Perceel", r.Perceel > 0m ? M2(r.Perceel.Value) : "—", string.IsNullOrWhiteSpace(r.PreKad) ? null : "prekad " + r.PreKad),
                 new("Woonoppervlakte", r.Wonen > 0m ? M2(r.Wonen.Value) : "—", r.Slaapkamers > 0 ? r.Slaapkamers + (r.Slaapkamers == 1 ? " slaapkamer" : " slaapkamers") : null),
                 new("Status", r.Status),
@@ -182,7 +182,10 @@ public sealed class PrijsberekeningDocumentV2 : GlV2PdfDocumentBase
     private static string Voetnoot(KoperBerekening k)
     {
         var s = new List<string>();
-        if (k.Registratierechten > 0m) s.Add("Registratierechten volgens het tarief in Vlaanderen; een verlaagd tarief is mogelijk bij enige eigen woning.");
+        if (k.Registratierechten > 0m)
+            s.Add(k.Regime == VerkoopRegime.Gemengd
+                ? "Registratierechten volgens het normale tarief in Vlaanderen."
+                : "Registratierechten volgens het tarief in Vlaanderen; een verlaagd tarief is mogelijk bij enige eigen woning.");
         if (k.Btw > 0m) s.Add("Btw volgens het geldende tarief op datum van facturatie.");
         s.Add("De notariskosten zijn een raming volgens het tarief van de notarissen. Deze berekening is informatief en niet bindend.");
         return string.Join(" ", s);

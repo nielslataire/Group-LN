@@ -587,6 +587,7 @@ html { scroll-padding-top: var(--pdv4-anchor-offset); }
 .pdv4-modal__done p { margin: 0 0 6px; font-size: 14px; line-height: 1.6; color: var(--pdv4-muted); }
 .pdv4-modal__done .pdv4-btn { align-self: flex-start; }
 .pdv4-modal__dialog.is-done .pdv4-modal__form, .pdv4-modal__dialog.is-done .pdv4-modal__intro, .pdv4-modal__dialog.is-done .pdv4-modal__title { display: none; }
+.pdv4-page .pdv4-modal__dialog.is-done .pdv4-modal__done[hidden] { display: flex !important; } /* anders wint ".pdv4-page [hidden]" en blijft de bevestiging onzichtbaar */
 .pdv4-page .pdv4-modal__done .pdv4-btn--primary { background: var(--pdv4-green) !important; color: #fff !important; border-color: var(--pdv4-green) !important; }
 
 /* Sluitknop van het lotkaartje: rond (het thema zet knoppen op vierkant) */

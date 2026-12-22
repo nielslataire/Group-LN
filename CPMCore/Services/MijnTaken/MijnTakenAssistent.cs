@@ -224,6 +224,7 @@ public class MijnTakenAssistent
             .OrderByDescending(x => x.Item3).ToList();
 
         vm.Deadlines = await Deadlines(c, 3);
+        vm.Punten = await EigenPunten(c, vandaag);
 
         // Outlook-agenda: één aanroep voor vandaag tot het einde van de werkweek.
         var vrijdagEind = Maandag(vandaag).AddDays(5).ToDateTime(TimeOnly.MinValue);
@@ -244,6 +245,25 @@ public class MijnTakenAssistent
         rest.AddRange(agenda.Afspraken.Where(a => DateOnly.FromDateTime(a.Start) > vandaag).Select(a => (DateOnly.FromDateTime(a.Start), a.Titel, "Afspraak")));
         vm.DezeWeek = rest.OrderBy(r => r.Item1).Take(8).Select(r => (DagNaam(r.Item1), r.Item2, r.Item3)).ToList();
         return vm;
+    }
+
+    /// <summary>Werfpunten die op jouw naam staan en nog niet afgesloten zijn; te laat en dichtste deadline eerst, in de wacht onderaan.</summary>
+    private async Task<List<MtPunt>> EigenPunten(MtContext c, DateOnly vandaag)
+    {
+        var onHold = (int)ConstructionIssueStatus.OnHold;
+        var closed = (int)ConstructionIssueStatus.Closed;
+        var resolved = (int)ConstructionIssueStatus.Resolved;
+        var punten = await _db.ConstructionIssue.AsNoTracking()
+            .Where(i => i.AssignedUserId == c.UserId && i.Status != closed && i.Status != resolved && c.ProjectIds.Contains(i.ProjectId))
+            .Select(i => new { i.Id, i.ProjectId, i.PuntNr, i.Title, i.RoomOrZone, Eenheid = i.Unit.Name, i.DueDate, i.Status })
+            .ToListAsync();
+        return punten.OrderBy(i => i.Status == onHold).ThenBy(i => i.DueDate ?? DateOnly.MaxValue).Select(i => new MtPunt
+        {
+            Id = i.Id, ProjectId = i.ProjectId, Nr = "P-" + (i.PuntNr ?? i.Id).ToString("000"), Titel = PuntenWeergave.Titel(i.Title),
+            Project = c.Projecten.TryGetValue(i.ProjectId, out var p) ? p.Naam : "", Kleur = KleurVoor(i.ProjectId),
+            Plaats = string.Join(" · ", new[] { i.Eenheid, PuntenWeergave.Zone(i.RoomOrZone) }.Where(x => !string.IsNullOrEmpty(x))),
+            Deadline = i.DueDate, InDeWacht = i.Status == onHold, TeLaat = i.Status != onHold && i.DueDate < vandaag
+        }).ToList();
     }
 
     // ── Deadlines van jouw rol ──────────────────────────────────────────────────────────────────

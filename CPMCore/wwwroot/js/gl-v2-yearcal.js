@@ -15,7 +15,7 @@
 //       getLock:    function (iso) { return null; },       // sleutel uit `locks`, of null
 //       onToggle:   function (iso, armedKey) { },          // één klik op een klikbare dag: pagina zet of wist
 //       onRange:    function (isos, armedKey) { },         // slepen over meerdere dagen: pagina zet alle dagen
-//       onRender:   function (info) { }                    // { year, counts: {sleutel: n}, total }
+//       onRender:   function (info) { }                    // { year, counts: {sleutel: n}, total, days } — days telt een dag met meerdere categorieën maar één keer
 //   });
 //   cal.render();  cal.setYear(2027);  cal.prev();  cal.next();  cal.setArmed("wind");  cal.setReadonly(true);
 //
@@ -41,6 +41,7 @@
         var year = o.year;
         var suppressNextClick = false;
         var drag = null;
+        var markedDays = 0;
 
         root.classList.add("gl-v2-yc");
 
@@ -125,7 +126,10 @@
                 if (weekend && !lock) parts.push("weekend");
                 if (parts.length) { cell.title = label + " · " + parts.join(", "); cell.setAttribute("aria-label", cell.title); }
 
-                if (!lock && !weekend) cats.forEach(function (k) { counts[k] = (counts[k] || 0) + 1; });
+                if (!lock && !weekend) {
+                    cats.forEach(function (k) { counts[k] = (counts[k] || 0) + 1; });
+                    if (cats.length) markedDays++;
+                }
                 grid.appendChild(cell);
             }
             summaryKeys().forEach(function (k) {
@@ -140,13 +144,14 @@
             root.removeAttribute("aria-busy");
             root.style.setProperty("--yc-armed", armedFg());
             var totals = {};
+            markedDays = 0;
             var frag = document.createDocumentFragment();
             for (var m = 0; m < 12; m++) renderMonth(frag, m, totals);
             root.innerHTML = "";
             root.appendChild(frag);
             var total = 0;
             Object.keys(totals).forEach(function (k) { total += totals[k]; });
-            if (o.onRender) o.onRender({ year: year, counts: totals, total: total });
+            if (o.onRender) o.onRender({ year: year, counts: totals, total: total, days: markedDays });
         }
 
         function eligible(cell) { return !!cell && cell.classList.contains("is-eligible"); }

@@ -145,6 +145,11 @@ components:
 > **ook het help-artikel** aan, volgens de staande regel hierboven en `HELP_SCHRIJFGIDS.md`; nieuwe schermafbeeldingen schrijf je op in
 > `docs/archive/help/HELP_SCREENSHOTS.md` (niet meteen nemen). Pure maat- of kleurcorrecties zonder zichtbaar gedragsverschil vragen geen help-update.
 
+> **Staande regel — foto's en documenten laden en uploaden altijd op dezelfde manier.** Toon, bewaar of upload je een foto of
+> document (nieuw of aangepast), volg dan de sectie "Foto's en documenten — laden en uploaden" hieronder: skeleton tijdens het laden
+> (gebeurt vanzelf), geen Storage-aanroep per rij in een lijst, bestanden via een gecachte proxy, uploaden via `GlV2/_Dropzone` en de
+> gedeelde uploadmethoden. Wijk je ervan af, zeg dan waarom in de sectie.
+
 > **Staande regel — elke nieuwe functie op een bestaande pagina krijgt ook een coachmark.** Een nieuw
 > onderdeel op een pagina die gebruikers al kennen (nieuw zoekvak, nieuwe knop of kaart, een veld dat een
 > andere taak overneemt) wordt aangekondigd met een coachmark, zodat niemand het toevallig moet ontdekken.
@@ -479,6 +484,8 @@ gegevens, params), bijbestellingen, Traject (tabel + tijdlijnrij), Coördinatie 
 
 **Bewust nog niet omgezet:** rij-acties die op mobiel in JS naar kaarten gekloond worden en 4+ acties hebben (`DetailClientsV2`, `DetailContractsV2`, `DetailUnitsV2`, `_ChangeOrdersRowV2`, `DetailInsurancesV2`, documententabel, `_CoordinatieV2Schijven`) — blijven "···"-menu tot de kaartbouwers in `gl-v2-projecten-detailclients/-contracts/-detailunits.js` herwerkt zijn; documentenpaneel-voettekstknoppen (geen lijstrij); inline-formulierrijen (budgetwizard-chips, referentie overnemen, `js-pt-edit` in Verslagen/Edit).
 
+**"Meer acties" (···) die wel altijd zichtbaar is** (`.gl-v2-icon-btn.js-gl-v2-menu-trigger` in een rij): 32×32 en rechts in de laatste kolom (regel in `gl-v2/buttons.css`, geen eigen CSS per pagina). Het icoon is projectwijd `ph-dots-three-outline`.
+
 **Verwijderen vraagt altijd een bevestiging** (zie ook de bvBevestigd-regel: nooit `data-bv-ok` als "al bevestigd"-vlag, dat is het knoplabel). Audit 26/10/2026 herstelde ontbrekende bevestigingen bij: Budget gegevens-lijnen en aankoopdelen, foto-sectie verwijderen/foto vervangen (native `confirm()` → `GlV2Dialog.confirm`), dossier-checklistitem, dossier-mijlpaal ontkoppelen, borg-vrijgave ongedaan maken, inhouding-afhandeling ongedaan maken. Rijen in formulieren die pas bij Opslaan definitief verdwijnen (betaalgroep-schijven, tarieven, ruimtes, termijnen, offerteregels, …) hebben bewust geen modal. Archiveren/Herstellen (Prijsreferenties) is omkeerbaar en vraagt er geen.
 
 ### Gedeelde componenten uit de CSS/JS-consolidatie (26/10/2026) — gebruik die, schrijf geen kopie
@@ -494,6 +501,7 @@ Volledig plan en voortgang: `E:\TFS\docs/archive/CSS_CONSOLIDATIE_PLAN.md`. Rege
 |---|---|---|
 | Filterbalk + toolbar-kaart | `css/gl-v2/filters.css`, `js/gl-v2-filters.js` | `.gl-v2-filters-*`, `.gl-v2-toolbar-*`. JS: `#filters-toggle`/`#mobile-filters-toggle` openen `#filters-panel` (bottom sheet <768px met `#filters-panel-backdrop`, `#filters-show-btn` sluit, Esc sluit), per delegatie op `document`; `window.GlV2Filters.setOpen(bool)`. Per pagina blijft: de filters zelf, chips, tellers (`#filters-toggle-count`, `#filters-sheet-badge`), `#filters-show-count`. `.gl-v2-filters-grid` (2 kolommen, 1 op mobiel), `.gl-v2-toolbar-card` en `.gl-v2-toolbar-search` (min-width 180px) staan nu ook als basis in `filters.css` (12/11/2026: de "hersteld"-kopieën in 11 pagina-CSS-bestanden zijn weg). Wil een pagina andere kolommen, schrijf dan in je eigen CSS een eigen klasse (bv. `.gl-v2-pt-filters-grid { grid-template-columns: repeat(4, …) }`) en zet die naast `.gl-v2-filters-grid` in de markup: pagina-CSS laadt na `filters.css` en wint bij gelijke specificiteit. Kopieer die basisregels nooit meer naar een pagina-CSS. |
 | Laadstaat | `css/gl-v2/skeleton.css` | `.gl-v2-loading-skeleton`, `-skeleton-box/-text/-footer/-cards/-card`, pulse-keyframes. De kolomindeling van `-skeleton-header/-row` is per entiteit (blijft in de pagina). |
+| Foto laadt (skeleton) | `css/gl-v2/skeleton.css`, `js/gl-v2-img-skeleton.js` | Geldt voor **elke** `<img>` binnen `.gl-v2`, ook later toegevoegde (kaartlijsten, panelen) en bij een gewijzigde `src`: tot hij geladen is krijgt hij `.is-img-loading` (rustige shimmer), daarna `.is-img-in` (zachte fade); bij een fout `.is-img-error`. Niets per pagina doen. Een foto zonder vaste afmetingen krijgt `.is-img-min` (96 px) zodat het skeleton zichtbaar is. Geef een foto liefst vaste afmetingen of `aspect-ratio`, en `loading="lazy"` als hij onder de vouw staat. |
 | DataTables-voettekst | `css/gl-v2/datatable.css` | `.gl-v2 .dt-info`, `.dt-paging` (knoppen 28×28, radius 7). Issues en Leveranciers-details hebben een eigen scope. |
 | Selectievakje | `css/gl-v2/check.css` | `.gl-v2-check` (`<span class="gl-v2-check"><input type="checkbox" id=x><label for=x></label></span>`): vinkje, indeterminate (streepje), gouden focusring, disabled = neutraal, disabled+aangevinkt = goud ("verplicht meegetrokken"); `.is-solid` = disabled+aangevinkt blijft primair (bv. "al geboekt" in Facturen). Vervangt `.gl-v2-co-check`, `-inv-check`, `-ps-check` (Betalingsschijven) en `.checkbox-custom` in de Facturen-tabel. NIET dit component: `.gl-v2-ps-check` in Issues/SendV2 (native vakje in een tabelcel). |
 | Instellingen-lijsten | `css/gl-v2/list.css` | `.gl-v2-list-head`, `-list-toolbar`, `-list-toolbar-spacer`, `-list-empty` (+`.t`/`.s`). Staat NAAST de paginaklasse (`class="gl-v2-list-head gl-v2-act-head gl-v2-act-grid--act"`): de paginaklasse houdt de `display:grid`-kolommen. Gebruikt door Activiteiten, Bouwindexen, Budgetreferenties (niet de leeg-staat), Kostprijs, Gebruikers. Inhoud/Automatisatie hebben een andere kopstijl (10px, .12em) en blijven eigen. |
@@ -525,6 +533,18 @@ Volledig plan en voortgang: `E:\TFS\docs/archive/CSS_CONSOLIDATIE_PLAN.md`. Rege
 **Mobiele zoekbalk (GlV2MobileSearch, kind "page"):** de vastgezette zoekbalk laat géén lege plek achter op de oorspronkelijke plek (spacer is 0 hoog, enkel scrolldoel met `scroll-margin-top` = hoogte balk); de pagina krijgt tijdens het zoeken bovenaan evenveel `padding-top` als de balk hoog is via `--gl-v2-pinned-h` (gezet door het script op `<html>`, gebruikt in `gl-v2/mobile-search.css`: `body.is-searching .gl-v2-content`), zodat niets achter de balk verdwijnt. Boekjaar-dropdown (Facturen) op mobiel: backdrop + paneel verhuizen bij openen naar `.gl-v2` (verdedigend tegen afknippende voorouders; tokens blijven gelden binnen `.gl-v2`).
 
 **Breadcrumbs (aanvulling):** Marktanalyse: Gemeenteanalyse/Vergelijkbare panden = `Dashboard / Marktanalyse` (sectie zonder eigen pagina, platte tekst); Projectdetail = `… / Marktanalyse / Gemeenteanalyse` met `BreadcrumbLastIsLink`. Help-artikel = `Dashboard / Help / {onderwerp} / {bovenliggende artikels uit de helpboom}` (onderwerp linkt naar het eerste artikel, laatste kruimel klikbaar). Invoices/Detail: `SetDetailBreadcrumb` zet `BreadcrumbLastIsLink` (de index-kruimel draagt de `issuerCompanyId`-filter mee). BudgetPdfOpmaken/BudgetExcelOpmaken: `… / Budgetten / {versie} / Resultaat` via `SetBudgetOpmakenBreadcrumb` (laatste kruimel klikbaar; de titel "… opmaken" wordt niet herhaald).
+
+### Punten, lijst op tablet (design-handoff 70k/70l/70m, 11/12/2026, niet in de echte app getest)
+Bereik 768–1399.98px. `css/gl-v2-projecten-punten-tablet.css` + `js/gl-v2-punten-tablet.js` (klassen `gl-v2-pttb-*`), bovenop de bestaande DataTable: de tabel en KPI-kaarten zijn verborgen, de rijen worden uit hun `data-*` opgebouwd en filters/selectie lopen via `window.GlV2PuntenList`. Elementen die enkel op tablet bestaan krijgen `.gl-v2-pttb-only`; zet binnen de media query ook hun `display` (met `.gl-v2` ervoor). Het zijpaneel (400px) en de donkere selectiekop zijn de eerste toepassing van 71e/71d, nog niet als gedeeld component.
+
+### Tablet componenten (design-handoff 71, 10/12/2026, niet in de echte app getest)
+Bron: `design-handoff/Menu en toast design updates - CRM Tablet componenten.html`. Bereik 768–1399.98px; liggend = vanaf 1024px. Alles zit in `css/gl-v2/tablet.css` (laadt als laatste) en `js/gl-v2-tablet.js`; zet nieuwe tabletregels van de shell daar. **De linkerbalk (`.gl-v2-rail`) is op vraag van Niels niet aangepast.**
+
+- **Projectmenu (71c):** het volledige paneel van 232px met rijen van 44px (de icoonkolom van 9b is op tablet weg). Liggend open, inklappen met ‹, openen met `#gl-v2-pm-toggle` in de kop; keuze in `localStorage` per pad zonder id's. `Compact = true` en de planning starten dicht. Staand: altijd een overlay met donkere laag, en de projecttabs (`.gl-v2-pm-tabs`) staan onder de kop.
+- **Kop (71d):** 64px, raakvlakken 44px, titel 20px, geen paginaicoon, enkel de avatar.
+- **Snelacties (71f):** geen balk onderaan of rechts. Dezelfde `@section MobileQuickActions` opent als paneel onder de bliksemknop (`#gl-v2-tb-qa`), zodat geen actie verdwijnt.
+- **Meldingen (71e):** 12px onder de kop, gecentreerd, max. 440px.
+- **Nog niet gebouwd:** zijpaneel 400px voor het detail van een rij, blad van onderen voor filters in staand formaat, contextmenu bij lang drukken, selectiekop, formulierkop met Annuleren/Bewaren, en "wisselen ▾" bovenaan het projectmenu. Pagina's die hun hoofdknop staand naar een ⋯-menu of onderbalk verplaatsen doen dat nog steeds.
 
 ### Mobiele componenten (design-handoff 65a–g "Mobiele componenten") — dé gsm-bouwstenen, vervangen de losse varianten uit 3, 40, 59, 61 en 64
 Bron: `design-handoff/Menu en toast design updates – CRM Mobiele componenten.html`. Geldt voor elk gsm-scherm (≤ 767 px); de CSS staat
@@ -696,7 +716,7 @@ never come close to 64px of content, so there's nothing to clip in practice).
 
 **Overflow (option 6b).** Generic shell behaviour, not per-page logic: `gl-v2-shell.js` counts the
 tiles a page provided and, past 4, hides tile 5+ (`hidden` attribute) and appends one more tile —
-"Meer" (`ph-dots-three`) — so the bar never shows more than 4 real actions + this one. Three
+"Meer" (`ph-dots-three-outline`) — so the bar never shows more than 4 real actions + this one. Three
 states: **rest** (identical to any other tile), **pressed** (pure `:active`, a faint white fill
 that disappears the instant the finger/pointer lifts — no JS), **open** (JS-toggled `.is-open`:
 the same white fill persists, icon/label swap to `ph-x`/"Sluiten" via two extra
@@ -4561,6 +4581,53 @@ already loaded app-wide and the documented forward direction for the current sys
 gl-v2 icon should be a real Phosphor Regular glyph confirmed to exist, same discipline the current
 system's own Icons section documents for its Boxicons→Phosphor migration.
 
+## Gegevens laden met skeleton (vaste aanpak, project-wijd)
+
+Voorkeur van Niels (15/12/2026): liever meteen het raamwerk met skeletons zien en de gegevens zien binnenkomen dan wachten op de hele pagina. Dat geldt dus als standaard voor elke pagina met gegevens uit de database, niet pas boven een tijdsdrempel.
+
+- **De pagina geeft meteen het raamwerk terug** (topbar, tabs, filterband, kaarten) met skeletons op de plek van de gegevens. Zware gegevens halen we niet in de pagina-actie op.
+- **Een apart stuk laadt via `data-gl-v2-lazy`**: `<div data-gl-v2-lazy="@Url.Action(...)" aria-busy="true">` met een skeleton erin (`.gl-v2-skeleton-box`). `wwwroot/js/gl-v2-lazy.js` haalt de HTML op en vervangt het skeleton; daarna vuurt het event `gl-v2:lazy-loaded` op het element (voor scripts die iets moeten opstarten). Is het stuk een extra en mislukt het laden of is het antwoord leeg, dan verdwijnt het skeleton.
+- **De server geeft enkel de HTML van dat stuk terug** (een partial), dezelfde Razor-markup als de rest van de pagina. Geen tweede weergave in JavaScript.
+- **Het skeleton heeft dezelfde afmetingen als de inhoud**, zodat de pagina niet verspringt (zelfde regel als bij foto's).
+- **Meten voor je kiest wat apart laadt**: DevTools → Netwerk → Timing toont `app` en `db` (Server-Timing); `RequestTiming.Mark("naam", ms)` zet er eigen onderdelen bij. Zet het stuk dat het meeste kost als eerste apart.
+- Eerste voorbeeld: de planningskaart op `Projecten/Detail` (`PlanningKaartV2` + `_PlanningKaartV2.cshtml`).
+- **Puntenlijst (`ProjectsIssues/Index`)**: het raamwerk (topbar, tabs, gsm-zoekband) komt meteen met skeleton-rijen; `IndexInhoudV2` levert de rest (`Partials/_PuntenInhoudV2.cshtml`: KPI's, filters, tabel, selectiebalk, modals). Met `data-gl-v2-lazy-required` komt er bij een fout een melding met "Probeer opnieuw" i.p.v. dat het skeleton verdwijnt. De scripts die de rijen en filters lezen staan in een `<template id="pt-late-scripts">` en starten pas na het event `gl-v2:lazy-loaded` (volgorde blijft behouden); de tab- en doorstuurtellers komen uit `#pt-lazy-meta`.
+- **Nog te doen:** andere zware lijsten naar hetzelfde patroon (op basis van Server-Timing).
+
+## Foto's en documenten — laden en uploaden (vaste aanpak, project-wijd)
+
+Eén aanpak voor het hele project, zodat het niet per pagina anders traag of anders kapot gaat. Bestaande code is nog niet overal zo (zie "Nog te doen").
+
+### Laden van foto's
+
+1. **Skeleton tijdens het laden: vanzelf.** `js/gl-v2-img-skeleton.js` (geladen in `_LayoutV2`) geeft elke `<img>` binnen `.gl-v2` die nog niet geladen is `.is-img-loading` (rustige shimmer, `css/gl-v2/skeleton.css`), daarna `.is-img-in` (fade van .25s). Ook voor afbeeldingen die later in de pagina komen (kaartlijsten, panelen, galerijen) en bij een gewijzigde `src`. Doe er niets per pagina voor; bouw **geen** eigen laadkleur of spinner voor foto's.
+2. **Elke foto staat in een vast kader.** Gebruik `<span class="gl-v2-photo is-4x3"><img src="…" alt="…" loading="lazy"></span>` (`css/gl-v2/skeleton.css`): het kader heeft altijd een vaste verhouding (`is-square` 1:1, standaard 4:3, `is-3x2`, `is-wide` 16:9, `is-portrait` 3:4), de foto vult het met `object-fit: cover` en de skeleton-kleur staat al op het kader. Zo verspringt de pagina niet en heeft het skeleton altijd een maat, ook als de afbeelding nog niet bestaat. Een miniatuur met vaste pixelmaat (bv. 52 px) zet zijn maat op het kader. Een losse `<img>` zonder kader is een uitzondering; die krijgt hooguit het noodminimum `.is-img-min` (96 px).
+3. **`loading="lazy"` en `decoding="async"`** op elke foto die niet in het eerste scherm staat (lijsten, galerijen, kaarten). Alleen de foto's bovenaan zonder `lazy`.
+4. **Vraag de kleinste maat die past.** De fotopijplijn maakt bij upload WebP-varianten op `pictures/w320`, `w640`, `w960`, `w1280`, `w1920` en `w2560` (hoogte volgt, nooit vergroot). Een miniatuur vraagt `w320` of `w640`, een detailfoto `w960`/`w1280`, enkel de volledig scherm-weergave `w1920`+; gebruik `srcset` met `sizes` waar de breedte varieert. **Foto's van vóór 15/10/2026 hebben deze mappen niet**: val terug op de oorspronkelijke URL (`pictures/<naam>`).
+5. **Foto's zijn publiek** (`IAssetStorageClient.GetSignedUrl("pictures", …)` geeft direct `<Storage>/pictures/<naam>`, zonder aanroep). Een foto-URL mag dus rechtstreeks in de HTML staan en blijft stabiel, zodat de browser hem bewaart.
+
+### Laden van documenten en plannen
+
+1. **Geen Storage-aanroep per rij waar het kan vermeden worden.** `GetSignedAssetUrlByFileName` / `IAssetStorageClient.GetSignedUrl` voor map `docs` en `plans` doet **per bestand een netwerkaanroep naar Storage** (synchroon, `.GetAwaiter().GetResult()`). Een lijst van 40 documenten wacht dan 40 keer op Storage voor de pagina verschijnt. In een lijst zet je dus **geen** getekende URL per rij: geef een link naar een eigen actie die het bestand levert (zoals `ProjectsIssues/PlanContent`), of teken pas op het moment van klikken/openen.
+2. **Bestanden die de app zelf doorgeeft (proxy)** volgen het patroon van `PlanContent`: één gedeelde `HttpClient` (geen `new HttpClient()` per aanvraag), het bestand in `IMemoryCache` (max. 60 MB per bestand, 10 min sliding), `Cache-Control: private, max-age=3600` met een `ETag` op de bestandsnaam en `enableRangeProcessing: true`. Dat mag omdat een nieuwe versie altijd een nieuwe bestandsnaam krijgt. Wijzigt een bestand onder dezelfde naam, geef het dan een andere naam of laat de cache niet toe.
+3. **Grote pdf's** (plannen) tekent `gl-v2-punt-planviewer.js` met pdf.js: eerst een basisbeeld, bij sterk inzoomen alleen het zichtbare stuk scherp. Laad een pdf nooit volledig als `<img>`/`<iframe>` in een lijst; toon een miniatuur (`thumb_<naam>.jpg` via `GenerateDocThumbnailViaStorageAsync`) en open de pdf pas bij een klik.
+4. **Eén aanvraag per bestand.** Haal een document of foto niet op voor je het nodig hebt (geen voorafgaand ophalen van alle bijlagen van een lijst).
+
+### Uploaden
+
+1. **Altijd `Views/Shared/GlV2/_Dropzone.cshtml`** (`window.GlV2Dropzone`, zie "Dropzone" hieronder): geen eigen `<input type=file>`, geen oude `~/lib/dropzone`. Tijdens het uploaden toont de zone voortgang (`gl-v2:dropzone-progress`) en `aria-busy`.
+2. **Foto's** gaan als origineel via `IAssetStorageClient.UploadPhotoAsync` naar Storage. De app verkleint, converteert of comprimeert zelf niets: Storage maakt de master-jpeg en de WebP-breedtes. Grenzen: origineel max. 50 MB en max. 10.000 px lange zijde. Een foto die niet verwerkt kan worden geeft de foutmelding van Storage terug; toon die aan de gebruiker.
+3. **Documenten en plannen** gaan via `UploadAssetToStorageAsync(file, "<map>")` (`docs`, `plans`). Een nieuwe versie krijgt altijd een nieuwe bestandsnaam.
+4. **Toon meteen iets** na het kiezen of uploaden: de nieuwe foto verschijnt met zijn skeleton tot hij geladen is, een document met zijn bestandsnaam en grootte. Laat de gebruiker niet naar een lege pagina kijken.
+5. **Verwijderen ruimt ook Storage op** (`DeletePhotoAsync` voor foto's, `DeleteStorageFileAsync` voor documenten/plannen), anders blijven er verweesde bestanden staan. Elke verwijderknop toont eerst de bevestigingsmodal.
+
+### Nog te doen (zodat de regels overal gelden)
+
+- De overige plaatsen met `new HttpClient()` voor bestanden omzetten naar een gedeelde client en dezelfde cache (`BlogBeheer`, `VacatureBeheer`, `ContractorPortal`, `Projecten/Media`, `ChangeOrderSign`).
+- **Projectpagina's nagelopen (15/12/2026):** alle foto's in `Views/Projecten/*V2` en in de punten-JS (`gl-v2-punt-*.js`, `gl-v2-punten-tablet.js`) staan al in een kader met vaste maat of `aspect-ratio` (`.web-photo-opt`, `.gl-v2-wm-photo`, `.gl-v2-pd-photo`, `.gl-v2-m-tile`, `.gl-v2-dp-card-thumb`, `.gl-v2-dp-hero-media`, `.gl-v2-pt-photo`, `.gl-v2-qp-thumb`, `.gl-v2-co-quote-preview`, `.gl-v2-pf-photo-preview`, …). Het skeleton werkt daar dus al zonder aanpassing. Nieuwe foto's gebruiken `.gl-v2-photo`. Ook de andere modules zijn nagelopen: alleen Instellingen (blog-/vacatureposter kreeg `aspect-ratio: 16/9`), Help (schermafbeeldingen in de stappen hebben een wisselende maat en vallen terug op het noodminimum), het profiel (avatar) en de projectkaart hebben foto's; de rest zijn logo's en voorbeelden die niet nodig een skeleton krijgen. Het script slaat `data:`/`blob:`-URL's, de vaste merkbeelden in `/img/` en elke `<img data-no-skeleton>` bewust over.
+- Een kleine helper voor de breedtevariant en `srcset` van een foto, zodat pagina's niet zelf `pictures/w640/…` samenstellen.
+- Foto's van vóór 15/10/2026 eenmalig laten verwerken zodat ook zij de breedtemappen krijgen.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -8102,3 +8169,15 @@ Geen migratie bovenop 177.
 - De AI levert enkel wijzigingen (`PlanningAanpassingen`: weglaten, omvang %, duur zonder norm, volgorde, nieuwe taken); `PlanningSjabloonAanpasser` past ze toe op een kopie en weigert kringen; duren en einde komen uit de planningsmotor.
 - De AI-aanvraag loopt als opdracht in het geheugen (`PlanningAanpassingOpdrachten`), de pagina vraagt elke 3 s de stand.
 - Oppervlaktes en wijzigingen worden niet bij de bewaarde keuze van het project opgeslagen.
+
+## Punten op plan: schermvullend plan met zwevende bediening (punt 70, 10/12/2026)
+
+`Views/Projecten/Issues/PlanV2.cshtml` + `gl-v2-projecten-punten-plan.css/.js`. Het plan (`.gl-v2-pp-stage`) vult de inhoud; de hoogte zet de JS.
+Alles zweeft erboven (`.gl-v2-pp-float`): plankiezer en filters linksboven (de statusfilter is ook de legende), smalle plannenstrook vanaf 1280px,
+plannenpaneel, pin-kaart rechts, zoom rechtsonder. Onder 768px worden paneel, filters en pin-kaart bottom sheets en komt er een zwevende knop **Punt**.
+
+- `GlV2ProjectMenuVm.Compact = true`: ook op brede schermen enkel de iconenbalk van het projectmenu, met een knop om het te openen.
+- `PuntPlanViewer`-opties voor schermvullend gebruik: `bar:false`, `wheelZoom`, `mousePan`, `mouseDrag`, `onZoom`; API `zoomBy`, `fit`, `goto`. Zonder opties gedraagt de viewer zich zoals voordien.
+
+Nieuw punt op het plan: `_PuntSnelV2.cshtml` + `gl-v2-punt-snel.css/.js` (`.gl-v2-qp-*`): zwevende kaart (computer), zijpaneel 360 (tablet), bottom sheet (gsm); keuzes als knopjes (`.gl-v2-qp-chip`, `.is-last` = goud "Laatst").
+Planversies: banner `.gl-v2-pp-banner` (goud / `.is-blue`) en het venster `.gl-v2-po-*` (`gl-v2-punt-overzetten.css/.js`, ontwerp 70h-j).

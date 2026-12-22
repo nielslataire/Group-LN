@@ -42,7 +42,8 @@ public sealed class BudgetPdfBuilder
     private static string E(decimal v) => (v < 0 ? "− € " : "€ ") + Math.Abs(v).ToString("N0", NlBe);
     private static string Pct(decimal fractie) => (fractie * 100m).ToString("0.00", NlBe) + " %";
 
-    public async Task<(byte[] Pdf, string Bestandsnaam)?> RenderAsync(int versieId, bool intern, string opgemaaktDoor, CancellationToken ct = default)
+    /// <summary>Rendert het budget. <paramref name="scenario"/> (A, B, T of C) kiest bij recht van opstal het scenario; leeg = het actieve scenario (B bij opstal, anders A).</summary>
+    public async Task<(byte[] Pdf, string Bestandsnaam)?> RenderAsync(int versieId, bool intern, string opgemaaktDoor, CancellationToken ct = default, string? scenario = null)
     {
         var versie = await _db.BudgetVersie.AsNoTracking()
             .Include(v => v.BudgetMaster).Include(v => v.BudgetGegevens)
@@ -50,7 +51,7 @@ public sealed class BudgetPdfBuilder
             .FirstOrDefaultAsync(v => v.Id == versieId, ct);
         if (versie is null) return null;
 
-        var model = await BouwModelAsync(versie, intern, opgemaaktDoor, ct);
+        var model = await BouwModelAsync(versie, intern, opgemaaktDoor, scenario, ct);
         var issuer = await LaadIssuerAsync(versie.Project, ct);
         var company = BouwBedrijf(issuer);
         var fontsAvailable = Documents.GlV2.GlV2PdfFonts.EnsureRegistered(_env, _logger);
@@ -94,14 +95,16 @@ public sealed class BudgetPdfBuilder
         };
     }
 
-    private async Task<BudgetPdfModel> BouwModelAsync(BudgetVersie versie, bool intern, string opgemaaktDoor, CancellationToken ct)
+    private async Task<BudgetPdfModel> BouwModelAsync(BudgetVersie versie, bool intern, string opgemaaktDoor, string? scenario, CancellationToken ct)
     {
         var id = versie.Id;
-        var r = await _berekening.BerekenAsync(id);
         var p = await _berekening.GetOrCreateParamsAsync(id);
-        var voorstel = await _voorstel.BerekenAsync(id);
-        var sam = await _voorstel.SamenvattingAsync(id);
+        var opstal = OpstalScenario.IsOpstal(p);
+        var sc = scenario is null ? OpstalScenario.Actief(p) : OpstalScenario.Normaliseer(scenario, p);
+        var r = await _berekening.BerekenAsync(id, sc);
+        var voorstel = await _voorstel.BerekenAsync(id, sc);
         var lijnen = await _voorstel.HerberekendeLijnenAsync(id);
+        var sam = VerkoopVoorstelService.BouwSamenvatting(voorstel, lijnen);   // zelfde als SamenvattingAsync, maar voor het gekozen scenario
         var lots = await _activiteiten.GetLotGroepenAsync(id);
         var oppResp = _budgetService.GetBudgetOppervlaktes(id);
         var opps = (oppResp.Success && oppResp.Values != null ? oppResp.Values : new List<BudgetOppervlaktesBO>()).OrderBy(o => o.SortOrder).ToList();
@@ -115,6 +118,8 @@ public sealed class BudgetPdfBuilder
         var kostprijs = intern ? r.TotaalKosten : r.TotaalKosten - fin - onv - publ;
         var vr = VerkoopResultaat.Bereken(sam, voorstel, lijnen, p.MakelaarsCommissiePerc ?? 0m, p.OverigeVerkoopkosten ?? 0m, kostprijs);
 
+        // Recht van opstal: kengetallen van het gekozen scenario, zonder het deel van de grond dat rechtstreeks naar de eigenaar gaat
+        var vrKaart = OpstalScenario.Verkoop(vr, p, sc);
         var datum = DateTime.Now;
         var status = (versie.Status ?? "").ToLowerInvariant();
         var versieKort = $"v{versie.Versienummer}";
@@ -127,18 +132,20 @@ public sealed class BudgetPdfBuilder
             AantalEenheden = r.AantalEenheden,
             Kostprijs = kostprijs,
             KostprijsToelichting = intern ? "alle kosten inbegrepen" : "",
-            HeeftVerkoop = vr.HeeftVerkoop,
-            Verkoopwaarde = vr.Verkoopwaarde,
-            Verkoopkosten = vr.Verkoopkosten,
-            Resultaat = vr.Resultaat,
-            MargeOpKost = vr.MargeOpKostprijs,
-            MargeOpVerkoop = vr.MargeOpVerkoop,
-            ResultaatPerEenheid = vr.ResultaatPerLijn,
-            BreakEven = vr.BreakEven,
+            HeeftVerkoop = vrKaart.HeeftVerkoop,
+            Verkoopwaarde = vrKaart.Verkoopwaarde,
+            Verkoopkosten = vrKaart.Verkoopkosten,
+            Resultaat = vrKaart.Resultaat,
+            MargeOpKost = vrKaart.MargeOpKostprijs,
+            MargeOpVerkoop = vrKaart.MargeOpVerkoop,
+            ResultaatPerEenheid = vrKaart.ResultaatPerLijn,
+            BreakEven = vrKaart.BreakEven,
             TotaalBouw = r.TotaalBouw,
             TotaalGba = gba,
         };
-        m.Ondertitel = $"Budget {versieKort}{(string.IsNullOrWhiteSpace(status) ? "" : " · " + status)} {m.DatumTekst}" + (intern ? " · alle kosten, incl. financiering en reserves" : "");
+        m.Ondertitel = $"Budget {versieKort}{(string.IsNullOrWhiteSpace(status) ? "" : " · " + status)} {m.DatumTekst}" + (intern ? " · alle kosten, incl. financiering en reserves" : "")
+            + (opstal ? " · grond via recht van opstal — " + r.ScenarioNaam.ToLowerInvariant() : "");
+        m.ScenarioNaam = opstal ? r.ScenarioNaam : "";
         m.VoetMidden = $"Budget{(intern ? " intern" : "")} · {versieKort} · {m.DatumTekst}";
 
         // ── Projectfiche ─────────────────────────────────────────────────────────────────────────
@@ -221,12 +228,17 @@ public sealed class BudgetPdfBuilder
         m.Overige = forfaitsZonderPubl.Select(f => new BudgetPost(f.Omschrijving == "Infrastructuur" ? "Aansluitingen nutsvoorzieningen" : f.Omschrijving ?? "", f.Omschrijving == "Infrastructuur" ? $"{r.AantalEenheden} × {E(f.Bedrag / n)}" : "forfait", f.Bedrag)).ToList();
 
         // ── Grondkost ────────────────────────────────────────────────────────────────────────────
-        var aankopen = NotarisTarief.Aankopen(p.GrondAankopenJson, p.AankoopprijsGrond ?? 0m);
+        var opstalScenario = opstal && sc != OpstalScenario.Klassiek;
+        var aankopen = opstalScenario ? OpstalScenario.OpstalAankopen(p, OpstalScenario.NietVerkocht(sc, p)) : NotarisTarief.Aankopen(p.GrondAankopenJson, p.AankoopprijsGrond ?? 0m);
         m.Aankopen = aankopen.Select((a, i) => new BudgetGrondAankoopRij(i + 1, a.O ?? "", DateTime.TryParse(a.D, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("dd/MM/yyyy", NlBe) : "", a.P)).ToList();
         m.Grondposten = grond.Select(k =>
         {
             var o = k.Omschrijving ?? "";
-            var basis = o.StartsWith("Aankoopprijs", StringComparison.OrdinalIgnoreCase) ? $"{aankopen.Count} {(aankopen.Count == 1 ? "aankoop" : "aankopen")}"
+            var basis = o.StartsWith("Canon recht van opstal", StringComparison.OrdinalIgnoreCase) ? $"{E(p.OpstalCanonPerJaar ?? 0m)} per jaar × {p.OpstalMaandenTotAankoop ?? 0} mnd"
+                : o.StartsWith("Opstalvergoeding", StringComparison.OrdinalIgnoreCase) ? "eenmalig"
+                : o.StartsWith("Registratierecht opstalrecht", StringComparison.OrdinalIgnoreCase) ? $"{Pct(k.Percentage)} × {E(k.BasisBedrag)}"
+                : o.StartsWith("Notaris: aktekosten opstalrecht", StringComparison.OrdinalIgnoreCase) ? "forfait + 21 % btw"
+                : o.StartsWith("Aankoopprijs", StringComparison.OrdinalIgnoreCase) ? (opstalScenario ? $"{Pct(OpstalScenario.NietVerkocht(sc, p))} van de vaste opstalprijs" : $"{aankopen.Count} {(aankopen.Count == 1 ? "aankoop" : "aankopen")}")
                 : o.StartsWith("Registratierechten", StringComparison.OrdinalIgnoreCase) ? $"{Pct(k.Percentage)} × {E(k.BasisBedrag)}"
                 : o.StartsWith("Notariskosten", StringComparison.OrdinalIgnoreCase) ? "wettelijke schaal + 21 % btw"
                 : o.StartsWith("Notaris: akte", StringComparison.OrdinalIgnoreCase) ? $"{aankopen.Count} {(aankopen.Count == 1 ? "akte" : "akten")} × {E(p.AktekostenPerAkte ?? NotarisTarief.AktekostenStandaard)} + 21 % btw"
@@ -235,6 +247,33 @@ public sealed class BudgetPdfBuilder
         }).ToList();
         m.TotaalGrond = grond.Sum(k => k.Bedrag);
         m.GrondPerEenheid = $"{E(m.TotaalGrond / n)} / eenheid";
+
+        if (intern && opstal)
+        {
+            // Alle scenario's naast elkaar: kosten en resultaat (grond aan dezelfde prijs; tijdig verkocht deel rechtstreeks aan de eigenaar)
+            var alle = await _berekening.BerekenScenariosAsync(id);
+            var b = alle.FirstOrDefault(x => x.Scenario == OpstalScenario.Tijdig) ?? alle[0];
+            IReadOnlyList<string> Kol(Func<BudgetResultaatBO, string> f) => alle.Select(f).ToList();
+            string Verschil(decimal v) => v == 0m ? "—" : (v > 0m ? "+ " : "− ") + E(Math.Abs(v));
+            m.ScenarioKoppen = alle.Select(x => x.Scenario == OpstalScenario.Klassiek ? "A · klassiek" : x.Scenario == OpstalScenario.Tijdig ? "B · tijdig" : x.Scenario == OpstalScenario.Niets ? "C · niets" : $"{Pct(OpstalScenario.AandeelTussen(p))} niet verkocht").ToList();
+            var winst = alle.ToDictionary(x => x.Scenario, x => OpstalScenario.Winst(p, x.Scenario, x.TotaalKosten, vr));
+            m.ScenarioRijen = new List<BudgetScenarioRij>
+            {
+                new("Grondkost", Kol(x => E(x.Grond.Sum(k => k.Bedrag)))),
+                new("Financieringskosten", Kol(x => E(x.Financiering.Sum(k => k.Bedrag)))),
+                new("Overige kosten", Kol(x => E(x.TotaalKosten - x.Grond.Sum(k => k.Bedrag) - x.Financiering.Sum(k => k.Bedrag)))),
+                new("Totale kostprijs", Kol(x => E(x.TotaalKosten)), true),
+                new("Per eenheid", Kol(x => E(x.TotaalPerEenheid))),
+                new("Verschil met B", Kol(x => x.Scenario == b.Scenario ? "—" : Verschil(x.TotaalKosten - b.TotaalKosten))),
+                new("Totale verkoop project (grond aan dezelfde prijs)", Kol(x => E(winst[x.Scenario].TotaalVerkoop))),
+                new("waarvan rechtstreeks aan de grondeigenaar", Kol(x => E(winst[x.Scenario].RechtstreeksAanEigenaar))),
+                new("Opbrengst via het project", Kol(x => E(winst[x.Scenario].ViaProject))),
+                new("Verkoopkosten", Kol(x => E(-winst[x.Scenario].Verkoopkosten))),
+                new("Kostprijs", Kol(x => E(-x.TotaalKosten))),
+                new("Resultaat", Kol(x => E(winst[x.Scenario].Resultaat)), true),
+                new("Resultaat in % van de totale verkoop", Kol(x => Pct(winst[x.Scenario].Percentage)), true),
+            };
+        }
 
         if (intern)
         {
@@ -266,21 +305,29 @@ public sealed class BudgetPdfBuilder
         if (intern && vr.HeeftVerkoop)
         {
             var eenheden = voorstel.Eenheden.ToDictionary(e => (e.EenheidNaam ?? "").Trim(), e => e, StringComparer.OrdinalIgnoreCase);
-            var metPrijs = lijnen.Where(l => l.Vraagprijs is > 0m).ToList();
+            // (naam, vraagprijs, grondaandeel in de prijs): de vastgelegde vraagprijzen uit stap 8, of zonder vraagprijzen de aanbevolen prijs per eenheid uit het voorstel
+            var metPrijs = lijnen.Where(l => l.Vraagprijs is > 0m)
+                .Select(l =>
+                {
+                    var g0 = (l.Grondwaarde ?? 0m) + (l.GrondwaardeAgrarisch ?? 0m);
+                    return (Naam: l.EenheidNaam ?? "", Vp: l.Vraagprijs!.Value,
+                            Share: (g0 + (l.Bouwwaarde ?? 0m)) > 0m ? g0 / (g0 + (l.Bouwwaarde ?? 0m)) : (vr.Verkoopwaarde > 0m ? vr.GrondDeel / vr.Verkoopwaarde : 0m));
+                }).ToList();
+            if (metPrijs.Count == 0)
+                metPrijs = voorstel.Eenheden.Where(x => x.AanbevolenVraagprijs > 0m)
+                    .Select(x => (Naam: x.EenheidNaam ?? "", Vp: x.AanbevolenVraagprijs, Share: x.Grondwaarde + x.Bouwwaarde > 0m ? x.Grondwaarde / (x.Grondwaarde + x.Bouwwaarde) : 0m)).ToList();
             var tabel = new List<BudgetVerkoopRij>(); var resRijen = new List<BudgetResultaatRij>();
             foreach (var l in metPrijs)
             {
-                eenheden.TryGetValue((l.EenheidNaam ?? "").Trim(), out var e);
-                var vp = l.Vraagprijs!.Value;
-                var g = (l.Grondwaarde ?? 0m) + (l.GrondwaardeAgrarisch ?? 0m);
-                var gShare = (g + (l.Bouwwaarde ?? 0m)) > 0m ? g / (g + (l.Bouwwaarde ?? 0m)) : (vr.Verkoopwaarde > 0m ? vr.GrondDeel / vr.Verkoopwaarde : 0m);
-                var gDeel = vp * gShare; var bDeel = vp - gDeel;
+                eenheden.TryGetValue(l.Naam.Trim(), out var e);
+                var vp = l.Vp;
+                var gDeel = vp * l.Share; var bDeel = vp - gDeel;
                 var type = e is null ? "" : (string.IsNullOrWhiteSpace(e.TypeName) ? e.GroupTypeName : e.TypeName) ?? "";
-                tabel.Add(new BudgetVerkoopRij(l.EenheidNaam ?? "", type, gDeel, bDeel, vp, e is { BewoonbareOpp: > 0m } ? vp / e.BewoonbareOpp : 0m));
+                tabel.Add(new BudgetVerkoopRij(l.Naam, type, gDeel, bDeel, vp, e is { BewoonbareOpp: > 0m } ? vp / e.BewoonbareOpp : 0m));
                 var kosten = vr.CommissiePerc * (gDeel * (1m + VerkoopResultaat.BtwCommissie) + bDeel) + vr.Overige / metPrijs.Count;
                 var kp = e?.Kostprijs ?? 0m;
                 var res = vp - kosten - kp;
-                resRijen.Add(new BudgetResultaatRij(l.EenheidNaam ?? "", vp, kosten, kp, res, kp > 0m ? res / kp : 0m));
+                resRijen.Add(new BudgetResultaatRij(l.Naam, vp, kosten, kp, res, kp > 0m ? res / kp : 0m));
             }
             m.Verkooptabel = tabel; m.ResultaatPerLot = resRijen;
         }

@@ -25,6 +25,17 @@ public partial class ProjectsIssuesController
         ViewData["BreadcrumbNode"] = leaf == null ? punten : new MvcBreadcrumbNode(leafAction ?? "Index", "ProjectsIssues", leaf) { Parent = punten, RouteValues = new { projectId } };
     }
 
+    /// <summary>De inhoud van de puntenlijst (KPI's, filters, tabel, selectiebalk, modals), apart geladen door het raamwerk van Index (gl-v2-lazy).</summary>
+    [HttpGet("IndexInhoudV2")]
+    public async Task<IActionResult> IndexInhoudV2(int projectId)
+    {
+        var projectName = await _db.Project.Where(x => x.ProjectId == projectId).Select(x => x.ProjectName).FirstOrDefaultAsync() ?? $"Project {projectId}";
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var vm = await BuildIndexV2(projectId, projectName);
+        CPMCore.Services.Diagnostics.RequestTiming.Current?.Mark("build", sw.ElapsedMilliseconds);
+        return PartialView("~/Views/Projecten/Issues/Partials/_PuntenInhoudV2.cshtml", vm);
+    }
+
     private async Task<PuntenIndexV2Vm> BuildIndexV2(int projectId, string projectName)
     {
         var ps = HttpContext.RequestServices.GetRequiredService<IPermissionService>();
@@ -50,8 +61,13 @@ public partial class ProjectsIssuesController
         var verslagBy = verslagLinks.GroupBy(w => w.IssueId).ToDictionary(g => g.Key, g => string.Join(",", g.Select(x => x.VerslagId)));
         var verslagen = await _db.Werfverslag.AsNoTracking().Where(v => v.ProjectId == projectId).OrderByDescending(v => v.Datum).ThenByDescending(v => v.Id).Select(v => new { v.Id, v.Naam, v.Status }).ToListAsync();
         var today = DateOnly.FromDateTime(DateTime.Today);
+        var me = User.GetCpmUserId();
+        var internalIds = issues.Where(i => i.AssignedUserId.HasValue).Select(i => i.AssignedUserId!.Value).Distinct().ToList();
+        var internalNames = internalIds.Count == 0 ? new Dictionary<int, string>() : await _db.Users.AsNoTracking().Where(u => internalIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => (u.Voornaam + " " + u.Familienaam).Trim());
         var rows = issues.Select(i =>
         {
+            var own = i.AssignedUserId.HasValue && i.AssignedUserId == me;
             var closed = PuntenWeergave.IsClosed(i.Status);
             photoBy.TryGetValue(i.Id, out var ph);
             return new PuntRowV2
@@ -66,15 +82,19 @@ public partial class ProjectsIssuesController
                 Zone = PuntenWeergave.Zone(i.RoomOrZone),
                 Phase = i.IssuePhase,
                 PhaseLabel = GetEnumDisplayName<ConstructionIssuePhase>(i.IssuePhase),
-                ContractorId = i.ResponsiblePartyId,
-                Contractor = PuntenWeergave.Aannemer(i.ResponsiblePartyId.HasValue && names.TryGetValue(i.ResponsiblePartyId.Value, out var n) ? n : (i.ResponsibleOtherName ?? "")),
+                ContractorId = own ? PuntenWeergave.Ikzelf : i.ResponsiblePartyId,
+                Contractor = own ? "Ikzelf"
+                    : i.AssignedUserId.HasValue ? internalNames.GetValueOrDefault(i.AssignedUserId.Value, "Intern")
+                    : PuntenWeergave.Aannemer(i.ResponsiblePartyId.HasValue && names.TryGetValue(i.ResponsiblePartyId.Value, out var n) ? n : (i.ResponsibleOtherName ?? "")),
+                IsInternal = i.AssignedUserId.HasValue,
                 Status = i.Status,
                 StatusLabel = PuntenWeergave.Label(i.Status),
                 StatusTone = PuntenWeergave.Tone(i.Status),
                 IsClosed = closed,
                 DueDate = i.DueDate,
-                Overdue = !closed && i.Status != (int)ConstructionIssueStatus.OnHold && i.DueDate.HasValue && i.DueDate.Value < today,
+                Overdue = !closed && i.Status != (int)ConstructionIssueStatus.OnHold && i.Status != (int)ConstructionIssueStatus.Concept && i.Status != (int)ConstructionIssueStatus.Approved && i.DueDate.HasValue && i.DueDate.Value < today,
                 Sent = sent.GetValueOrDefault(i.Id),
+                WasSent = i.LastSentDate.HasValue || sent.GetValueOrDefault(i.Id) > 0,
                 VerslagIds = verslagBy.GetValueOrDefault(i.Id) ?? "",
                 PhotoCount = ph?.Count ?? 0,
                 FirstPhotoUrl = ph is { Count: > 0 } ? GetSignedAssetUrlByFileName(ph[0].FileId, "pictures") : null,
@@ -153,6 +173,7 @@ public partial class ProjectsIssuesController
                 case ConstructionIssueHistoryAction.Assigned: item.Text = "Aannemer gewijzigd"; break;
                 case ConstructionIssueHistoryAction.AttachmentAdded: item.Text = "Foto toegevoegd"; break;
                 case ConstructionIssueHistoryAction.AttachmentRemoved: item.Text = "Foto verwijderd"; break;
+                case ConstructionIssueHistoryAction.PlanTransferred: item.Text = h.Comment ?? "Pin overgezet"; break;
                 default: continue; // Updated / PriorityChanged: ruis, niet tonen
             }
             history.Add(item);
@@ -170,6 +191,12 @@ public partial class ProjectsIssuesController
         var puntenNode = new MvcBreadcrumbNode("Index", "ProjectsIssues", "Punten") { Parent = projectNode, RouteValues = new { projectId } };
         ViewData["BreadcrumbNode"] = new MvcBreadcrumbNode("Details", "ProjectsIssues", nr) { Parent = puntenNode, RouteValues = new { projectId, id = issue.Id } };
         contractor = PuntenWeergave.Aannemer(contractor);
+        if (issue.AssignedUserId.HasValue)
+        {
+            contractor = issue.AssignedUserId == User.GetCpmUserId() ? "Ikzelf"
+                : await _db.Users.AsNoTracking().Where(u => u.Id == issue.AssignedUserId).Select(u => (u.Voornaam + " " + u.Familienaam).Trim()).FirstOrDefaultAsync() ?? "Intern";
+            contact = ""; email = ""; phone = "";
+        }
         var zone = PuntenWeergave.Zone(issue.RoomOrZone);
         var unit = issue.Unit?.Name ?? "Algemeen";
         var created = issue.CreatedDate.ToLocalTime();
@@ -199,6 +226,7 @@ public partial class ProjectsIssuesController
             OnHoldSince = issue.OnHoldSince?.ToLocalTime(),
             OnHoldReason = issue.OnHoldReason,
             FollowUpDate = issue.FollowUpDate,
+            IsInternal = issue.AssignedUserId.HasValue,
             ContractorName = contractor,
             ContractorContact = contact,
             ContractorEmail = email,
@@ -213,7 +241,9 @@ public partial class ProjectsIssuesController
             PlanY = (double)(issue.PlanYnormalized ?? 0),
             History = history,
             Reminders = notifications.Count,
-            NextStatuses = PuntenWeergave.Next(issue.Status).Select(s => ((int)s, PuntenWeergave.Label((int)s))).ToList(),
+            WasSent = issue.LastSentDate.HasValue || notifications.Count > 0,
+            NextStatuses = issue.AssignedUserId.HasValue ? PuntenWeergave.NextEigen(issue.Status).ToList()
+                : PuntenWeergave.Next(issue.Status, issue.LastSentDate.HasValue || notifications.Count > 0).Select(s => ((int)s, PuntenWeergave.Label((int)s))).ToList(),
         };
     }
 
@@ -245,9 +275,10 @@ public partial class ProjectsIssuesController
             IssueType = issueType ?? 0,
             IssuePhase = phase ?? 0,
             Priority = priority ?? (int)ConstructionIssuePriority.Normal,
-            Status = approve ? (int)ConstructionIssueStatus.Approved : (int)ConstructionIssueStatus.Concept,
-            ResponsiblePartyType = (int)ConstructionIssueResponsiblePartyType.Contractor,
+            Status = approve && contractorId != PuntenWeergave.Ikzelf ? (int)ConstructionIssueStatus.Approved : (int)ConstructionIssueStatus.Concept,
+            ResponsiblePartyType = (int)(contractorId == PuntenWeergave.Ikzelf ? ConstructionIssueResponsiblePartyType.Internal : ConstructionIssueResponsiblePartyType.Contractor),
             ResponsiblePartyId = contractorId is > 0 ? contractorId : null,
+            AssignedUserId = contractorId == PuntenWeergave.Ikzelf ? User.GetCpmUserId() : null,
             DueDate = dueDate,
         };
         if (planId.HasValue)
@@ -261,7 +292,8 @@ public partial class ProjectsIssuesController
         var files = ResolveMediaFiles(mediaFiles);
         var saved = await AddIssueMedia(projectId, created.Id, files);
         var warn = (files?.Count(f => f?.Length > 0) ?? 0) > 0 && saved == 0 ? "Het punt is bewaard, maar de foto('s) konden niet opgeslagen worden (bestandsopslag of formaat). Voeg ze later toe via Bewerken." : null;
-        return Json(new { ok = true, id = created.Id, nr = "P-" + (created.PuntNr ?? created.Id).ToString("000"), saved, warning = warn });
+        var url = Url.Action(nameof(Details), "ProjectsIssues", new { projectId, id = created.Id });
+        return Json(new { ok = true, id = created.Id, nr = "P-" + (created.PuntNr ?? created.Id).ToString("000"), url, saved, warning = warn });
     }
 
     /// <summary>Bewerken (zelfde paneel als snel ingeven): enkel de velden uit het paneel veranderen, status/plan/historiek blijven.</summary>
@@ -282,6 +314,10 @@ public partial class ProjectsIssuesController
             if (unitName == "") return Json(new { ok = false, error = "Eenheid niet gevonden." });
         }
         var z = PuntenWeergave.Zone(zone);
+        var self = contractorId == PuntenWeergave.Ikzelf;
+        // het punt van een collega staat niet als keuze in het formulier: niets gekozen = het blijft van die collega
+        var keepInternal = !self && contractorId is not > 0 && issue.AssignedUserId.HasValue && issue.AssignedUserId != User.GetCpmUserId();
+        var internalPoint = self || keepInternal;
         var dto = new ConstructionIssueUpsertBO
         {
             Title = PuntenWeergave.Titel(title),
@@ -295,10 +331,12 @@ public partial class ProjectsIssuesController
             IssuePhase = phase ?? issue.IssuePhase,
             Priority = priority ?? issue.Priority,
             Status = issue.Status,
-            ResponsiblePartyType = issue.ResponsiblePartyType,
+            ResponsiblePartyType = internalPoint ? (int)ConstructionIssueResponsiblePartyType.Internal
+                : contractorId is > 0 || issue.AssignedUserId.HasValue ? (int)ConstructionIssueResponsiblePartyType.Contractor : issue.ResponsiblePartyType,
             ResponsiblePartyId = contractorId is > 0 ? contractorId : null,
-            ResponsibleOtherName = contractorId is > 0 ? null : issue.ResponsibleOtherName,
-            ResponsibleOtherEmail = contractorId is > 0 ? null : issue.ResponsibleOtherEmail,
+            AssignedUserId = self ? User.GetCpmUserId() : keepInternal ? issue.AssignedUserId : null,
+            ResponsibleOtherName = contractorId is > 0 || internalPoint ? null : issue.ResponsibleOtherName,
+            ResponsibleOtherEmail = contractorId is > 0 || internalPoint ? null : issue.ResponsibleOtherEmail,
             DueDate = dueDate,
             PlannedDate = issue.PlannedDate,
             PlanDocumentId = issue.PlanDocumentId,
@@ -319,6 +357,91 @@ public partial class ProjectsIssuesController
         var saved = await AddIssueMedia(projectId, id, files);
         var warn = (files?.Count(f => f?.Length > 0) ?? 0) > 0 && saved == 0 ? "Het punt is bewaard, maar de foto('s) konden niet opgeslagen worden (bestandsopslag of formaat)." : null;
         return Json(new { ok = true, id, saved, warning = warn });
+    }
+
+    // ── Pin-kaart op het plan (70b/e/f): snelle acties die op het plan blijven (JSON, geen redirect) ──────
+
+    [HttpPost("StatusV2/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StatusV2(int projectId, int id, int newStatus, string? reason, DateOnly? followUp)
+    {
+        var issue = await _service.GetById(projectId, id);
+        if (issue == null) return Json(new { ok = false, error = "Punt niet gevonden." });
+        var current = PuntenWeergave.Canon(issue.Status);
+        // zelfde overgangen als op de detailpagina; "Heropenen" / "Hervatten" gaat terug naar Doorgestuurd
+        var reopen = newStatus == (int)ConstructionIssueStatus.Forwarded && (current == (int)ConstructionIssueStatus.Reported || current == (int)ConstructionIssueStatus.OnHold);
+        var allowed = issue.AssignedUserId.HasValue
+            ? PuntenWeergave.NextEigen(current).Any(s => s.Status == newStatus)
+            : reopen || PuntenWeergave.Next(current, issue.LastSentDate.HasValue).Any(s => (int)s == newStatus);
+        if (!allowed) return Json(new { ok = false, error = "Die status kan hier niet. Herlaad de pagina." });
+        if (newStatus == (int)ConstructionIssueStatus.Rejected && string.IsNullOrWhiteSpace(reason)) return Json(new { ok = false, error = "Geef een reden voor de aannemer." });
+
+        var userId = User.FindFirst(CpmClaims.UserId)?.Value;
+        var done = newStatus == (int)ConstructionIssueStatus.OnHold
+            ? await _service.PutOnHold(projectId, id, reason, followUp, userId)
+            : await _service.ChangeStatus(projectId, id, newStatus, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(), userId, null);
+        if (!done) return Json(new { ok = false, error = "Status wijzigen mislukt." });
+        return Json(new { ok = true, status = PuntenWeergave.Canon(newStatus), statusLabel = PuntenWeergave.Label(newStatus), statusTone = PuntenWeergave.Tone(newStatus), closed = PuntenWeergave.IsClosed(newStatus) });
+    }
+
+    /// <summary>Opmerking vanaf de pin-kaart: altijd intern (een bericht aan de aannemer gaat via de detailpagina).</summary>
+    [HttpPost("RemarkV2/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemarkV2(int projectId, int id, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return Json(new { ok = false, error = "Typ eerst een opmerking." });
+        var done = await _service.AddMessage(projectId, id, text, true, User.FindFirst(CpmClaims.UserId)?.Value);
+        return Json(new { ok = done, error = done ? null : "Punt niet gevonden." });
+    }
+
+    [HttpPost("AddMediaV2/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddMediaV2(int projectId, int id, List<IFormFile>? mediaFiles)
+    {
+        if (await _service.GetById(projectId, id) == null) return Json(new { ok = false, error = "Punt niet gevonden." });
+        var saved = await AddIssueMedia(projectId, id, ResolveMediaFiles(mediaFiles));
+        if (saved == 0) return Json(new { ok = false, error = "De foto kon niet opgeslagen worden." });
+        var photos = (await _service.GetMedia(projectId, id)).OrderBy(m => m.Id).Select(m => GetSignedAssetUrlByFileName(m.FileId, "pictures")).Where(u => u != null).ToList();
+        return Json(new { ok = true, photos });
+    }
+
+    // ── Pins overzetten naar een nieuwe planversie (70h-j) ─────────────────────────────────────────────
+
+    /// <summary>Beide plannen moeten van dit project zijn en versies van hetzelfde plan (zelfde eenheid en naam), de doelversie nieuwer.</summary>
+    private async Task<(UnitExecutionPlan From, UnitExecutionPlan To)?> VersionPair(int projectId, int fromPlanId, int toPlanId)
+    {
+        var plans = await _db.UnitExecutionPlan.AsNoTracking().Where(p => (p.Id == fromPlanId || p.Id == toPlanId) && p.DeletedDate == null).ToListAsync();
+        var from = plans.FirstOrDefault(p => p.Id == fromPlanId);
+        var to = plans.FirstOrDefault(p => p.Id == toPlanId);
+        if (from == null || to == null || from.UnitId != to.UnitId || !string.Equals(from.Name, to.Name, StringComparison.OrdinalIgnoreCase) || to.Versie <= from.Versie) return null;
+        if (!await PlanBelongs(projectId, from.UnitId, from.Id) || !await PlanBelongs(projectId, to.UnitId, to.Id)) return null;
+        return (from, to);
+    }
+
+    [HttpPost("TransferPinsV2")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> TransferPinsV2(int projectId, int fromPlanId, int toPlanId, string? items)
+    {
+        var pair = await VersionPair(projectId, fromPlanId, toPlanId);
+        if (pair == null) return Json(new { ok = false, error = "Deze plannen zijn geen twee versies van hetzelfde plan." });
+        List<PinTransferItem>? list = null;
+        try { list = System.Text.Json.JsonSerializer.Deserialize<List<PinTransferItem>>(items ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+        catch (System.Text.Json.JsonException) { }
+        if (list == null || list.Count == 0 || list.Any(i => i.X < 0 || i.X > 1 || i.Y < 0 || i.Y > 1 || i.Page < 1))
+            return Json(new { ok = false, error = "Er is niets om over te zetten." });
+        var moved = await _service.TransferPins(projectId, fromPlanId, toPlanId, list,
+            $"Pin overgezet van versie {pair.Value.From.Versie} naar versie {pair.Value.To.Versie}", User.FindFirst(CpmClaims.UserId)?.Value);
+        return Json(new { ok = moved.Count > 0, ids = moved, error = moved.Count > 0 ? null : "Er is niets overgezet. Herlaad de pagina." });
+    }
+
+    [HttpPost("UndoTransferV2")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UndoTransferV2(int projectId, int fromPlanId, int toPlanId, string? ids)
+    {
+        if (await VersionPair(projectId, fromPlanId, toPlanId) == null) return Json(new { ok = false, error = "Plan niet gevonden." });
+        var list = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).ToList();
+        var restored = await _service.UndoPinTransfer(projectId, fromPlanId, toPlanId, list, User.FindFirst(CpmClaims.UserId)?.Value);
+        return Json(new { ok = restored.Count > 0, ids = restored, error = restored.Count > 0 ? null : "Ongedaan maken is niet gelukt." });
     }
 
     /// <summary>Enkel de pin van een punt verplaatsen (lang indrukken en slepen op het plan). Plan en pagina blijven, alleen x/y veranderen.</summary>
@@ -447,6 +570,18 @@ public partial class ProjectsIssuesController
             .Where(i => i.ProjectId == projectId && i.PlanDocumentId != null && i.PlanXnormalized != null && i.PlanYnormalized != null).ToListAsync();
         var photos = await _db.ConstructionIssueMedia.AsNoTracking().Where(m => pins.Select(p => p.Id).Contains(m.IssueId)).OrderBy(m => m.Id).ToListAsync();
         var rowBy = idx.Rows.ToDictionary(r => r.Id);
+        var userId = User.FindFirst(CpmClaims.UserId)?.Value;
+        // "Ingegeven door" op de pin-kaart
+        var creatorKeys = pins.Select(p => p.CreatedByUserId).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
+        var creatorIntKeys = creatorKeys.Where(k => int.TryParse(k, out _)).Select(k => int.Parse(k!)).ToList();
+        var creators = await _db.Users.AsNoTracking().Where(u => creatorKeys.Contains(u.UserId) || creatorIntKeys.Contains(u.Id))
+            .Select(u => new { u.UserId, u.Id, Name = (u.Voornaam + " " + u.Familienaam).Trim() }).ToListAsync();
+        string Created(ConstructionIssue i)
+        {
+            var name = creators.FirstOrDefault(u => u.UserId == i.CreatedByUserId || u.Id.ToString() == i.CreatedByUserId)?.Name;
+            var date = i.CreatedDate.ToLocalTime().ToString("dd/MM");
+            return string.IsNullOrEmpty(name) ? date : name + " · " + date;
+        }
         var vm = new PuntenPlanV2Vm { Index = idx, Plans = plans };
         foreach (var i in pins)
         {
@@ -458,8 +593,10 @@ public partial class ProjectsIssuesController
             {
                 Id = i.Id, Nr = row.NrLabel, Title = row.Title, PlanKey = planKey, Page = i.PlanPageNumber ?? 1, X = (double)i.PlanXnormalized!.Value, Y = (double)i.PlanYnormalized!.Value,
                 Status = PuntenWeergave.Canon(i.Status), StatusLabel = row.StatusLabel, StatusTone = row.StatusTone, Closed = row.IsClosed,
-                Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
+                Unit = row.UnitName, Zone = row.Zone, Contractor = row.Contractor, Own = row.IsInternal, Sent = row.WasSent, Due = i.DueDate?.ToString("dd/MM/yyyy"), Photos = ph!,
                 Url = Url.Action(nameof(Details), "ProjectsIssues", new { projectId, id = i.Id })!,
+                Mine = !string.IsNullOrEmpty(userId) && i.CreatedByUserId == userId,
+                Created = Created(i),
             });
         }
         vm.SelectedKey = plans.Any(p => p.Key == key) ? key
@@ -520,7 +657,7 @@ public partial class ProjectsIssuesController
             ProjectId = projectId, ProjectName = project, CanWrite = ps.HasWrite(PermissionCodes.ProjectsIssues), OnlyIds = only,
             PendingApproval = issues.Count(i => i.Status == (int)ConstructionIssueStatus.PendingApproval),
             OpenAtContractors = issues.Count(i => SendOpenStatuses.Contains(i.Status)),
-            WithoutContractor = issues.Count(i => !i.ResponsiblePartyId.HasValue && string.IsNullOrWhiteSpace(i.ResponsibleOtherEmail)),
+            WithoutContractor = issues.Count(i => !i.AssignedUserId.HasValue && !i.ResponsiblePartyId.HasValue && string.IsNullOrWhiteSpace(i.ResponsibleOtherEmail)),
         };
         foreach (var g in issues.Where(i => i.ResponsiblePartyId.HasValue || !string.IsNullOrWhiteSpace(i.ResponsibleOtherEmail)).GroupBy(SendGroupKey))
         {
@@ -619,6 +756,42 @@ public partial class ProjectsIssuesController
         return RedirectToAction(nameof(Details), new { projectId, id });
     }
 
+    /// <summary>Bulk-statuswijziging met dezelfde overgangsregels als de losse statusknop; elke wijziging komt als statusregel in de historiek.
+    /// Punten waarvoor de overgang niet mag (bv. al doorgestuurd of afgesloten) blijven ongemoeid.</summary>
+    private async Task<IActionResult> BulkStatusV2(int projectId, List<int> issueIds, int newStatus, bool approveOnly, string? reason, string? userId)
+    {
+        var ids = issueIds.Distinct().ToList();
+        var issues = await _db.ConstructionIssue.AsNoTracking().Where(i => i.ProjectId == projectId && ids.Contains(i.Id))
+            .Select(i => new { i.Id, i.Status, i.AssignedUserId, i.LastSentDate }).ToListAsync();
+        var needsReason = newStatus == (int)ConstructionIssueStatus.Rejected;
+        if (needsReason && string.IsNullOrWhiteSpace(reason)) { AddMessage("error", "Geef een reden voor de aannemer.", "Fout"); return RedirectToAction(nameof(Index), new { projectId }); }
+        if (newStatus == (int)ConstructionIssueStatus.OnHold) { AddMessage("error", "Gebruik 'In de wacht' met een reden.", "Fout"); return RedirectToAction(nameof(Index), new { projectId }); }
+
+        int done = 0;
+        foreach (var i in issues)
+        {
+            var current = PuntenWeergave.Canon(i.Status);
+            bool allowed;
+            if (approveOnly)
+                allowed = !i.AssignedUserId.HasValue && (current == (int)ConstructionIssueStatus.Concept || current == (int)ConstructionIssueStatus.PendingApproval);
+            else if (i.AssignedUserId.HasValue)
+                allowed = PuntenWeergave.NextEigen(current).Any(s => s.Status == newStatus);
+            else
+            {
+                var reopen = newStatus == (int)ConstructionIssueStatus.Forwarded && (current == (int)ConstructionIssueStatus.Reported || current == (int)ConstructionIssueStatus.OnHold);
+                allowed = reopen || PuntenWeergave.Next(current, i.LastSentDate.HasValue).Any(s => (int)s == newStatus);
+            }
+            if (!allowed) continue;
+            var comment = approveOnly ? "Goedgekeurd" : (string.IsNullOrWhiteSpace(reason) ? null : reason.Trim());
+            if (await _service.ChangeStatus(projectId, i.Id, newStatus, comment, userId, null)) done++;
+        }
+        var skipped = issues.Count - done;
+        AddMessage(done > 0 ? "success" : "error",
+            done > 0 ? $"{done} punt(en) bijgewerkt." + (skipped > 0 ? $" {skipped} punt(en) overgeslagen omdat die status daar niet kan." : "") : "Geen enkel punt bijgewerkt: die status kan daar niet.",
+            done > 0 ? "Geslaagd" : "Fout");
+        return RedirectToAction(nameof(Index), new { projectId });
+    }
+
     /// <summary>Selectiebalk (40n): meerdere punten in één keer naar een status, deadline of aannemer.</summary>
     [HttpPost("BulkV2")]
     [ValidateAntiForgeryToken]
@@ -628,8 +801,8 @@ public partial class ProjectsIssuesController
         var dto = new ConstructionIssueBulkUpdateBO { IssueIds = issueIds ?? new List<int>() };
         switch (op)
         {
-            case "status" when status.HasValue: dto.Status = status; break;
-            case "approve": dto.Status = (int)ConstructionIssueStatus.Approved; break;
+            case "status" when status.HasValue: return await BulkStatusV2(projectId, dto.IssueIds, status.Value, false, reason, userId);
+            case "approve": return await BulkStatusV2(projectId, dto.IssueIds, (int)ConstructionIssueStatus.Approved, true, reason, userId);
             case "deadline" when dueDate.HasValue: dto.DueDate = dueDate; break;
             case "contractor" when contractorId.HasValue: dto.ResponsiblePartyType = (int)ConstructionIssueResponsiblePartyType.Contractor; dto.ResponsiblePartyId = contractorId; break;
             case "verslag" when verslagId.HasValue:

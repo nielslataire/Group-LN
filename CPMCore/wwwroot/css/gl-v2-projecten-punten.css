@@ -218,3 +218,15 @@ body.pt-over .modal.gl-v2-pt-over { z-index: 100010; }
     #pt-plan-big .modal-content { border-radius: 0; }
 }
 
+
+/* Skeleton van de puntenlijst terwijl de inhoud laadt (gl-v2-lazy): KPI-tegels + lijstrijen, zelfde hoogtes als de echte inhoud. */
+.gl-v2-pt-skeleton-kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.gl-v2-pt-skeleton-kpis .gl-v2-skeleton-box { height: 76px; border-radius: 10px; }
+.gl-v2-pt-skeleton-list { background: var(--gl-v2-surface, #fff); border: 1px solid var(--gl-v2-line, #E4E7E0); border-radius: 12px; overflow: hidden; }
+.gl-v2-pt-skeleton-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; align-items: center; height: 56px; padding: 0 20px; border-bottom: 1px solid var(--gl-v2-line, #E4E7E0); }
+.gl-v2-pt-skeleton-row:last-child { border-bottom: 0; }
+@media (max-width: 899px) {
+    .gl-v2-pt-skeleton-kpis { display: none; }
+    .gl-v2-pt-skeleton-row { grid-template-columns: 1fr; height: 72px; }
+    .gl-v2-pt-skeleton-row .gl-v2-skeleton-box:nth-child(n+3) { display: none; }
+}

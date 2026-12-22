@@ -1,0 +1,106 @@
+@model CPMCore.Services.Octopus.PeppolTestVoorbereiding
+@{
+    var u = Model.Ubl;
+    var teken = u.IsCreditnota ? -1m : 1m;
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h1 class="m-0"><i class="bx bx-transfer me-2" aria-hidden="true"></i>Boeken in het Octopus-testdossier</h1>
+    </div>
+</section>
+
+<section class="content">
+<div class="container-fluid">
+    <div class="alert alert-info small">
+        Je boekt in <strong>testdossier @Model.Dossier</strong> (@Model.BookyearOmschrijving), nooit in het dossier van een facturatiebedrijf.
+        De PDF van de leverancier wordt als bijlage meegestuurd.
+    </div>
+
+    @foreach (var o in Model.Opmerkingen)
+    {
+        <div class="alert alert-warning small py-2">@o</div>
+    }
+
+    <div class="card mb-3"><div class="card-body">
+        <div class="row small">
+            <div class="col-md-4"><div class="text-muted">Leverancier</div><strong>@u.LeverancierNaam</strong> (@u.LeverancierBtw)</div>
+            <div class="col-md-2"><div class="text-muted">Factuur</div><strong>@u.Nummer</strong></div>
+            <div class="col-md-2"><div class="text-muted">Datum</div>@u.Factuurdatum?.ToString("dd/MM/yyyy")</div>
+            <div class="col-md-2"><div class="text-muted">Vervaldatum</div>@u.Vervaldatum?.ToString("dd/MM/yyyy")</div>
+            <div class="col-md-2"><div class="text-muted">Totaal</div><strong>@((teken * u.Totaal).ToString("N2", new System.Globalization.CultureInfo("nl-BE"))) @u.Valuta</strong></div>
+        </div>
+    </div></div>
+
+    <form method="post" asp-action="PeppolTestBoeken">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="InvoiceId" value="@Model.InvoiceId" />
+
+        <div class="card mb-3"><div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label form-label-sm fw-semibold">Dagboek</label>
+                    <select name="JournalKey" class="form-select form-select-sm">
+                        @foreach (var j in Model.Journalen)
+                        {
+                            <option value="@j.Key" selected="@(j.Key == Model.GekozenJournaal)">@j.Key - @j.Naam</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-8 small text-muted align-self-end">
+                    @(Model.HeeftGeheugen ? "Rekening en btw-code zijn voorgesteld zoals vorige keer bij deze leverancier." : "Voor deze leverancier is nog niets onthouden: rekening en btw-code zijn een voorstel. Wat je bevestigt, onthoudt CPM voor de volgende factuur.")
+                </div>
+            </div>
+
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Omschrijving</th><th class="text-end">Netto</th><th class="text-end">Btw</th><th>Rekening</th><th>Btw-code</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Regels.Count; i++)
+                {
+                    var r = Model.Regels[i];
+                    <tr>
+                        <td>
+                            @r.Omschrijving
+                            <div class="small text-muted">@(r.Categorie == "AE" ? "Verlegging van heffing" : $"Btw {r.Percentage:0.##} %")</div>
+                            <input type="hidden" name="Regels[@i].Omschrijving" value="@r.Omschrijving" />
+                            <input type="hidden" name="Regels[@i].Categorie" value="@r.Categorie" />
+                            <input type="hidden" name="Regels[@i].Percentage" value="@r.Percentage?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                        </td>
+                        <td class="text-end" style="width:9rem">
+                            <input type="number" step="0.01" class="form-control form-control-sm text-end" name="Regels[@i].Netto" value="@r.Netto.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                        </td>
+                        <td class="text-end" style="width:8rem">
+                            <input type="number" step="0.01" class="form-control form-control-sm text-end" name="Regels[@i].Btw" value="@r.Btw.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                        </td>
+                        <td style="width:11rem">
+                            <input type="text" inputmode="numeric" class="form-control form-control-sm" name="Regels[@i].Rekening" value="@r.Rekening" required />
+                            <div class="small text-muted">@r.RekeningReden</div>
+                        </td>
+                        <td style="width:20rem">
+                            <select class="form-select form-select-sm" name="Regels[@i].BtwCode" required>
+                                <option value="">Kies een btw-code...</option>
+                                @foreach (var c in Model.BtwCodes)
+                                {
+                                    <option value="@c.Code" selected="@(c.Code == r.BtwCode)">@c.Code - @c.Omschrijving (@c.Percentage.ToString("0.##") %)</option>
+                                }
+                            </select>
+                            <div class="small text-muted">@r.BtwReden</div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <div class="small text-muted">Nummer in het dagboek: @Model.VolgendNr. @(u.IsCreditnota ? "De bedragen worden negatief geboekt." : "")</div>
+        </div></div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="bevestig" name="BevestigTestdossier" value="true" required />
+            <input type="hidden" name="BevestigTestdossier" value="false" />
+            <label class="form-check-label" for="bevestig">Ik boek deze factuur in het <strong>testdossier @Model.Dossier</strong>.</label>
+        </div>
+
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Detail" asp-route-id="@Model.InvoiceId">Annuleren</a>
+        <button type="submit" class="btn btn-sm btn-primary"><i class="bx bx-transfer me-1"></i>Boeken in testdossier</button>
+    </form>
+</div>
+</section>

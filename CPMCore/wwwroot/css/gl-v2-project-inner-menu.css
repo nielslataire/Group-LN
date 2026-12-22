@@ -224,7 +224,7 @@
     .gl-v2-pm-desktop { display: none; }
 }
 
-@media (min-width: 768px) and (max-width: 1399.98px) {
+@media (min-width: 768px) {
     .gl-v2-pm-tablet {
         display: flex;
         flex-direction: column;
@@ -329,6 +329,16 @@
 
     .gl-v2-pm-rail-icon.is-peeking { background: var(--gl-v2-bg); }
 }
+
+/* Breed scherm: de iconenbalk is er enkel voor een pagina die het menu compact vraagt (GlV2ProjectMenuVm.Compact). */
+@media (min-width: 1400px) {
+    .gl-v2-project-menu:not(.is-compact) .gl-v2-pm-tablet { display: none; }
+    .gl-v2-project-menu.is-compact .gl-v2-pm-desktop { display: none; }
+}
+.gl-v2-pm-rail-expand { cursor: pointer; }
+.gl-v2-pm-compact-btn { margin-left: auto; width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--gl-v2-primary); cursor: pointer; }
+.gl-v2-pm-compact-btn:hover { background: var(--gl-v2-primary-tint); }
+@media (max-width: 1399.98px) { .gl-v2-pm-rail-expand { display: none !important; } }
 
 /* ── Gsm (<768px, design-handoff 9c) — groene "waar ben ik"-balk + volledig blad ─────────────── */
 .gl-v2-tabbar.gl-v2-pm-tabs { display: none; }   /* hoger dan .gl-v2-tabbar (page.css laadt later) */

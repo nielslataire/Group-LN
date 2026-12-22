@@ -15,6 +15,8 @@ public class PuntRowV2
     public string PhaseLabel { get; set; } = "";
     public int? ContractorId { get; set; }
     public string Contractor { get; set; } = "";
+    /// <summary>Punt voor een interne gebruiker (jezelf of een collega), niet voor een aannemer.</summary>
+    public bool IsInternal { get; set; }
     public int Status { get; set; }
     public string StatusLabel { get; set; } = "";
     public string StatusTone { get; set; } = "is-neutral";
@@ -23,6 +25,8 @@ public class PuntRowV2
     public DateOnly? DueDate { get; set; }
     public bool Overdue { get; set; }
     public int Sent { get; set; }
+    /// <summary>Al naar de aannemer gestuurd: bepaalt waar "terug" uit Afgewezen of In de wacht naartoe gaat.</summary>
+    public bool WasSent { get; set; }
     public int PhotoCount { get; set; }
     public string? FirstPhotoUrl { get; set; }
     public string NrLabel => "P-" + Nr.ToString("000");
@@ -80,6 +84,8 @@ public class PuntHistoriekItemV2
 
 public class PuntDetailV2Vm
 {
+    /// <summary>Punt voor een interne gebruiker: eigen statusverloop, niets naar een aannemer.</summary>
+    public bool IsInternal { get; set; }
     public int ProjectId { get; set; }
     public string ProjectName { get; set; } = "";
     public bool CanWrite { get; set; }
@@ -119,6 +125,7 @@ public class PuntDetailV2Vm
     public double PlanY { get; set; }
     public List<PuntHistoriekItemV2> History { get; set; } = new();
     public int Reminders { get; set; }
+    public bool WasSent { get; set; }
     /// <summary>Statussen waar de werfleider het punt vanuit de huidige status naartoe kan zetten.</summary>
     public List<(int Status, string Label)> NextStatuses { get; set; } = new();
 }
@@ -180,6 +187,9 @@ public class PuntPlanV2
 
 public class PuntPinV2
 {
+    /// <summary>Punt voor een interne gebruiker (eigen statusverloop).</summary>
+    public bool Own { get; set; }
+    public bool Sent { get; set; }
     public int Id { get; set; }
     public string Nr { get; set; } = "";
     public string Title { get; set; } = "";
@@ -198,6 +208,10 @@ public class PuntPinV2
     public string? Due { get; set; }
     public List<string> Photos { get; set; } = new();
     public string Url { get; set; } = "";
+    /// <summary>Door de huidige gebruiker ingegeven (filter "Van mij").</summary>
+    public bool Mine { get; set; }
+    /// <summary>"Naam · dd/MM" van wie het punt ingaf.</summary>
+    public string Created { get; set; } = "";
 }
 
 public class PuntenPlanV2Vm

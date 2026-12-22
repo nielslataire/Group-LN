@@ -247,8 +247,20 @@ public partial class DocumentService : IDocumentService
             .Where(r => r.ProjectId == projectId && r.Status != DocumentRequestStatus.Ontvangen)
             .ToListAsync();
 
-        var buyerByUnit = await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId && u.ClientAccountId != null)
-            .Select(u => new { u.Id, u.ClientAccountId }).ToDictionaryAsync(x => x.Id, x => x.ClientAccountId!.Value);
+        var soldUnits = await _db.Units.AsNoTracking().Where(u => u.ProjectId == projectId && u.ClientAccountId != null)
+            .Select(u => new { u.Id, u.Name, u.IsLink, ClientAccountId = u.ClientAccountId!.Value }).ToListAsync();
+        var buyerByUnit = soldUnits.ToDictionary(x => x.Id, x => x.ClientAccountId);
+        var unitsOfBuyer = soldUnits.Where(u => !u.IsLink).OrderBy(u => NaturalKey(u.Name)).ToLookup(u => u.ClientAccountId);
+
+        // Hangt iets enkel aan een klant, dan hoort het ook bij de eenheid die die klant kocht (groeperen en filteren per eenheid).
+        void AddBuyerUnits(DocRow row)
+        {
+            if (row.Chips.Any(c => c.Type == "unit")) return;
+            var owned = row.Chips.Where(c => c.Type == "client" && c.Id.HasValue).SelectMany(c => unitsOfBuyer[c.Id!.Value]).DistinctBy(u => u.Id).ToList();
+            if (owned.Count == 0) return;
+            row.Chips.InsertRange(1, owned.Select(u => new DocChip { Type = "unit", Id = u.Id, Label = u.Name ?? "Eenheid" }));
+            row.Scopes = (row.Scopes + " units").Trim();
+        }
 
         bool MatchesEntity(DocRow row, ProjectDocs? d)
         {
@@ -262,6 +274,7 @@ public partial class DocumentService : IDocumentService
         var docRows = docs.Select(d => (Row: ToDocRow(d, today), Doc: d)).Where(x => MatchesEntity(x.Row, x.Doc)).ToList();
         var reqRows = reqs.Select(r => ToRequestRow(r)).Where(r => MatchesEntity(r, null)).ToList();
         var all = docRows.Select(x => x.Row).Concat(reqRows).ToList();
+        all.ForEach(AddBuyerUnits);
 
         var vo = new DocOverview
         {

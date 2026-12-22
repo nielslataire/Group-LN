@@ -16,6 +16,29 @@ namespace ServiceCore.IncomingInvoices
     /// </summary>
     public class ContractMatchingService : IContractMatchingService
     {
+        /// <summary>
+        /// Leesbaar contractlabel: "Aannemer · contractnaam", of bij een contract zonder naam
+        /// "Aannemer · activiteit(en)". Enkel als alles ontbreekt valt het terug op "Contract #id".
+        /// </summary>
+        public static string Label(Contract c)
+        {
+            var leverancier = c.Company?.BedrijfsNaam?.Trim();
+            var naam = c.ContractName?.Trim();
+            if (string.IsNullOrWhiteSpace(naam))
+            {
+                var acts = (c.ContractActivity ?? new List<ContractActivity>())
+                    .Select(a => a.Activity?.Omschrijving?.Trim())
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct()
+                    .ToList();
+                if (acts.Count > 0)
+                    naam = string.Join(", ", acts.Take(3)) + (acts.Count > 3 ? " …" : "");
+            }
+            if (string.IsNullOrWhiteSpace(naam))
+                return string.IsNullOrWhiteSpace(leverancier) ? $"Contract #{c.Id}" : $"{leverancier} · contract #{c.Id}";
+            return string.IsNullOrWhiteSpace(leverancier) ? naam : $"{leverancier} · {naam}";
+        }
+
         private readonly cpmRunningContext _db;
         private readonly ILogger<ContractMatchingService> _logger;
 
@@ -34,6 +57,7 @@ namespace ServiceCore.IncomingInvoices
             var query = _db.Contract
                 .Include(c => c.Company)
                 .Include(c => c.Project)
+                .Include(c => c.ContractActivity).ThenInclude(a => a.Activity)
                 .Where(c => c.ProjectId == projectId)
                 .AsNoTracking();
 
@@ -76,10 +100,24 @@ namespace ServiceCore.IncomingInvoices
                     }
                 }
 
+                // +15: een activiteit van het contract komt voor in de omschrijving
+                if (!string.IsNullOrEmpty(normalizedDesc))
+                {
+                    var actHit = (c.ContractActivity ?? new List<ContractActivity>())
+                        .Select(a => a.Activity?.Omschrijving)
+                        .Where(o => !string.IsNullOrWhiteSpace(o))
+                        .FirstOrDefault(o => normalizedDesc.Contains(ProjectMatchingService.Normalize(o), StringComparison.Ordinal));
+                    if (actHit != null)
+                    {
+                        score += 15;
+                        reasons.Add($"activiteit '{actHit.Trim()}' in omschrijving");
+                    }
+                }
+
                 results.Add(new ContractMatchResult
                 {
                     ContractId = c.Id,
-                    ContractName = c.ContractName ?? $"Contract #{c.Id}",
+                    ContractName = Label(c),
                     ProjectId = c.ProjectId,
                     ProjectName = c.Project?.ProjectName,
                     Score = score,

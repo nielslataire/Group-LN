@@ -15,10 +15,10 @@
 
     var tabs = document.getElementById("gl-v2-co2-tabs");
     var search = document.getElementById("search-term");
-    var selectedStatus = "open"; // wijzigingsopdrachten: "open" (nog werk aan) of "all"
+    var selectedStatus = "open"; // wijzigingsopdrachten: "open" (nog werk aan), "all" of "archived"
 
-    // Offertes: elke status van een offerte kan los aan- of uitgevinkt worden (concept, verzonden, verlopen, omgezet). Standaard alles behalve
-    // de omgezette offertes: die staan al als wijzigingsopdracht in de lijst. De standaard komt van de server (de opties die aan staan).
+    // Offertes: elke status van een offerte kan los aan- of uitgevinkt worden (concept, verzonden, verlopen, omgezet, gearchiveerd). Standaard alles behalve
+    // de gearchiveerde en de omgezette offertes: die laatste staan al als wijzigingsopdracht in de lijst. De standaard komt van de server (de opties die aan staan).
     var quotePanel = document.getElementById("qstatus-select-panel");
     function quoteButtons() { return quotePanel ? $$("[data-qstatus]", quotePanel) : []; }
     function activeQuoteStatuses() { return quoteButtons().filter(function (b) { return b.classList.contains("is-selected"); }).map(function (b) { return b.getAttribute("data-qstatus"); }); }
@@ -114,6 +114,10 @@
         if (supplier && (row.getAttribute("data-co2-suppliers") || "").indexOf("," + supplier + ",") === -1) return false;
         // Een offerte volgt de filter "Status offertes"; een wijzigingsopdracht de filter "Status wijzigingsopdrachten".
         if (row.getAttribute("data-co2-type") === "offerte") return activeQuoteStatuses().indexOf(row.getAttribute("data-co2-qstatus")) !== -1;
+        // Gearchiveerde wijzigingsopdrachten enkel onder "Gearchiveerd".
+        var archived = row.getAttribute("data-co2-archived") === "true";
+        if (selectedStatus === "archived") return archived;
+        if (archived) return false;
         return selectedStatus !== "open" || row.getAttribute("data-co2-open") === "true";
     }
 
@@ -230,7 +234,7 @@
 
     function updateFilterChips() {
         var chips = [];
-        if (selectedStatus !== "open") chips.push({ type: "status", label: "Wijzigingsopdrachten: alles, ook afgerond" });
+        if (selectedStatus !== "open") chips.push({ type: "status", label: "Wijzigingsopdrachten: " + (selectedStatus === "archived" ? "gearchiveerd" : "alles, ook afgerond") });
         if (!quoteFilterIsDefault()) chips.push({ type: "qstatus", label: "Offertes: " + quoteStatusText() });
         [unitFilter, supplierFilter].forEach(function (f) {
             if (f.value()) chips.push({ type: f.name, label: f.name + ": " + f.text() });
@@ -296,7 +300,7 @@
     function restore(s) {
         setType(s.type);
         if (search) search.value = s.q || "";
-        selectedStatus = s.status === "all" ? "all" : "open";
+        selectedStatus = s.status === "all" || s.status === "archived" ? s.status : "open";
         statusSelect.select(selectedStatus, false);
         if (s.qstatus) setQuoteStatuses(s.qstatus);
         if (s.unit) unitFilter.set(s.unit);

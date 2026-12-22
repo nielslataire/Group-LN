@@ -364,6 +364,50 @@ namespace CPMCore.Controllers
         }
 
         /// <summary>
+        /// Bestaat deze factuur al? Zoekt bij dezelfde leverancier (alle projecten) naar hetzelfde factuurnummer, of naar hetzelfde
+        /// bedrag op dezelfde factuurdatum. Enkel een waarschuwing: het formulier laat je daarna toch opslaan.
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> DubbeleFactuurCheckV2(int companyId = 0, int contractId = 0, string? nummer = null, string? bedrag = null, string? datum = null, CancellationToken ct = default)
+        {
+            var leeg = Json(new { treffers = Array.Empty<string>() });
+            int? leverancier = companyId > 0 ? companyId : null;
+            if (leverancier is null && contractId > 0)
+                leverancier = await _db.Contract.AsNoTracking().Where(c => c.Id == contractId).Select(c => (int?)c.CompanyId).FirstOrDefaultAsync(ct);
+            if (leverancier is null) return leeg;
+
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            decimal.TryParse(bedrag, System.Globalization.NumberStyles.Number, inv, out var prijs);
+            DateOnly? dag = DateOnly.TryParseExact(datum, "yyyy-MM-dd", inv, System.Globalization.DateTimeStyles.None, out var d) ? d : null;
+            // "2026/001", "2026-001" en "2026 001" zijn hetzelfde nummer.
+            static string Kaal(string? s) => new string((s ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+            var gezocht = Kaal(nummer);
+
+            var bestaand = await _db.IncommingInvoices.AsNoTracking()
+                .Where(i => i.CompanyId == leverancier || (i.Contract != null && i.Contract.CompanyId == leverancier))
+                .Select(i => new
+                {
+                    i.ExternalId,
+                    i.Price,
+                    i.Date,
+                    Project = i.Project != null ? i.Project.ProjectName : i.Contract != null ? i.Contract.Project.ProjectName : null,
+                })
+                .ToListAsync(ct);
+
+            var nl = System.Globalization.CultureInfo.GetCultureInfo("nl-BE");
+            var treffers = bestaand
+                .Select(i => new { i, Nummer = gezocht.Length > 0 && Kaal(i.ExternalId) == gezocht, BedragEnDatum = prijs != 0m && i.Price == prijs && i.Date == dag })
+                .Where(x => x.Nummer || x.BedragEnDatum)
+                .OrderByDescending(x => x.Nummer).ThenByDescending(x => x.i.Date)
+                .Take(3)
+                .Select(x => $"{(string.IsNullOrWhiteSpace(x.i.ExternalId) ? "zonder nummer" : x.i.ExternalId)} van {x.i.Date.ToString("dd/MM/yyyy", inv)}, € {x.i.Price.ToString("N2", nl)}"
+                    + (string.IsNullOrWhiteSpace(x.i.Project) ? "" : $" ({x.i.Project})")
+                    + (x.Nummer ? " · zelfde factuurnummer" : " · zelfde bedrag en datum"))
+                .ToList();
+            return Json(new { treffers });
+        }
+
+        /// <summary>
         /// Inhoudingsplicht van de gekozen leverancier (of de leverancier van het gekozen contract) in het factuurformulier:
         /// zodra er een aannemer gekozen is, toont de pagina het resultaat. Een nog geldige controle wordt hergebruikt, anders wordt de RSZ bevraagd.
         /// </summary>

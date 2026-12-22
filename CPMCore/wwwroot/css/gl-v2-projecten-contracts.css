@@ -49,6 +49,18 @@
 .gl-v2-pc-supplier-sub { font: 450 10.5px var(--gl-v2-font-sans); color: var(--gl-v2-muted); }
 .gl-v2-pc-empty { color: var(--gl-v2-muted-light); }
 
+/* Meldingen per leverancier: één icoon (met aantal vanaf twee), de lijst verschijnt bij hover of focus. */
+.gl-v2-pc-alerts {
+    flex: none; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 6px;
+    border: 0; border-radius: 11px; cursor: help;
+    background: #FBF6EC; color: var(--gl-v2-warning); font: 600 11px var(--gl-v2-font-sans);
+}
+.gl-v2-pc-alerts i { font-size: 15px; }
+.gl-v2-pc-alerts.is-urgent { background: var(--gl-v2-warning); color: #fff; }
+/* De tooltip hangt aan <body>, dus buiten .gl-v2: geen --gl-v2-* variabelen hier. */
+.gl-v2-pc-alert-tip .tooltip-inner { max-width: 340px; text-align: left; white-space: pre-line; }
+.gl-v2-pc-m-alerts { margin-top: 8px; text-decoration: none; }
+
 .gl-v2-pc-invoiced { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .gl-v2-pc-invoiced-track { width: 72px; height: 4px; border-radius: 2px; background: var(--gl-v2-neutral-tint); display: block; overflow: hidden; }
 .gl-v2-pc-invoiced-fill { display: block; height: 4px; background: var(--gl-v2-primary); }

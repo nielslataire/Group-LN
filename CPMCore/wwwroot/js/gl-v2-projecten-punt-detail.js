@@ -7,6 +7,26 @@
     function $(s, c) { return (c || document).querySelector(s); }
     function modal(id) { var m = document.getElementById(id); return m && window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(m) : null; }
 
+    // Van welke pagina kwam je? Terug (pijl) en Verwijderen gaan daarheen. Bewaard per punt, want na een statuswissel of
+    // bericht herlaadt de pagina en is de verwijzende pagina het punt zelf.
+    (function () {
+        var key = "gl-pd-terug-" + root.dataset.projectId + "-" + root.dataset.issueId, back = null;
+        try {
+            var ref = document.referrer ? new URL(document.referrer) : null;
+            if (ref && ref.origin === window.location.origin && ref.pathname.toLowerCase() !== window.location.pathname.toLowerCase()
+                && !/\/(account|create|edit)(\/|$)/i.test(ref.pathname)) window.sessionStorage.setItem(key, ref.pathname + ref.search);
+            back = window.sessionStorage.getItem(key);
+        } catch (e) { /* geen sessionStorage: de standaard (puntenlijst) blijft */ }
+        if (!back) return;
+        document.querySelectorAll("#gl-v2-topbar-back-link, .gl-v2-topbar-pin-back").forEach(function (a) { a.setAttribute("href", back); });
+        var form = $("#pd-delete-modal form");
+        if (form) {
+            var input = document.createElement("input");
+            input.type = "hidden"; input.name = "returnUrl"; input.value = back;
+            form.appendChild(input);
+        }
+    })();
+
     function postStatus(status, comment) {
         var f = $("#pd-status-form"); if (!f) return;
         $("#pd-status-value").value = status; $("#pd-status-comment").value = comment || "";

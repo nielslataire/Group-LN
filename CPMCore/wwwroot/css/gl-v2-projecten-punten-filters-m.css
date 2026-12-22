@@ -1,0 +1,102 @@
+/* gl-v2 — Punten · Lijst op gsm (design-handoff "CRM Punten op plan", punt 70n, zoals 64c/64d): zoekveld 44 + filterknop in de plakkende
+   gereedschapsband (.gl-v2-m-tool uit mobile-components.css), statuspillen, tellerregel, zoekmodus, filterblad en een lijst in één kaart.
+   Pagina-CSS laadt vóór shell.css: waar een shell-regel overstemd wordt staat .gl-v2 (of #gl-v2-pt-root) extra in de selector. */
+
+/* Alles hieronder bestaat enkel op gsm */
+.gl-v2-ptm-sheet, .gl-v2-ptm-backdrop, .gl-v2-ptm-plan { display: none; }
+
+@media (max-width: 767.98px) {
+    /* Eén tabbalk: de projectsecties (Punten actief). De tweede balk Lijst | Op plan valt weg, "Op plan" zit in de topbar. */
+    .gl-v2-content > .gl-v2-tabbar:not(.gl-v2-pm-tabs) { display: none; }
+    .gl-v2 .gl-v2-ptm-plan { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; box-sizing: border-box; flex: none; border: 1px solid rgba(255, 255, 255, .35); border-radius: 50%; color: #fff; font-size: 17px; text-decoration: none; }
+
+    #gl-v2-pt-root { gap: 0; }
+    .gl-v2 #gl-v2-pt-root > .gl-v2-toolbar-card.gl-v2-filters-card { display: none; }
+
+    /* gereedschapsband: zoekveld + filterknop, daaronder de pillen */
+    .gl-v2-ptm-row { display: flex; align-items: center; gap: 8px; }
+    .gl-v2-ptm-row .gl-v2-m-search { flex: 1; min-width: 0; }
+    .gl-v2-m-search input::-webkit-search-cancel-button { display: none; }
+    .gl-v2-ptm-fb { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--gl-v2-bg, #F2F5EF); box-shadow: inset 0 0 0 1px rgba(44, 59, 42, .12); color: var(--gl-v2-ink, #2C3B2A); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+    .gl-v2-ptm-fb.is-on { background: var(--gl-v2-primary, #00532D); box-shadow: none; color: #fff; }
+    .gl-v2-ptm-fb em { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #C9A96E; color: #1F2A1E; font: 700 10.5px var(--gl-v2-font-sans); font-style: normal; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--gl-v2-surface, #fff); }
+    .gl-v2-ptm-fb em[hidden] { display: none; }
+    .gl-v2-ptm-tool.is-searching .gl-v2-ptm-fb { display: none; }
+    /* tijdens het zoeken wijkt ook de snelactiebalk voor het toetsenbord */
+    body.gl-v2-searching .gl-v2 .gl-v2-mobile-quickactions { display: none; }
+
+    .gl-v2-pill .gl-v2-ptm-dot { width: 8px; height: 8px; border-radius: 4px; flex: none; display: inline-block; margin-right: 6px; }
+    .gl-v2-pill.is-red { border-color: #D9A5A5; color: var(--gl-v2-danger, #8B2A2A); }
+    .gl-v2-pill.is-red.is-active { background: var(--gl-v2-danger, #8B2A2A); border-color: var(--gl-v2-danger, #8B2A2A); color: #fff; }
+    /* actieve filters als pillen met × */
+    .gl-v2-pill.is-x { padding-right: 6px; background: #E4EEDD; border-color: #A9C79F; color: #24502E; }
+    .gl-v2-pill.is-x .gl-v2-ptm-px { width: 22px; height: 22px; border-radius: 11px; background: rgba(0, 83, 45, .12); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; margin-left: 6px; }
+
+    /* tellerregel: "21 open punten" + Sorteren, of "1 van 34 punten" + Alles wissen */
+    .gl-v2-ptm-countwrap { margin-top: -6px; position: relative; }
+    .gl-v2-ptm-countwrap .gl-v2-m-countline { padding: 0 4px; }
+    .gl-v2-ptm-act { border: 0; background: none; padding: 4px 0 4px 8px; font: 600 12.5px var(--gl-v2-font-sans); letter-spacing: 0; text-transform: none; color: var(--gl-v2-primary, #00532D); cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+    .gl-v2-ptm-act[hidden] { display: none; }
+    .gl-v2-ptm-act i { font-size: 11px; }
+    #gl-v2-pt-root { margin-top: -4px; }
+
+    /* de lijst: één kaart met scheidingslijnen, zoekterm goud gemarkeerd */
+    .gl-v2-pt-cards { gap: 0; padding-bottom: 0; background: var(--gl-v2-surface, #fff); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 83, 45, .05), 0 10px 24px -22px rgba(44, 59, 42, .5); }
+    .gl-v2-pt-cm { border: 0; border-top: 1px solid rgba(44, 59, 42, .07); border-radius: 0; box-shadow: none; padding: 11px 10px 11px 12px; }
+    .gl-v2-pt-cm:first-child { border-top: 0; }
+    .gl-v2-pt-cm-thumb { border-radius: 10px; background: #EEF1EC; }
+    .gl-v2-pt-cm-due { display: inline-flex; align-items: center; gap: 4px; }
+    .gl-v2-pt-cm-due i { font-size: 13px; }
+    .gl-v2-pt-cm-body mark { background: #F6EEDC; color: inherit; border-radius: 3px; padding: 0 1px; }
+    .gl-v2-pt-cards-empty { margin: 0; padding: 28px 16px; }
+
+    /* ── filterblad (van onderen) ── */
+    .gl-v2 .gl-v2-ptm-backdrop { display: block; position: fixed; inset: 0; z-index: 3000; background: rgba(31, 42, 30, .45); }
+    .gl-v2-ptm-backdrop[hidden], .gl-v2-ptm-sheet[hidden] { display: none !important; }
+    .gl-v2 .gl-v2-ptm-sheet { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; z-index: 3001; max-height: 90vh; min-height: 56vh; background: var(--gl-v2-surface, #fff); border-radius: 20px 20px 0 0; box-shadow: 0 -12px 40px -16px rgba(0, 0, 0, .35); font-family: var(--gl-v2-font-sans); color: var(--gl-v2-ink, #2C3B2A); }
+    .gl-v2-ptm-grab { flex: none; width: 38px; height: 5px; border-radius: 3px; background: #D3D8D0; margin: 8px auto 4px; }
+    .gl-v2-ptm-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 16px 10px; }
+    .gl-v2-ptm-head b { flex: 1; font: 600 18px var(--gl-v2-font-sans); }
+    .gl-v2-ptm-hb { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 18px; background: #EEF1EC; color: var(--gl-v2-ink, #2C3B2A); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; }
+    .gl-v2-ptm-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .gl-v2-ptm-sec { padding: 6px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .gl-v2-ptm-k { display: flex; align-items: center; font: 600 10.5px var(--gl-v2-font-sans); letter-spacing: .1em; color: #7a8a78; }
+    .gl-v2-ptm-k button { margin-left: auto; letter-spacing: 0; font: 600 12.5px var(--gl-v2-font-sans); color: var(--gl-v2-primary, #00532D); border: 0; background: none; padding: 0; cursor: pointer; }
+    /* status: 2 × 4 gelijke tegels */
+    .gl-v2-ptm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .gl-v2-ptm-t { position: relative; display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 12px; border: 0; border-radius: 12px; background: #F6F8F4; box-shadow: inset 0 0 0 1px rgba(44, 59, 42, .08); font: 500 13.5px var(--gl-v2-font-sans); color: var(--gl-v2-ink, #2C3B2A); white-space: nowrap; text-align: left; cursor: pointer; }
+    .gl-v2-ptm-t > i { width: 9px; height: 9px; border-radius: 5px; flex: none; }
+    .gl-v2-ptm-t > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .gl-v2-ptm-t > b { font: 600 13px 'IBM Plex Mono', monospace; color: #7a8a78; }
+    .gl-v2-ptm-t.is-on { background: var(--gl-v2-surface, #fff); box-shadow: inset 0 0 0 1.5px var(--gl-v2-primary, #00532D), 0 6px 14px -10px rgba(0, 83, 45, .5); font-weight: 600; }
+    .gl-v2-ptm-t.is-on > b { color: var(--gl-v2-primary, #00532D); }
+    .gl-v2-ptm-t.is-zero { color: #9aa898; }
+    .gl-v2-ptm-t.is-zero > i { opacity: .4; }
+    .gl-v2-ptm-ck { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 9px; background: var(--gl-v2-primary, #00532D); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; box-shadow: 0 0 0 2px var(--gl-v2-surface, #fff); }
+    .gl-v2-ptm-ck i { width: auto; height: auto; border-radius: 0; background: none; }
+    /* verfijnen: lijst met de keuze rechts; tweede niveau gebruikt dezelfde rijen met een vinkvak */
+    .gl-v2-ptm-grp { border-radius: 14px; background: #F6F8F4; box-shadow: inset 0 0 0 1px rgba(44, 59, 42, .08); overflow: hidden; }
+    .gl-v2-ptm-gr { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 12px 0 14px; border: 0; border-top: 1px solid rgba(44, 59, 42, .07); background: transparent; font: 500 15px var(--gl-v2-font-sans); color: var(--gl-v2-ink, #2C3B2A); text-align: left; cursor: pointer; }
+    .gl-v2-ptm-gr:first-child { border-top: 0; }
+    .gl-v2-ptm-gr[hidden] { display: none; }
+    .gl-v2-ptm-gr .ico { width: 30px; height: 30px; border-radius: 9px; background: var(--gl-v2-surface, #fff); box-shadow: inset 0 0 0 1px rgba(44, 59, 42, .1); display: flex; align-items: center; justify-content: center; flex: none; font-size: 16px; }
+    .gl-v2-ptm-gr .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gl-v2-ptm-gr .l.is-it { font-style: italic; }
+    .gl-v2-ptm-gr .v { font: 600 14px var(--gl-v2-font-sans); color: var(--gl-v2-primary, #00532D); max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gl-v2-ptm-gr .v.n { color: #7a8a78; font-weight: 450; }
+    .gl-v2-ptm-gr > i { font-size: 14px; color: #7a8a78; flex: none; }
+    .gl-v2-ptm-gr .cb { width: 24px; height: 24px; border-radius: 7px; box-shadow: inset 0 0 0 2px #B5BFB2; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+    .gl-v2-ptm-gr .cb.on { background: var(--gl-v2-primary, #00532D); box-shadow: none; }
+    .gl-v2-ptm-ss { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--gl-v2-bg, #F2F5EF); box-shadow: inset 0 0 0 1px rgba(44, 59, 42, .12); color: #7a8a78; }
+    .gl-v2-ptm-ss:focus-within { background: var(--gl-v2-surface, #fff); box-shadow: inset 0 0 0 2px var(--gl-v2-primary, #00532D); color: var(--gl-v2-ink, #2C3B2A); }
+    .gl-v2-ptm-ss input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 450 16px var(--gl-v2-font-sans); color: var(--gl-v2-ink, #2C3B2A); -webkit-appearance: none; appearance: none; }
+    .gl-v2-ptm-ss input::-webkit-search-cancel-button { display: none; }
+    /* sorteren als schakelaar */
+    .gl-v2-ptm-seg { display: flex; background: #EEF1EC; border-radius: 11px; padding: 3px; }
+    .gl-v2-ptm-seg button { flex: 1; height: 36px; border: 0; border-radius: 9px; background: transparent; font: 500 13.5px var(--gl-v2-font-sans); color: #4A5B48; cursor: pointer; }
+    .gl-v2-ptm-seg button.is-on { background: var(--gl-v2-surface, #fff); color: var(--gl-v2-ink, #2C3B2A); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+    .gl-v2-ptm-foot { flex: none; display: flex; gap: 10px; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); border-top: 1px solid rgba(44, 59, 42, .08); }
+    .gl-v2-ptm-foot button { height: 50px; border: 0; border-radius: 12px; font: 600 15px var(--gl-v2-font-sans); cursor: pointer; }
+    .gl-v2-ptm-foot .is-s { padding: 0 18px; background: var(--gl-v2-surface, #fff); color: var(--gl-v2-ink, #2C3B2A); box-shadow: inset 0 0 0 1px rgba(44, 59, 42, .2); }
+    .gl-v2-ptm-foot .is-p { flex: 1; background: var(--gl-v2-primary, #00532D); color: #fff; }
+}
