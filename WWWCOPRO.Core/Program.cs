@@ -1,11 +1,27 @@
 using System.Globalization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using DALCore.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+
+// Gegevenslaag: dezelfde Core-services als CPMCore (DALCore + ServiceCore), enkel wat de publieke site nodig heeft
+var connection = builder.Configuration.GetConnectionString("testdbSql")
+    ?? throw new InvalidOperationException("ConnectionStrings:testdbSql ontbreekt (user secrets lokaal, appsettings.Production.json op de server).");
+builder.Services.AddDbContext<cpmRunningContext>(options =>
+    options.UseSqlServer(
+        connection,
+        sql => sql.CommandTimeout(5000)
+            .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+builder.Services.AddScoped<DALCore.UnitOfWorkCore>();
+builder.Services.AddScoped<FacadeCore.IProjectService, ServiceCore.ProjectService>();
+builder.Services.AddScoped<FacadeCore.IUnitService, ServiceCore.UnitService>();
+builder.Services.AddScoped<FacadeCore.ICompanyService, ServiceCore.CompanyService>();
+builder.Services.AddSingleton<FacadeCore.IRouteService>(ServiceCore.NullRouteService.Instance);
 builder.Services.AddRouting(o => o.LowercaseUrls = true);
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -65,6 +81,26 @@ foreach (var folder in new[] { "Content", "Fonts", "Scripts", "Vendor" })
 app.UseRouting();
 
 app.MapControllers();
+
+// Tijdelijk (stap 2): controle dat de gegevenslaag werkt. Enkel in Development, wordt later verwijderd.
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/_debug/db", (FacadeCore.IProjectService projects, FacadeCore.IUnitService units, FacadeCore.ICompanyService companies) =>
+    {
+        var list = projects.GetProjectsForList(BOCore.ProjectType.Woonproject);
+        var first = list.Values?.FirstOrDefault();
+        var bySlug = first is null ? null : projects.GetProjectBySlug(first.Slug ?? "");
+        var company = companies.GetCompanyByID(1);
+        return Results.Json(new
+        {
+            woonprojecten = list.Values?.Count ?? 0,
+            eerste = first?.Name,
+            slug = first?.Slug,
+            opSlugGevonden = bySlug?.Value?.Id,
+            bedrijf1 = company.Value?.Bedrijfsnaam
+        });
+    });
+}
 
 // Tijdelijk (stap 1): startpagina wordt vervangen door HomeController in stap 3
 app.MapGet("/", () => Results.Text("WWWCOPRO.Core - in opbouw", "text/plain"));

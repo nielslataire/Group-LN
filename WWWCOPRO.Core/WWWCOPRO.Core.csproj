@@ -8,6 +8,13 @@
     <UserSecretsId>b3c6a7e0-5d0e-4a39-9a4d-2f7a1c0e9c11</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\BOCore\BOCore.vbproj" />
+    <ProjectReference Include="..\DALCore\DALCore.csproj" />
+    <ProjectReference Include="..\FacadeCore\FacadeCore.csproj" />
+    <ProjectReference Include="..\ServiceCore\ServiceCore.csproj" />
+  </ItemGroup>
+
   <!--
     Statische bestanden (Content, Fonts, Scripts, Vendor) staan nog in het oude project WWWCOPRO en
     worden hier NIET gekopieerd: lokaal worden ze rechtstreeks uit de oude map geserveerd (zie Program.cs),

@@ -375,3 +375,4 @@ FodyWeavers.xsd
 /.claude/settings.local.json
 /CPMCore/appsettings.Development.json
 /Storage/appsettings.Production.json
+/WWWCOPRO.Core/appsettings.Production.json
