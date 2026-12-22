@@ -374,3 +374,4 @@ FodyWeavers.xsd
 /.claude/settings.json
 /.claude/settings.local.json
 /CPMCore/appsettings.Development.json
+/Storage/appsettings.Production.json

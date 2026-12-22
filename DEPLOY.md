@@ -98,7 +98,7 @@ in `ZimmoCrawler.ExtractDomCardsAsync`):
 
 ```powershell
 # lokaal (vanaf je eigen IP)
-cd E:\TFS\GroupLN.MarketData.Worker\bin\Debug\net8.0
+cd E:\TFS\GroupLN.MarketData.Worker\bin\Debug\net10.0
 $env:DOTNET_ENVIRONMENT="Development"; dotnet GroupLN.MarketData.Worker.dll --zimmo-search-test --postcode 8000
 ```
 
