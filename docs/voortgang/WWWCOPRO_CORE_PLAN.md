@@ -1,0 +1,58 @@
+# WWWCOPRO naar .NET 10 (ASP.NET Core) - plan
+
+Beslissingen (Niels):
+- WWWCOPRO en WWWBCO blijven twee aparte apps (aparte sites in SmarterASP).
+- Bestaande URL's blijven exact gelijk.
+- Eerst WWWCOPRO, daarna WWWBCO (die krijgt later de layout van WWWCOPRO).
+- Terugweg: git-tag `websites-framework48-origineel`; oude projecten blijven onaangeroerd; nieuw project `WWWCOPRO.Core` (C#).
+
+## Omvang (huidige site)
+- 53 VB-bestanden, ~7.000 regels; 14 controllers (ProjectsController 1.323 r., BlogController 370, VacaturesController 366, ContactController 297)
+- 47 `.vbhtml` views -> `.cshtml` (C#); 1 extra area V2 (Home + _LayoutV2)
+- Modellen en readers in `Models/Projects` (~2.500 r.), grotendeels directe SQL (`SqlConnection`)
+- Oude laag: BO, DALNEW, Facade, Service (EF6, VB). Core-tegenhangers bestaan: BOCore, DALCore, ServiceCore (ProjectService, UnitService, CompanyService, VacatureService, BlogArtikelService, ...). Te controleren: bieden die alle methodes die de site gebruikt?
+
+## Wat verdwijnt of vervangen wordt
+| Nu | Straks |
+|---|---|
+| `Global.asax`, `Application_Start`, `Application_Error` | `Program.cs`, exception-handling middleware (log naar App_Data/app-error.txt behouden) |
+| RouteLocalization.Mvc + `RouteTranslations.vb` | attribute routes met de vertaalde paden letterlijk (zie URL-lijst) |
+| `BundleConfig` (System.Web.Optimization) | gewone `<link>/<script>`-tags of build-stap |
+| `Web.config` rewrite (https + www-redirect), httpErrors, webp MIME | middleware voor redirect (groupln.be -> https://www.groupln.be), `UseStatusCodePagesWithReExecute` voor 404/500, MIME-mapping |
+| `HttpContext.Current`, `Server.MapPath`, `HostingEnvironment` | `IHttpContextAccessor`, `IWebHostEnvironment` |
+| `ConfigurationManager.AppSettings` + `*.secrets.config` | `IConfiguration` + user secrets lokaal / `appsettings.Production.json` (gitignored) of omgevingsvariabelen op de server |
+| `SmtpMailHelper` (System.Net.Mail) | blijft werken in Core (SmtpClient), eventueel later MailKit |
+| Postal.Mvc5 / RazorEngine voor mails | views renderen naar string via `IRazorViewEngine` (vervanger van `ViewRenderHelper`) |
+| Owin/Identity/Web API-pakketten | geen (niet gebruikt voor publieke site) |
+| ReCaptchaV2 validator (WebClient) | `HttpClient` |
+| `Html.Img`, `Html.Paragraphs`, `Html.SafeHtml`... (Helpers/Extensions.vb) | `HtmlHelper`-extensions of tag helpers in C# |
+
+## Publieke URL's die exact moeten blijven
+Home: `/`, `/welkom`, `/Home`, `/Home/Index`
+Projecten: `/woonprojecten`, `/woonprojecten/{slug}`, `/commerciele-projecten`, `/commerciele-projecten/{slug}`, `/Projects/{id?}`, `/Projects/ProjectBySlug/{slug}` (legacy), `/projectpagina-v4/{slug?}`, `/Projects/Inschrijving/{slug}` (GET+POST)
+Realisaties: `/realisaties/{id}`, `/realisaties/{slug}`, `/References/{id?}`, `/References/ReferenceBySlug/{slug}`
+Overig: `/over-ons`, `/AboutUs`, `/over-ons-nieuw`, `/projectbegeleiding`, `/grond-of-pand-aanbieden`, `/team`, `/Team`, `/ons-team`, `/contacteer-ons`, `/Contact`, `/Contact/Send`, `/Contact/GrondAanbieden`, `/Verzenden`, `/Blog`, `/Nieuws`, `/Blog/{slug}`, `/Nieuws/{slug}`, `/vacatures`, `/vacatures/{slug}`, `/vacatures/{slug}/solliciteren` (POST), `/privacybeleid`, `/cookiebeleid`, `/algemene-voorwaarden`, `/cookie-consent-event` (POST), `/sitemap.xml`, `/error/404`, `/error/500`, `/robots.txt`
+Fallback: conventionele route `{controller}/{action}/{id}` (Home/Index) moet blijven werken.
+Hoofdletters: `LowercaseUrls = true` in de huidige site; in Core `RouteOptions.LowercaseUrls = true` en routes zijn niet hoofdlettergevoelig.
+Controle: 301-redirects en vertaalde paden vergelijken met een URL-lijst oud vs nieuw (script).
+
+## Voorgestelde volgorde
+1. Skelet `WWWCOPRO.Core` (C#, net10.0): Program.cs, configuratie, statische bestanden (Content, Fonts, Scripts, Vendor, Uploads), HTTPS/www-redirect, foutpagina's, MIME webp.
+2. Dataverbinding: ProjectService/UnitService/CompanyService/VacatureService/BlogArtikelService uit ServiceCore via DI + de SQL-readers (Models/Projects/*Reader) overnemen.
+3. Layout (`_Layout`, 459 r.) + Home + Legal + AboutUs + Team + Error (eenvoudige pagina's, URL-test).
+4. Projecten (Index, Detail, v4, Inschrijving, modals), Realisaties, Sitemap.
+5. Formulieren: Contact, Nieuwsbrief, Vacatures/solliciteren (reCAPTCHA, antiforgery, mails via view-naar-string).
+6. Blog, CookieConsent, area V2.
+7. Vergelijkingstest oud vs nieuw (URL-lijst, SEO-tags, structured data, sitemap, formulieren) op testsubdomein.
+8. Omschakeling in SmarterASP; oude map en tag blijven als terugweg.
+
+## Risico's
+- Vertaalde routes en SEO: URL-lijst hierboven is de checklist.
+- ProjectsController (1.323 r.) heeft veel logica; stap 4 is de grootste.
+- Cookies/consent en reCAPTCHA-gedrag moeten functioneel gelijk blijven.
+- Ongeverifieerd: welke service-methodes de site precies aanroept en of ServiceCore die levert (eerste taak bij stap 2).
+- Hosting: SmarterASP moet .NET 10 voor deze sites kunnen draaien (CPMCore draait al zo, dus ok), aparte site per domein met eigen publicatiemap.
+
+## Voortgang
+- Stap 1 gebouwd (22/12/2026): `WWWCOPRO.Core` in Copro.sln. Program.cs met nl-BE, https/www-redirect, 404/500-pagina's (logt naar App_Data/app-error.txt), webp-MIME, forwarded headers. Statische mappen Content/Fonts/Scripts/Vendor worden lokaal uit het oude project geserveerd en bij publiceren naar wwwroot gezet (niet gekopieerd in git). Startpagina `/` is een tijdelijke placeholder. Lokaal getest: statische bestanden, robots.txt, 404-pagina, redirect groupln.be; publish OK. Niet getest: echte onverwachte fout via UseExceptionHandler.
+- Nog niet gedaan: geheimen/connection strings in user secrets van het nieuwe project (stap 2).
