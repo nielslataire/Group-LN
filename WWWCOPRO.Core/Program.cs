@@ -63,7 +63,7 @@ app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.Use(async (context, next) =>
 {
     var host = context.Request.Host.Host;
-    var local = host is "localhost" or "127.0.0.1";
+    var local = host is "localhost" or "127.0.0.1" || app.Configuration.GetValue<bool>("SkipCanonicalRedirect");
     if (!local && (!context.Request.IsHttps || host.Equals("groupln.be", StringComparison.OrdinalIgnoreCase)))
     {
         var target = "https://www.groupln.be" + context.Request.PathBase + context.Request.Path + context.Request.QueryString;
