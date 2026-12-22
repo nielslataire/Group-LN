@@ -121,7 +121,7 @@
 @section PageMeta {
     @if (Model.Projects.Any())
     {
-        <script type="application/ld+json">@Html.Raw(_itemListJson)</script>
+        <!script type="application/ld+json">@Html.Raw(_itemListJson)</!script>
     }
 }
 @section PageStyle {

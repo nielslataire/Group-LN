@@ -80,3 +80,10 @@ Verschil met live: Core-formulieren zonder antiforgery-token behalve Vacatures; 
 Gebouwd: BlogController (/blog, /blog/{slug}, ?prev=PreviewToken, /nieuws → 301 /blog), Models/Blog, Views/Blog (Index, Artikel incl. JSON-LD via System.Text.Json en "ontdek meer"-kaarten). Alle 8 gepubliceerde artikels vergeleken met live: enkel witruimte/entiteiten, prijsnotatie bewust op "." gezet (ICU nl-BE geeft anders een niet-brekende spatie).
 Bewust niet overgenomen: area V2 (/v2, noindex-preview die live bovendien de gewone homepage toont), Shared/_ValidationSummary (nergens gebruikt), Helpers/LatestNews (ongebruikt). Cookie-consent zit in de layout.
 Niet getest: het contactformulier in het artikel (post naar /verzenden → echte mail).
+
+## Stap 7 – vergelijking oud/nieuw (22/12/2026, lokaal tegenover live)
+Scripts: tools/compare_site.py (status, redirect, title, description, canonical, robots, h1/JSON-LD/og-aantal over 116 URL's: vaste lijst + live sitemap), tools/compare_bodies.py (genormaliseerde body per pagina), losse extra-URL-controle (hoofdletters, slash, legacy-routes).
+Resultaat: 109/116 identiek; de rest zijn redirect-bodies of verbeteringen (/Home, /Home/Index en GET /Newsletter geven live een 500, Core een 301/404).
+Gevonden en opgelost: JSON-LD ItemList op /woonprojecten werd door de ScriptTagHelper stuk-gecodeerd (`ld&#x2B;json`) → `<!script>`; team/stefanie.jpeg stond enkel op de server, niet in de repo (nu toegevoegd).
+Bodies: enige structurele verschil is dat de gebundelde vendor/js-bundles nu losse bestanden zijn. Alle 79 lokale assets uit 89 pagina's geven 200 (enkel /Content/img/grondverwerving/hero.jpg ontbreekt, ook live).
+Nog te doen vóór omschakeling: formulieren door Niels getest (echte mails), WWWCOPRO.Core publish + appsettings.Production.json op de server, back-up, stap 8.
