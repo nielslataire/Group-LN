@@ -1,7 +1,7 @@
 """Vergelijkt de genormaliseerde <body> (live vs core) voor alle sitemap-URL's + hoofdpagina's; toont het aantal verschillende regels.
 Entiteiten (&#233; vs é) en witruimte worden genormaliseerd."""
 import re, sys, html, difflib, urllib.request, urllib.parse
-CORE="http://127.0.0.1:5188"; LIVE="https://www.groupln.be"
+CORE=sys.argv[2] if len(sys.argv)>2 else "http://127.0.0.1:5188"; LIVE=sys.argv[3] if len(sys.argv)>3 else "https://www.groupln.be"
 def fetch(u):
     try: return urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=40).read().decode("utf-8","replace")
     except Exception as e: return ""
