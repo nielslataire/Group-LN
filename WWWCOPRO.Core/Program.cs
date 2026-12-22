@@ -62,11 +62,19 @@ app.UseStatusCodePagesWithReExecute("/error/{0}");
 // groupln.be en http -> https://www.groupln.be (niet voor lokale ontwikkeling), zoals de rewrite-regels in Web.config
 app.Use(async (context, next) =>
 {
+    // Controle-URL (nooit doorgestuurd): toont of de nieuwe site draait en of de redirect aan staat.
+    if (context.Request.Path.Equals("/_core-ping", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.ContentType = "text/plain";
+        await context.Response.WriteAsync("WWWCOPRO.Core | skipRedirect=" + app.Configuration.GetValue<bool>("SkipCanonicalRedirect") + " | env=" + app.Environment.EnvironmentName + " | https=" + context.Request.IsHttps + " | host=" + context.Request.Host.Host);
+        return;
+    }
     var host = context.Request.Host.Host;
     var local = host is "localhost" or "127.0.0.1" || app.Configuration.GetValue<bool>("SkipCanonicalRedirect");
     if (!local && (!context.Request.IsHttps || host.Equals("groupln.be", StringComparison.OrdinalIgnoreCase)))
     {
         var target = "https://www.groupln.be" + context.Request.PathBase + context.Request.Path + context.Request.QueryString;
+        context.Response.Headers["X-Redirect-By"] = "WWWCOPRO.Core";
         context.Response.Redirect(target, permanent: true);
         return;
     }
