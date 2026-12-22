@@ -1,151 +1,73 @@
+@model IReadOnlyList<WWWCOPRO.Models.Team.TeamGroep>
 @{
     ViewData["Title"] = "Ons team | Group LN";
     ViewData["MetaDescription"] = "Maak kennis met het team van Group LN: de mensen achter onze woonprojecten, met jarenlange ervaring in projectontwikkeling en bouwcoördinatie in Vlaanderen.";
 }
-<section class="page-header page-header-light">
+@section PageStyle {
+    <link rel="stylesheet" href="~/Content/home-sections.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/about.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/team.css" asp-append-version="true" />
+}
+<section class="about-hero team-hero">
     <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <h1>Ons <strong>Team</strong></h1>
-            </div>
+        <div class="about-hero-inner">
+            <p class="about-hero-kicker">Ons team</p>
+            <h1 class="about-hero-title">De mensen achter onze woonprojecten</h1>
+            <p class="about-hero-text">We zijn een klein team met korte lijnen. U belt of mailt rechtstreeks met de persoon die u nodig hebt.</p>
         </div>
     </div>
 </section>
 
-<div class="container">
-    <div class="row">
-        <div class="col-md-6">
-            <span class="thumb-info thumb-info-side-image thumb-info-no-zoom mb-xl">
-                <span class="thumb-info-side-image-wrapper p-none hidden-xs">
-                    <img src="@Url.Content("~/content/img/team/ignace.jpg")" class="img-responsive" alt="Group LN - Ignace Lataire" style="width: 195px;">
-                </span>
-                <span class="thumb-info-caption">
-                    <span class="thumb-info-caption-text">
-                        <h2 class="text-semibold mb-xs mt-xs">Ignace <strong>Lataire</strong></h2>
-                        <div class="heading heading-border heading-bottom-border">
-                            <h5 class="heading-primary">Bestuurder</h5>
-                        </div>
-
-                        <i class="fa fa-phone"></i> <strong>&nbsp;&nbsp;&nbsp;Telefoon : </strong> +32 (0)495 29 81 53<br />
-                        <i class="fa fa-envelope"></i><strong>&nbsp;&nbsp;&nbsp;Email : </strong><a href="mailto:ignace.lataire@groupln.be"> ignace.lataire@groupln.be</a>
-
-                    </span>
-                </span>
-            </span>
-        </div>
-        <div class="col-md-6">
-            <span class="thumb-info thumb-info-side-image thumb-info-no-zoom mb-xl">
-                <span class="thumb-info-side-image-wrapper p-none hidden-xs">
-                    <img src="@Url.Content("~/content/img/team/nele.jpg")" class="img-responsive" alt="Group LN - Nele Lataire" style="width: 195px;">
-                </span>
-                <span class="thumb-info-caption">
-                    <span class="thumb-info-caption-text">
-                        <h2 class="text-semibold mb-xs mt-xs">Nele <strong>Lataire</strong></h2>
-                        <div class="heading heading-border heading-bottom-border">
-                            <h5 class="heading-primary">Bestuurder</h5>
-                        </div>
-
-                        <i class="fa fa-phone"></i> <strong>&nbsp;&nbsp;&nbsp;Telefoon : </strong> +32 (0)495 29 81 56<br />
-                        <i class="fa fa-envelope"></i><strong>&nbsp;&nbsp;&nbsp;Email : </strong><a href="mailto:nele.lataire@groupln.be"> nele.lataire@groupln.be</a>
-
-                    </span>
-                </span>
-            </span>
-        </div>
-        
-
-        </div>
-    <div class="row">
-        <div class="col-md-6">
-            <span class="thumb-info thumb-info-side-image thumb-info-no-zoom mb-xl">
-                <span class="thumb-info-side-image-wrapper p-none hidden-xs">
-                    <img src="@Url.Content("~/content/img/team/niels.jpg")" class="img-responsive" alt="Group LN - Niels Lataire" style="width: 195px;">
-                </span>
-                <span class="thumb-info-caption">
-                    <span class="thumb-info-caption-text">
-                        <h2 class="text-semibold mb-xs mt-xs">Niels <strong>Lataire</strong></h2>
-                        <div class="heading heading-border heading-bottom-border">
-                            <h5 class="heading-primary">Bestuurder</h5>
-                        </div>
-
-                        <i class="fa fa-phone"></i> <strong>&nbsp;&nbsp;&nbsp;Telefoon : </strong> +32 (0)495 29 81 52<br />
-                        <i class="fa fa-envelope"></i><strong>&nbsp;&nbsp;&nbsp;Email : </strong><a href="mailto:niels.lataire@groupln.be"> niels.lataire@groupln.be</a>
-
-                    </span>
-                </span>
-            </span>
-        </div>
-        <div class="col-md-6">
-            <span class="thumb-info thumb-info-side-image thumb-info-no-zoom mb-xl">
-                <span class="thumb-info-side-image-wrapper p-none hidden-xs">
-                    <img src="@Url.Content("~/content/img/team/nico.jpg")" class="img-responsive" alt="Group LN - Nico Decuyper" style="width: 195px;">
-                </span>
-                <span class="thumb-info-caption">
-                    <span class="thumb-info-caption-text">
-                        <h2 class="text-semibold mb-xs mt-xs">Nico <strong>Decuyper</strong></h2>
-                        <div class="heading heading-border heading-bottom-border">
-                            <h5 class="heading-primary">Project Manager</h5>
-                        </div>
-
-                        <i class="fa fa-phone"></i> <strong>&nbsp;&nbsp;&nbsp;Telefoon : </strong> +32 (0)496 25 23 38<br />
-                        <i class="fa fa-envelope"></i><strong>&nbsp;&nbsp;&nbsp;Email : </strong><a href="mailto:nico.decuyper@groupln.be"> nico.decuyper@groupln.be</a>
-
-                    </span>
-                </span>
-            </span>
-        </div>
-        
-    </div>
-    
-    <div class="row">
-        <div class="col-md-6">
-            <span class="thumb-info thumb-info-side-image thumb-info-no-zoom mb-xl ">
-                <span class="thumb-info-side-image-wrapper p-none hidden-xs">
-                    <img src="@Url.Content("~/content/img/team/sheila.jpg")" class="img-responsive" alt="Group LN - Sheila Toussaint" style="width: 195px;">
-                </span>
-                <span class="thumb-info-caption">
-                    <span class="thumb-info-caption-text">
-                        <h2 class="text-semibold mb-xs mt-xs">Sheila <strong>Toussaint</strong></h2>
-                        <div class="heading heading-border heading-bottom-border">
-                            <h5 class="heading-primary">Administratie - Boekhouding</h5>
-                        </div>
-
-                        <i class="fa fa-phone"></i> <strong>&nbsp;&nbsp;&nbsp;Telefoon : </strong> +32 (0)9 223 03 27<br />
-                        <i class="fa fa-envelope"></i><strong>&nbsp;&nbsp;&nbsp;Email : </strong><a href="mailto:sheila@groupln.be"> sheila@groupln.be</a>
-
-                    </span>
-                </span>
-            </span>
-        </div>
-        <div class="col-md-6">
-            <span class="thumb-info thumb-info-side-image thumb-info-no-zoom mb-xl">
-                <span class="thumb-info-side-image-wrapper p-none hidden-xs">
-                    <img src="@Url.Content("~/content/img/team/stefanie.jpeg")" class="img-responsive" alt="Group LN - Stefanie De Smul" style="width: 195px;">
-                </span>
-                <span class="thumb-info-caption">
-                    <span class="thumb-info-caption-text">
-                        <h2 class="text-semibold mb-xs mt-xs">Stefanie <strong>De Smul</strong></h2>
-                        <div class="heading heading-border heading-bottom-border">
-                            <h5 class="heading-primary">Projectvoorbereider</h5>
-                        </div>
-
-
-                        <i class="fa fa-envelope"></i><strong>&nbsp;&nbsp;&nbsp;Email : </strong><a href="mailto:stefanie@groupln.be"> stefanie@groupln.be</a>
-
-                    </span>
-                </span>
-            </span>
-        </div>
-        
-    </div>
-
+<div class="team-lijst">
+    @foreach (var groep in Model)
+    {
+        <section class="team-groep">
+            <div class="container">
+                <h2 class="team-groep-titel">@groep.Titel</h2>
+                <ul class="team-grid">
+                    @foreach (var lid in groep.Leden)
+                    {
+                        <li class="team-lid reveal">
+                            <div class="team-media" data-team-media>
+                                <img class="team-still" src="@Url.Content(lid.StillUrl)" alt="@lid.Naam" width="400" height="500" decoding="async" />
+                                @if (lid.VideoUrl != null)
+                                {
+                                    <video class="team-video" src="@Url.Content(lid.VideoUrl)" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+                                    @* Zichtbaar gemaakt door team.js: zonder JavaScript blijft de still staan. *@
+                                    <button type="button" class="team-play" data-naam="@lid.Voornaam" aria-label="Speel de video van @lid.Voornaam af" hidden>
+                                        <span class="team-play-icoon" aria-hidden="true"><i class="fa fa-play"></i></span>
+                                    </button>
+                                }
+                            </div>
+                            <h3 class="team-naam">@lid.Naam</h3>
+                            <p class="team-functie">@lid.Functie</p>
+                            <p class="team-omschrijving">@lid.Omschrijving</p>
+                            <ul class="team-contact">
+                                <li><a href="mailto:@lid.Email"><i class="fa fa-envelope" aria-hidden="true"></i>@lid.Email</a></li>
+                                @if (lid.Telefoon != null)
+                                {
+                                    <li><a href="tel:@lid.TelefoonLink"><i class="fa fa-phone" aria-hidden="true"></i>@lid.Telefoon</a></li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </section>
+    }
 </div>
 
-@section scripts {
-    <script>
-        $(document).ready(function () {
-            $('a[href="' + this.location.pathname + '"]').parent().addClass('active');
-        });
+<section class="about-eind-cta on-white">
+    <div class="container reveal">
+        <h2>Niet zeker bij wie u moet zijn?</h2>
+        <p>Bel naar ons kantoor op <a class="team-kantoor" href="tel:+3292164950">+32 (0)9 216 49 50</a> of stuur een bericht. Wij brengen u bij de juiste persoon.</p>
+        <div class="about-cta-actions">
+            <a class="cta-btn" href="/contacteer-ons">Contacteer ons <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="about-btn" href="/vacatures">Werken bij Group LN <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+    </div>
+</section>
 
-    </script>
+@section scripts {
+    <script src="~/Scripts/team.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,204 @@
+/* ================================================
+   Team — portretten met still, video bij hover.
+   Laad samen met home-sections.css en about.css.
+   ================================================ */
+.about-hero.team-hero {
+    min-height: 0;
+    padding-bottom: 64px;
+}
+
+.team-lijst {
+    padding: 72px 0 96px;
+    background: var(--mist, #F2F5EF);
+}
+.team-groep + .team-groep {
+    margin-top: 72px;
+}
+
+.team-groep .team-groep-titel {
+    margin: 0 0 32px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border, rgba(0, 83, 45, 0.10));
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--groen-diep, #2C3B2A);
+}
+
+.team-grid,
+.team-contact {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 48px 32px;
+}
+
+/* --- Still en video --- */
+.team-media {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    margin-bottom: 20px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--groen-licht, #D6E5CC);
+}
+.team-still,
+.team-video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+/* De stills staan in zwart-wit; de video brengt de persoon in kleur tot leven. */
+.team-still {
+    filter: grayscale(1);
+}
+.team-video {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+/* Pas tonen als er echt beeld speelt, zodat er nooit een zwart vlak flitst. */
+.team-media.speelt .team-video {
+    opacity: 1;
+}
+
+/* De knop bedekt het hele beeld: tikken op een telefoon, Enter op een toetsenbord. */
+.team-play {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.team-play[hidden] {
+    display: none;
+}
+.team-play:focus-visible {
+    outline: 3px solid var(--color-cta, #C9A96E) !important;
+    outline-offset: -3px;
+    box-shadow: none !important;
+}
+.team-play-icoon {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(0, 61, 33, 0.82);
+    color: #fff;
+    font-size: 14px;
+    transition: opacity 0.35s ease;
+}
+.team-play-icoon .fa-play {
+    margin-left: 3px;
+}
+.team-media.speelt .team-play-icoon {
+    opacity: 0;
+}
+
+/* --- Gegevens --- */
+.team-lid .team-naam {
+    margin: 0 0 4px;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--groen-diep, #2C3B2A);
+}
+.team-lid .team-functie {
+    margin: 0 0 12px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--color-primary, #00532D);
+}
+.team-lid .team-omschrijving {
+    margin: 0 0 12px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--tekst-sub, #5A6B58);
+}
+.team-contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    color: var(--groen-diep, #2C3B2A);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.team-contact a:hover {
+    color: var(--color-primary, #00532D);
+    text-decoration: underline;
+}
+.team-contact .fa {
+    flex: 0 0 26px;
+    color: var(--color-primary, #00532D);
+}
+
+.team-kantoor {
+    color: var(--color-primary, #00532D);
+    white-space: nowrap;
+}
+
+/* --- Responsive --- */
+/* Drie kolommen tot op tablet, want elke groep telt drie personen. */
+@media (max-width: 991px) {
+    .team-grid {
+        gap: 40px 20px;
+    }
+    .team-contact a {
+        font-size: 14px;
+    }
+    .team-contact .fa {
+        flex-basis: 22px;
+    }
+}
+@media (max-width: 767px) {
+    .team-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .about-hero.team-hero {
+        padding-bottom: 48px;
+    }
+    .team-lijst {
+        padding: 48px 0 64px;
+    }
+    .team-groep + .team-groep {
+        margin-top: 56px;
+    }
+}
+@media (max-width: 576px) {
+    .team-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .team-video,
+    .team-play-icoon {
+        transition: none;
+    }
+}
