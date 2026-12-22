@@ -313,6 +313,7 @@
                     <p class="artikel-contact-sub">Laat je gegevens achter en we contacteren je snel — vrijblijvend.</p>
                 </div>
                 <form id="blogContactForm" class="artikel-contact-form" novalidate>
+                    @Html.AntiForgeryToken()
                     <input type="hidden" name="artikelTitel" value="@Model.Titel" />
                     <div style="position:absolute;left:-9999px;top:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
                         <input type="text" name="website_url" id="bc_hp" tabindex="-1" autocomplete="off" value="" />
