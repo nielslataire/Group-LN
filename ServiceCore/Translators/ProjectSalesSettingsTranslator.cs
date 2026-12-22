@@ -39,7 +39,7 @@ namespace ServiceCore.Translators
             var iban = _entity.BankAccountNumber ?? _entity.BankAccount?.Iban;
             if (!string.IsNullOrWhiteSpace(iban))
                 bo.BankAccountNumber = iban;
-            bo.RegistrationType = (RegistrationType)_entity.RegistrationType;
+            bo.RegistrationType = (RegistrationType)(_entity.RegistrationType ?? 0);
             if (_entity.SurveyorCost is not null)
                 bo.SurveyorCost = _entity.SurveyorCost;
             if (_entity.ParcelCost is not null)
