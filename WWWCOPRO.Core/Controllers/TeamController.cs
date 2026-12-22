@@ -15,8 +15,7 @@ public class TeamController : Controller
     public IActionResult Index()
     {
         ViewData["HeroHeader"] = true;
-        ViewData["StickyStartAt"] = 60;
-        return View(TeamLijst.Groepen.Select(g => g with { Leden = g.Leden.Select(MetMedia).ToList() }).ToList());
+        return View(TeamLijst.Leden.Select(MetMedia).ToList());
     }
 
     // Oude URL (/ons-team) permanent doorsturen naar /team

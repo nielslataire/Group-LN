@@ -1,4 +1,4 @@
-@model IReadOnlyList<WWWCOPRO.Models.Team.TeamGroep>
+@model IReadOnlyList<WWWCOPRO.Models.Team.TeamLid>
 @{
     ViewData["Title"] = "Ons team | Group LN";
     ViewData["MetaDescription"] = "Maak kennis met het team van Group LN: de mensen achter onze woonprojecten, met jarenlange ervaring in projectontwikkeling en bouwcoördinatie in Vlaanderen.";
@@ -8,58 +8,67 @@
     <link rel="stylesheet" href="~/Content/about.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Content/team.css" asp-append-version="true" />
 }
-<section class="about-hero team-hero">
-    <div class="container">
-        <div class="about-hero-inner">
-            <p class="about-hero-kicker">Ons team</p>
-            <h1 class="about-hero-title">De mensen achter onze woonprojecten</h1>
-            <p class="about-hero-text">We zijn een klein team met korte lijnen. U belt of mailt rechtstreeks met de persoon die u nodig hebt.</p>
+@* Het team als appartementsgebouw: elk raam is een persoon, de bellen links horen bij de ramen.
+   Zonder JavaScript blijven alle teksten en stills gewoon zichtbaar. *@
+<section class="gevel" id="gevel">
+    <div class="container gevel-inner">
+        <div class="gevel-intro">
+            <p class="gevel-kicker">Ons team</p>
+            <h1 class="gevel-titel">Bel gerust aan</h1>
+            <p class="gevel-tekst">We zijn een familiebedrijf. Achter elk raam zit iemand die mee aan uw thuis bouwt.</p>
         </div>
+
+        <div class="bellen">
+            <p class="bellen-kop" aria-hidden="true">Group LN</p>
+            <ul class="bellen-lijst">
+                @foreach (var lid in Model)
+                {
+                    <li>
+                        <button type="button" class="bel" data-lid="@lid.Sleutel" aria-label="Bel aan bij @lid.Naam">
+                            <span>@lid.Naam</span>
+                            <span class="bel-knop" aria-hidden="true"></span>
+                        </button>
+                    </li>
+                }
+            </ul>
+            <div class="bellen-scherm" aria-live="polite">
+                @foreach (var lid in Model)
+                {
+                    <p class="bellen-tekst" data-info="@lid.Sleutel">@lid.Tekst</p>
+                }
+            </div>
+        </div>
+
+        <ul class="gebouw">
+            @foreach (var lid in Model)
+            {
+                <li class="woning" data-lid="@lid.Sleutel">
+                    <div class="raam">
+                        <img class="raam-still" src="@Url.Content(lid.StillUrl)" alt="@lid.Naam" width="400" height="500" decoding="async" />
+                        @if (lid.VideoUrl != null)
+                        {
+                            <video class="raam-video" src="@Url.Content(lid.VideoUrl)" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+                        }
+                        <button type="button" class="raam-knop" aria-label="@(lid.VideoUrl != null ? "Speel of stop de video van " + lid.Voornaam : "Meer over " + lid.Voornaam)">
+                            @if (lid.VideoUrl != null)
+                            {
+                                <span class="raam-play" aria-hidden="true"><i class="fa fa-play"></i></span>
+                            }
+                        </button>
+                    </div>
+                    <h2 class="woning-naam">@lid.Naam</h2>
+                    <p class="woning-functie">@lid.Functie</p>
+                    <p class="woning-tekst">@lid.Tekst</p>
+                    <a class="woning-mail" href="mailto:@lid.Email" title="@lid.Email">Mail @lid.Voornaam</a>
+                </li>
+            }
+        </ul>
     </div>
 </section>
 
-<div class="team-lijst">
-    @foreach (var groep in Model)
-    {
-        <section class="team-groep">
-            <div class="container">
-                <h2 class="team-groep-titel">@groep.Titel</h2>
-                <ul class="team-grid">
-                    @foreach (var lid in groep.Leden)
-                    {
-                        <li class="team-lid reveal">
-                            <div class="team-media" data-team-media>
-                                <img class="team-still" src="@Url.Content(lid.StillUrl)" alt="@lid.Naam" width="400" height="500" decoding="async" />
-                                @if (lid.VideoUrl != null)
-                                {
-                                    <video class="team-video" src="@Url.Content(lid.VideoUrl)" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
-                                    @* Zichtbaar gemaakt door team.js: zonder JavaScript blijft de still staan. *@
-                                    <button type="button" class="team-play" data-naam="@lid.Voornaam" aria-label="Speel de video van @lid.Voornaam af" hidden>
-                                        <span class="team-play-icoon" aria-hidden="true"><i class="fa fa-play"></i></span>
-                                    </button>
-                                }
-                            </div>
-                            <h3 class="team-naam">@lid.Naam</h3>
-                            <p class="team-functie">@lid.Functie</p>
-                            <p class="team-omschrijving">@lid.Omschrijving</p>
-                            <ul class="team-contact">
-                                <li><a href="mailto:@lid.Email"><i class="fa fa-envelope" aria-hidden="true"></i>@lid.Email</a></li>
-                                @if (lid.Telefoon != null)
-                                {
-                                    <li><a href="tel:@lid.TelefoonLink"><i class="fa fa-phone" aria-hidden="true"></i>@lid.Telefoon</a></li>
-                                }
-                            </ul>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </section>
-    }
-</div>
-
-<section class="about-eind-cta on-white">
+<section class="about-eind-cta">
     <div class="container reveal">
-        <h2>Niet zeker bij wie u moet zijn?</h2>
+        <h2>Niet zeker bij wie u moet aanbellen?</h2>
         <p>Bel naar ons kantoor op <a class="team-kantoor" href="tel:+3292164950">+32 (0)9 216 49 50</a> of stuur een bericht. Wij brengen u bij de juiste persoon.</p>
         <div class="about-cta-actions">
             <a class="cta-btn" href="/contacteer-ons">Contacteer ons <i class="fa fa-arrow-right" aria-hidden="true"></i></a>

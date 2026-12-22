@@ -1,80 +1,201 @@
 /* ================================================
-   Team — portretten met still, video bij hover.
+   Team — het team als appartementsgebouw bij valavond.
+   Elk raam is een persoon; hover, tik of bel aan en het licht
+   gaat aan en de video speelt.
    Laad samen met home-sections.css en about.css.
    ================================================ */
-.about-hero.team-hero {
-    min-height: 0;
-    padding-bottom: 64px;
+.gevel {
+    --muur: #0A3521;
+    --plaat: #1D5A3C;
+    --licht: var(--color-cta, #C9A96E);
+    position: relative;
+    padding: 148px 0 0;
+    background: linear-gradient(180deg, #002B17 0%, var(--color-primary-dark, #003D21) 35%, #0E6340 100%);
+    color: #fff;
+}
+.gevel-inner {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 64px;
+}
+/* Bootstrap 3 zet clearfix-pseudo's op .container; in een grid worden dat extra cellen. */
+.gevel-inner::before,
+.gevel-inner::after {
+    display: none !important;
 }
 
-.team-lijst {
-    padding: 72px 0 96px;
-    background: var(--mist, #F2F5EF);
+/* --- Titel --- */
+.gevel .gevel-kicker {
+    margin: 0 0 14px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--licht);
 }
-.team-groep + .team-groep {
-    margin-top: 72px;
-}
-
-.team-groep .team-groep-titel {
-    margin: 0 0 32px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border, rgba(0, 83, 45, 0.10));
+.gevel .gevel-titel {
+    margin: 0 0 14px;
     font-family: var(--font-serif);
     font-weight: 500;
-    font-size: 26px;
-    line-height: 1.2;
+    font-size: 46px;
+    line-height: 1.12;
     letter-spacing: normal;
-    text-transform: none;
-    color: var(--groen-diep, #2C3B2A);
+    color: #fff;
+}
+.gevel .gevel-tekst {
+    margin: 0 0 32px;
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.85);
 }
 
-.team-grid,
-.team-contact {
+/* --- Bellenbord --- */
+.bellen {
+    grid-column: 1;
+    align-self: start;
+    margin-bottom: 64px;
+    padding: 20px 24px 24px;
+    border: 1px solid rgba(201, 169, 110, 0.45);
+    border-radius: 8px;
+    background: rgba(0, 26, 14, 0.55);
+}
+.bellen .bellen-kop {
+    margin: 0 0 8px;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    line-height: 1.3;
+    color: #fff;
+}
+.bellen-lijst,
+.gebouw {
     margin: 0;
     padding: 0;
     list-style: none;
 }
-.team-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 48px 32px;
+.bellen-lijst li {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    text-align: left;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+}
+.bel-knop {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--licht);
+    border-radius: 50%;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.bel.is-aan {
+    color: #fff;
+    font-weight: 700;
+}
+.bel.is-aan .bel-knop {
+    background: var(--licht);
+    box-shadow: 0 0 14px rgba(201, 169, 110, 0.7);
+}
+.bellen-scherm {
+    min-height: 154px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bellen-tekst[hidden] {
+    display: none;
+}
+.bellen .bellen-tekst {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    line-height: 1.5;
+    color: #fff;
 }
 
-/* --- Still en video --- */
-.team-media {
+/* --- Gebouw: elke rij is een verdieping op een vloerplaat --- */
+.gebouw {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: relative;
+    background: var(--muur);
+    border-top: 12px solid var(--plaat);
+}
+/* Dakrand die iets uitkraagt. */
+.gebouw::before {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: -14px;
+    right: -14px;
+    height: 12px;
+    background: var(--plaat);
+}
+.woning {
+    padding: 28px 22px 20px;
+    border-bottom: 8px solid var(--plaat);
+}
+
+/* --- Raam --- */
+.raam {
     position: relative;
     aspect-ratio: 4 / 5;
-    margin-bottom: 20px;
     overflow: hidden;
-    border-radius: 6px;
-    background: var(--groen-licht, #D6E5CC);
+    border: 5px solid #001A0E;
+    background: #001A0E;
+    transition: box-shadow 0.4s ease, border-color 0.4s ease;
 }
-.team-still,
-.team-video {
+.raam-still,
+.raam-video {
     position: absolute;
     inset: 0;
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: 0 !important;
 }
-/* De stills staan in zwart-wit; de video brengt de persoon in kleur tot leven. */
-.team-still {
-    filter: grayscale(1);
+/* Licht uit: zwart-wit en gedempt, maar het gezicht blijft herkenbaar. */
+.raam-still {
+    filter: grayscale(1) brightness(0.8);
+    transition: filter 0.4s ease;
 }
-.team-video {
+.raam-video {
     opacity: 0;
     transition: opacity 0.35s ease;
 }
+/* Licht aan. */
+.woning.is-aan .raam {
+    border-color: var(--licht);
+    box-shadow: 0 0 44px rgba(201, 169, 110, 0.5);
+}
+.woning.is-aan .raam-still {
+    filter: grayscale(1) sepia(0.28) brightness(1.06);
+}
 /* Pas tonen als er echt beeld speelt, zodat er nooit een zwart vlak flitst. */
-.team-media.speelt .team-video {
+.woning.speelt .raam-video {
     opacity: 1;
 }
 
-/* De knop bedekt het hele beeld: tikken op een telefoon, Enter op een toetsenbord. */
-.team-play {
+/* De knop bedekt het hele raam. */
+.raam-knop {
     position: absolute;
     inset: 0;
+    z-index: 1;
     width: 100%;
     height: 100%;
     padding: 0;
@@ -82,123 +203,147 @@
     background: transparent;
     cursor: pointer;
 }
-.team-play[hidden] {
-    display: none;
-}
-.team-play:focus-visible {
-    outline: 3px solid var(--color-cta, #C9A96E) !important;
-    outline-offset: -3px;
+.raam-knop:focus-visible {
+    outline: 3px solid #fff !important;
+    outline-offset: -6px;
     box-shadow: none !important;
 }
-.team-play-icoon {
+.raam-play {
     position: absolute;
-    right: 16px;
-    bottom: 16px;
+    right: 10px;
+    bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    background: rgba(0, 61, 33, 0.82);
+    background: rgba(0, 26, 14, 0.8);
     color: #fff;
-    font-size: 14px;
-    transition: opacity 0.35s ease;
+    font-size: 12px;
+    transition: opacity 0.3s ease;
 }
-.team-play-icoon .fa-play {
-    margin-left: 3px;
+.raam-play .fa-play {
+    margin-left: 2px;
 }
-.team-media.speelt .team-play-icoon {
+.woning.speelt .raam-play {
     opacity: 0;
 }
 
-/* --- Gegevens --- */
-.team-lid .team-naam {
-    margin: 0 0 4px;
+/* --- Naam onder het raam --- */
+.woning .woning-naam {
+    margin: 14px 0 2px;
     font-family: var(--font-serif);
     font-weight: 500;
-    font-size: 24px;
-    line-height: 1.25;
+    font-size: 19px;
+    line-height: 1.3;
     letter-spacing: normal;
     text-transform: none;
-    color: var(--groen-diep, #2C3B2A);
+    color: #fff;
 }
-.team-lid .team-functie {
-    margin: 0 0 12px;
+.woning .woning-functie {
+    margin: 0;
     font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.78);
+}
+/* Op desktop staat deze tekst op het bellenbord. */
+.woning .woning-tekst {
+    display: none;
+    margin: 8px 0 0;
+    font-family: var(--font-serif);
     font-size: 15px;
-    font-weight: 700;
     line-height: 1.5;
-    color: var(--color-primary, #00532D);
+    color: #fff;
 }
-.team-lid .team-omschrijving {
-    margin: 0 0 12px;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    line-height: 1.6;
-    color: var(--tekst-sub, #5A6B58);
-}
-.team-contact a {
+.woning .woning-mail {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
     font-family: var(--font-sans);
-    font-size: 15px;
-    color: var(--groen-diep, #2C3B2A);
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-.team-contact a:hover {
-    color: var(--color-primary, #00532D);
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
     text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.4);
+    text-underline-offset: 4px;
 }
-.team-contact .fa {
-    flex: 0 0 26px;
-    color: var(--color-primary, #00532D);
+.woning .woning-mail:hover {
+    color: #fff;
+    text-decoration-color: currentColor;
 }
-
 .team-kantoor {
     color: var(--color-primary, #00532D);
     white-space: nowrap;
 }
 
-/* --- Responsive --- */
-/* Drie kolommen tot op tablet, want elke groep telt drie personen. */
+@media (max-width: 1199px) {
+    .gevel-inner {
+        grid-template-columns: 270px minmax(0, 1fr);
+        column-gap: 40px;
+    }
+    .bellen {
+        padding: 16px 18px 20px;
+    }
+}
+
+/* --- Tablet en gsm: de ramen zijn de bellen, de tekst staat onder elk raam. --- */
 @media (max-width: 991px) {
-    .team-grid {
-        gap: 40px 20px;
+    .gevel {
+        padding-top: 128px;
     }
-    .team-contact a {
-        font-size: 14px;
+    .gevel-inner {
+        display: block;
     }
-    .team-contact .fa {
-        flex-basis: 22px;
+    .gevel .gevel-tekst {
+        margin-bottom: 40px;
+    }
+    .bellen {
+        display: none;
+    }
+    .gebouw {
+        margin: 0 14px;
+    }
+    .woning .woning-tekst {
+        display: block;
     }
 }
 @media (max-width: 767px) {
-    .team-grid {
+    .gevel {
+        padding-top: 116px;
+    }
+    .gevel .gevel-titel {
+        font-size: 36px;
+    }
+    .gevel .gevel-tekst {
+        font-size: 16px;
+    }
+    .gebouw {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 0;
     }
-    .about-hero.team-hero {
-        padding-bottom: 48px;
+    .gebouw::before {
+        left: -8px;
+        right: -8px;
     }
-    .team-lijst {
-        padding: 48px 0 64px;
+    .woning {
+        padding: 16px 11px 10px;
     }
-    .team-groep + .team-groep {
-        margin-top: 56px;
+    .raam {
+        border-width: 4px;
     }
-}
-@media (max-width: 576px) {
-    .team-grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 40px;
+    .woning .woning-naam {
+        font-size: 17px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .team-video,
-    .team-play-icoon {
+    .raam,
+    .raam-still,
+    .raam-video,
+    .raam-play,
+    .bel-knop {
         transition: none;
     }
 }
