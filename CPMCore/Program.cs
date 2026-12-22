@@ -37,7 +37,7 @@ using ServiceCore.Issues;
 using ServiceCore.Stubs;
 using SmartBreadcrumbs;
 using SmartBreadcrumbs.Extensions;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Globalization;
 using System.IO;
 using System.Net.Http.Headers;
