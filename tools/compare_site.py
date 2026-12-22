@@ -1,12 +1,15 @@
 """Vergelijkt live site en WWWCOPRO.Core (lokaal) over een URL-lijst: status, redirect, <title>, meta description,
 canonical, robots, h1-aantal, JSON-LD-aantal, og:*-tags. Enkel GET's.
 Gebruik: PYTHONIOENCODING=utf-8 python tools/compare_site.py [http://127.0.0.1:5188] [https://www.groupln.be]"""
-import re, sys, urllib.request, urllib.error, urllib.parse, html
+import ssl, os, re, sys, urllib.request, urllib.error, urllib.parse, html
 CORE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5188"
 LIVE = sys.argv[2] if len(sys.argv) > 2 else "https://www.groupln.be"
 class NoRedir(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
-op = urllib.request.build_opener(NoRedir)
+CTX = ssl.create_default_context()
+if os.environ.get("INSECURE") == "1":  # certificaatfouten negeren (enkel voor een testsite)
+    CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
+op = urllib.request.build_opener(NoRedir, urllib.request.HTTPSHandler(context=CTX))
 def get(base, path):
     req = urllib.request.Request(base + path, headers={"User-Agent": "Mozilla/5.0 compare"})
     try:
@@ -14,7 +17,7 @@ def get(base, path):
     except urllib.error.HTTPError as e:
         return e.code, e.headers, e.read()
     except Exception as e:
-        return 0, {}, str(e).encode()
+        print("  FOUT bij", base + path, "->", e); return 0, {}, str(e).encode()
 def tag(t, pat): m = re.search(pat, t, re.S | re.I); return html.unescape(m.group(1).strip()) if m else None
 def info(base, path):
     st, h, body = get(base, path)

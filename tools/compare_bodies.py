@@ -1,9 +1,12 @@
 """Vergelijkt de genormaliseerde <body> (live vs core) voor alle sitemap-URL's + hoofdpagina's; toont het aantal verschillende regels.
 Entiteiten (&#233; vs é) en witruimte worden genormaliseerd."""
-import re, sys, html, difflib, urllib.request, urllib.parse
+import ssl, os, re, sys, html, difflib, urllib.request, urllib.parse
 CORE=sys.argv[2] if len(sys.argv)>2 else "http://127.0.0.1:5188"; LIVE=sys.argv[3] if len(sys.argv)>3 else "https://www.groupln.be"
+CTX = ssl.create_default_context()
+if os.environ.get("INSECURE") == "1":
+    CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
 def fetch(u):
-    try: return urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=40).read().decode("utf-8","replace")
+    try: return urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=40,context=CTX).read().decode("utf-8","replace")
     except Exception as e: return ""
 def norm(t):
     m=re.search(r"<body[^>]*>(.*)</body>",t,flags=re.S|re.I); b=m.group(1) if m else t
