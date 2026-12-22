@@ -12,14 +12,14 @@ Terugweg: tag `websites-framework48-origineel` + de oude site blijft ongewijzigd
 ```powershell
 cd E:\TFS
 git checkout websites-core
-dotnet publish WWWCOPRO.Core -c Release -o C:\BUILDWWW
+dotnet publish WWWCOPRO.Core -c Release -o E:\BUILDWWW
 ```
 - Resultaat ≈ 420 MB (waarvan 204 MB `wwwroot\Content`: beelden/video's). Bevat `web.config` (in-process, `dotnet .\WWWCOPRO.Core.dll`).
 - Alle Views zitten gecompileerd in de dll; er is geen Views-map.
 - Optioneel de mappen `runtimes\linux-*`, `osx-*`, `win-arm64`, `win-x86` weglaten bij upload (enkel `win-x64` en `win` nodig).
 
 ## 2. Configuratie op de server (`appsettings.Production.json`, niet in git)
-Naast de publish-map aanmaken, met dezelfde waarden als in de oude `Web.config`/appSettings van WWWCOPRO:
+Lokaal staat dit bestand al in `WWWCOPRO.Core\appsettings.Production.json` (gitignored, gemaakt uit de user-secrets) en wordt automatisch meegepubliceerd naar `E:\BUILDWWW`. Inhoud: dezelfde waarden als in de oude `Web.config`/appSettings van WWWCOPRO:
 ```json
 {
   "ConnectionStrings": { "testdbSql": "<zelfde als oude site>" },
