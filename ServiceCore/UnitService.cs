@@ -127,9 +127,15 @@ namespace ServiceCore
         {
             var response = new GetResponse<UnitWithDetailsBO>();
 
+            // De oude (EF6) service haalde type, afwerkingsopties en bouwwaarden via lazy loading op; hier expliciet.
             var query = _uow.Units.GetNoTracking()
                 .Where(m => m.ProjectId == projectId)
-                .Include(m => m.UnitRooms);
+                .Include(m => m.Type)
+                .Include(m => m.UnitRooms)
+                .Include(m => m.UnitConstructionValue)
+                .Include(m => m.UnitFinishingOption)
+                    .ThenInclude(o => o.UnitConstructionValue)
+                .AsSplitQuery();
 
             foreach (var e in query)
             {
@@ -137,6 +143,28 @@ namespace ServiceCore
                 var err = UnitTranslator.TranslateEntityToBO(e, bo);
                 if (err == ErrorCode.Success)
                 {
+                    // ClientAccountId rechtstreeks (de vertaler leest het via de ClientAccount-navigatie, die hier niet geladen is)
+                    bo.ClientAccountId = e.ClientAccountId;
+                    // Enkel de bouwwaarden die niet bij een afwerkingsoptie horen; de opties zelf apart (zoals de oude site)
+                    bo.ConstructionValues = new List<UnitConstructionValueBO>();
+                    foreach (var cv in e.UnitConstructionValue.Where(cv => cv.FinishingOptionId == null))
+                    {
+                        var cvBo = new UnitConstructionValueBO();
+                        UnitConstructionValueTranslator.TranslateEntityToBO(cv, cvBo);
+                        bo.ConstructionValues.Add(cvBo);
+                    }
+                    foreach (var opt in e.UnitFinishingOption.OrderBy(o => o.SortOrder))
+                    {
+                        var optBo = new UnitFinishingOptionBO();
+                        if (UnitFinishingOptionTranslator.TranslateEntityToBO(opt, optBo) != ErrorCode.Success) continue;
+                        foreach (var cv in opt.UnitConstructionValue)
+                        {
+                            var cvBo = new UnitConstructionValueBO();
+                            UnitConstructionValueTranslator.TranslateEntityToBO(cv, cvBo);
+                            optBo.ConstructionValues.Add(cvBo);
+                        }
+                        bo.FinishingOptions.Add(optBo);
+                    }
                     foreach (var room in e.UnitRooms)
                     {
                         var roomBo = new RoomBO();

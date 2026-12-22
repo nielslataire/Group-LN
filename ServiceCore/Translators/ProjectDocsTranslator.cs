@@ -31,6 +31,7 @@ namespace ServiceCore.Translators
             // standaardwaarde van het VB-veld zelf (Private _type As ProjectDocType, geen initializer).
             bo.Type = (ProjectDocType)(_entity.Type ?? 0);
             bo.DocDate = _entity.Date;
+            bo.IsBrochure = _entity.IsBrochure;
 
             return ErrorCode.Success;
         }

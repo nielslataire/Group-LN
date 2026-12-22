@@ -1,0 +1,101 @@
+@model WWWCOPRO.ReferencesModel
+@{
+    ViewData["Title"] = "Realisaties | Group LN";
+    ViewData["MetaDescription"] = "Bekijk de gerealiseerde projecten van Group LN: opgeleverde appartementen, woningen en handelspanden in Vlaanderen, van ontwerp tot afwerking.";
+    
+}
+@section PageStyle {
+    <link rel="stylesheet" href="~/Content/real-estate.css" />
+}
+<section class="page-header page-header-light page-header-more-padding">
+
+    <div class="container reveal">
+        <div class="row">
+            <div class="col-md-12">
+                <h1>Realisaties</h1>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <div class="row">
+        <ul class="properties-listing sort-destination p-none">
+            @foreach (var group in Model.Projects.GroupBy(m => (m.DeliveryDate.HasValue ? m.DeliveryDate.Value.Year : 0)))
+            {
+            <text>
+                @foreach (var project in group)
+                {
+            <text>
+
+            <li class="col-md-4 col-sm-6 col-xs-12 p-md isotope-item reveal">
+                <div class="listing-item">
+                    <a href="@(Url.Action("ReferenceBySlug", "References", new { slug = project.Slug }))">
+                        @if (project.DefaultPicture.Name != null)
+                        {
+                            <text>
+                                <span class="thumb-info thumb-info-lighten">
+                                    <span class="thumb-info-wrapper m-none">
+                                        <img src="@Url.Content(Configuration["ImageWebURL"] + "pictures/447/" + project.DefaultPicture.Name)" class="img-responsive" alt="@((!string.IsNullOrWhiteSpace(project.DefaultPicture.Caption) ? project.DefaultPicture.Caption : project.Name))">
+                                        <span class="thumb-info-listing-type background-color-primary text-uppercase text-color-light font-weight-semibold p-xs pl-md pr-md">
+                                            @project.Postalcode.Gemeente
+                                        </span>
+                                        <span class="thumb-info-price background-color-secondary text-color-light text-md p-sm pl-md pr-md">
+                                            @project.Name
+                                            <i Class="fa fa-caret-right text-color-light pull-right"></i>
+                                        </span>
+
+                                        @if (project.DeliveryDate.HasValue)
+                                        {
+                                            <span Class="custom-thumb-info-title b-normal p-md">
+                                                <span Class="thumb-info-inner text-uppercase">Opgeleverd : @project.DeliveryDate.Value.Year</span>
+                                            </span>
+                                        }
+                                    </span>
+                                </span>
+                            </text>
+                        }
+                        else
+                        {
+                            <text>
+                                <span class="thumb-info thumb-info-no-borders thumb-info-lighten">
+                                    <span class="thumb-info-wrapper">
+                                        <img src="@Url.Content("~/content/img/no_image.jpg")" class="img-responsive" alt="@project.Name">
+                                        <span class="thumb-info-title">
+                                            <span class="thumb-info-inner">@project.Name</span>
+                                            <span class="thumb-info-type">@project.Postalcode.Gemeente</span>
+                                        </span>
+                                        <span class="thumb-info-action">
+                                            <span class="thumb-info-action-icon"><i class="fa fa-link"></i></span>
+                                        </span>
+                                    </span>
+                                </span>
+                            </text>
+                        }
+                    </a>
+                </div>
+            </li>
+
+            </text>
+}
+
+
+
+
+            </text>
+            }
+        </ul>
+
+
+
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(document).ready(function () {
+            $('a[href="' + this.location.pathname + '"]').parent().addClass('active');
+        });
+
+    </script>
+}

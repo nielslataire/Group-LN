@@ -21,6 +21,10 @@ builder.Services.AddDbContext<cpmRunningContext>(options =>
             .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<WWWCOPRO.ProjectPictureInfoReader>();
+builder.Services.AddSingleton<WWWCOPRO.ProjectPromoReader>();
+builder.Services.AddSingleton<WWWCOPRO.ProjectSlugHistoryReader>();
+builder.Services.AddSingleton<WWWCOPRO.ProjectWebsiteReader>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<WWWCOPRO.Services.HomeHeroService>();
 builder.Services.AddScoped<DALCore.UnitOfWorkCore>();
 builder.Services.AddScoped<FacadeCore.IProjectService, ServiceCore.ProjectService>();
@@ -36,6 +40,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 });
 
 var app = builder.Build();
+WWWCOPRO.PromoBadgeHtml.Accessor = app.Services.GetRequiredService<IHttpContextAccessor>();
 
 // Nederlands (Belgie) als vaste cultuur, zoals globalization in de oude Web.config
 var nlBe = new CultureInfo("nl-BE");

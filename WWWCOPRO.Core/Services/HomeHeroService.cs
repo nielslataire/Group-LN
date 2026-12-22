@@ -47,7 +47,7 @@ public class HomeHeroService
         try
         {
             var response = _projects.GetProjectsForList((ProjectType)0, 0, null, 0, true);
-            var projects = response.Success ? response.Values : new List<ProjectBO>();
+            var projects = response.Success ? response.Values.Where(p => p.IsPublished).ToList() : new List<ProjectBO>();
             projects = projects.Where(p => p.Status.Id != (int)ProjectStatusType.Opgeleverd && p.Status.Id != (int)ProjectStatusType.Stopgezet).ToList();
 
             var coordinationIds = GetCoordinationOnlyProjectIds();

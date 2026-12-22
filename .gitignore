@@ -376,3 +376,4 @@ FodyWeavers.xsd
 /CPMCore/appsettings.Development.json
 /Storage/appsettings.Production.json
 /WWWCOPRO.Core/appsettings.Production.json
+/WWWCOPRO.Core/App_Data/
