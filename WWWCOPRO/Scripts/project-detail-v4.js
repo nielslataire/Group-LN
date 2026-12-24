@@ -144,7 +144,8 @@
     }
     // Validatie "in de mate van het mogelijke": namen met letters, e-mail met geldig formaat + typfout-hint, Belgisch of internationaal nummer.
     var nameRe = /^[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ .'’-]*$/;
-    var typoDomains = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.be': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.be': 'hotmail.com', 'outlok.com': 'outlook.com', 'telenet.com': 'telenet.be', 'skynet.com': 'skynet.be', 'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com' };
+    // Typfout-hint: enkel een suggestie, nooit een blokkade. 'hotmail.be' en 'gmail.be' bestaan echt en staan er bewust niet in.
+    var typoDomains = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'outlok.com': 'outlook.com', 'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com' };
     function checkName(v, label) {
         v = v.trim();
         if (!v) { return label + ' is verplicht.'; }
@@ -156,15 +157,20 @@
         v = v.trim();
         if (!v) { return 'Je e-mailadres is verplicht.'; }
         if (/\s/.test(v) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || /\.\./.test(v) || /^\.|\.@|@\./.test(v)) { return 'Dit e-mailadres lijkt niet te kloppen.'; }
-        var dom = v.split('@')[1].toLowerCase();
-        if (typoDomains[dom]) { return 'Bedoelde je ' + v.split('@')[0] + '@' + typoDomains[dom] + '?'; }
         return '';
+    }
+    // Zachte suggestie bij een vermoedelijke typfout; blokkeert het verzenden nooit.
+    function emailSuggestion(v) {
+        v = (v || '').trim();
+        if (v.indexOf('@') < 1) { return ''; }
+        var dom = v.split('@')[1].toLowerCase();
+        return typoDomains[dom] ? 'Bedoelde je ' + v.split('@')[0] + '@' + typoDomains[dom] + '? Je kan je adres ook zo laten staan.' : '';
     }
     function checkPhone(v) {
         v = v.trim();
         if (!v) { return 'Je telefoonnummer is verplicht.'; }
         if (!/^[+\d][\d\s./()-]*$/.test(v)) { return 'Een telefoonnummer bevat enkel cijfers, spaties en een +.'; }
-        var d = v.replace(/[^\d+]/g, '');
+        var d = v.replace(/\(0\)/g, '').replace(/[^\d+]/g, '');
         if (/^(\+32|0032)/.test(d)) { d = '0' + d.replace(/^(\+32|0032)/, ''); }
         if (d.charAt(0) === '0') {
             var digits = d.length;
@@ -345,6 +351,13 @@
             planModal.form.elements.UnitId.value = id;
             var name = lot ? lot.name : 'deze woning';
             planModal.modal.querySelector('[data-plan-lot]').textContent = name;
+            // Visual van de woning als voorproefje (enkel als er een render is); het plan zelf komt per mail.
+            var thumb = planModal.modal.querySelector('[data-plan-thumb]');
+            if (thumb) {
+                var timg = thumb.querySelector('img');
+                if (lot && lot.renderUrl) { timg.src = lot.renderUrl; timg.alt = 'Render ' + name; thumb.removeAttribute('hidden'); }
+                else { timg.removeAttribute('src'); thumb.setAttribute('hidden', ''); }
+            }
             planModal.modal.querySelector('[data-plan-eyebrow]').textContent = 'Grondplan ' + name + ' · ' + D.project.name;
             planModal.open();
         }, true);
@@ -376,7 +389,7 @@
     }
     // Handmatig bladeren met de pijltjes: de gekozen foto blijft staan tot de scroll een andere sectie activeert
     var manualLayer = null;
-    var browsable = layers.filter(function (l) { return l.querySelector('img'); });
+    var browsable = layers.filter(function (l) { return l.querySelector('img') || l.hasAttribute('data-end-card'); });
     function applyMedia() {
         var target = manualLayer || layerFor(state.media);
         layers.forEach(function (l) { l.classList.toggle('is-active', l === target); });
@@ -673,9 +686,15 @@
     var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     function fieldError(input, msg) {
         var em = input.parentNode.querySelector('.pdv4-field-error');
+        // Zonder fout bij een e-mailveld: eventueel een niet-blokkerende suggestie tonen.
+        var hint = (!msg && /^email$/i.test(input.name || '')) ? emailSuggestion(input.value) : '';
         input.classList.toggle('has-error', !!msg);
         input.setAttribute('aria-invalid', msg ? 'true' : 'false');
-        if (em) { em.textContent = msg || ''; if (msg) { em.removeAttribute('hidden'); } else { em.setAttribute('hidden', ''); } }
+        if (em) {
+            em.textContent = msg || hint || '';
+            em.classList.toggle('is-hint', !msg && !!hint);
+            if (msg || hint) { em.removeAttribute('hidden'); } else { em.setAttribute('hidden', ''); }
+        }
     }
     function post(url, payload) {
         if (!url) { return Promise.resolve(); } // nog geen endpoint gekoppeld: enkel de bevestiging tonen
@@ -710,6 +729,12 @@
     function showFormError(el, msg) { if (!el) { return; } el.textContent = msg; el.removeAttribute('hidden'); }
 
     if (form) {
+        // Fout tonen zodra iemand een veld verlaat, niet pas bij het verzenden.
+        [['firstName', function (v) { return checkName(v, 'Je voornaam'); }], ['lastName', function (v) { return checkName(v, 'Je naam'); }], ['email', checkEmail], ['phone', checkPhone]].forEach(function (pair) {
+            var input = form.elements[pair[0]]; if (!input) { return; }
+            input.addEventListener('blur', function () { if (this.value.trim() || this.getAttribute('aria-invalid') === 'true') { fieldError(this, pair[1](this.value)); } });
+            input.addEventListener('input', function () { if (this.getAttribute('aria-invalid') === 'true') { fieldError(this, pair[1](this.value)); } });
+        });
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             // Zelfde validatie als de aanvraagmodals (checkName/checkEmail/checkPhone, incl.
@@ -819,7 +844,7 @@
         });
     })();
 
-    // Foto's op mobiel/tablet (≤999px): tik op een foto → schermvullend bekijken. Tik, ✕ of Escape sluit.
+    // Foto's in de tekst (mobiel, tablet en desktop): klik of tik op een foto → schermvullend bekijken. Tik, ✕ of Escape sluit.
     (function () {
         var box = null, imgEl = null, lastFocus = null;
         function isMobileView() { return mq('(max-width: 999px)'); }
@@ -863,7 +888,7 @@
         }
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
         document.addEventListener('click', function (e) {
-            if (!isMobileView() || !e.target.closest) { return; }
+            if (!e.target.closest) { return; }
             var img = null;
             var fig = e.target.closest('.pdv4-figure__img');
             if (fig) { img = fig.querySelector('img'); }

@@ -14,6 +14,7 @@ BEGIN
     CREATE TABLE [dbo].[ProjectBcoWebsite] (
         [ProjectId]      INT            NOT NULL,
         [BcoType]        NVARCHAR(20)   NULL,   -- nieuwbouw | meergezins | verkaveling | verbouwing
+        [Omvang]         NVARCHAR(100)  NULL,   -- eigen tekst, zoals '9 woningen'; leeg = de site telt de eenheden zelf (appartementen/woningen)
         [KorteZin]       NVARCHAR(200)  NULL,   -- hoogstens 120 tekens in het ontwerp
         [SeoTitle]       NVARCHAR(120)  NULL,   -- hoogstens 60 tekens
         [SeoDescription] NVARCHAR(300)  NULL,   -- hoogstens 155 tekens

@@ -463,6 +463,18 @@
                     (Id: "websiteSeoCard", Label: "SEO", Block: "")
                 };
             }
+            @if (project.Id > 0 && project.Builder?.ID == 1039)
+            {
+                <div class="gl-v2-section-card" id="websiteBcoCard">
+                    <div class="gl-v2-section-card-header">
+                        <span class="gl-v2-section-card-icon"><i class="ph ph-buildings" aria-hidden="true"></i></span>
+                        <h2 class="gl-v2-section-card-title">BCO-website</h2>
+                        <span class="gl-v2-field-divider"></span>
+                        <span class="gl-v2-section-card-desc">Bouwer van dit project is BCO: type, eigen teksten, werffase en verloop voor bouwenconstructie.be.</span>
+                        <a class="gl-v2-btn gl-v2-btn-secondary" href="@Url.Action("BcoWebsite", "Projecten", new { projectid = project.Id })">Openen</a>
+                    </div>
+                </div>
+            }
             <div class="web-layout" id="webLayout">
             <aside class="web-nav" aria-label="Onderdelen van de projectpagina">
                 <span class="web-nav-label">ONDERDELEN</span>

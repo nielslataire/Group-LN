@@ -124,9 +124,13 @@ public static class ProjectPageV4Provider
             foreach (var para in SplitParagraphs(plain)) b.Paragraphs.Add(para);
             if (m.Lots.Count > 0)
             {
-                b.Facts.Add(new V4Fact { Label = "Beschikbaar", Value = m.Lots.Count(l => l.Status == "Beschikbaar") + " van " + m.Lots.Count });
+                // Alles nog vrij: "5 woningen" i.p.v. "5 van 5" (dat leest als "nog niets verkocht")
+                var vrijAantal = m.Lots.Count(l => l.Status == "Beschikbaar");
+                b.Facts.Add(vrijAantal == m.Lots.Count
+                    ? new V4Fact { Label = "Woningen", Value = m.Lots.Count.ToString() }
+                    : new V4Fact { Label = "Beschikbaar", Value = vrijAantal + " van " + m.Lots.Count });
                 if (saleVisible && m.MinPrice.HasValue) b.Facts.Add(new V4Fact { Label = "Vanaf", Value = V4Format.Eur(m.MinPrice.Value) });
-                b.Facts.Add(new V4Fact { Label = "Bewoonbaar", Value = V4Format.Range(m.Lots.Select(l => (decimal)l.LivingArea), " m²") });
+                b.Facts.Add(new V4Fact { Label = "Oppervlakte", Value = V4Format.Range(m.Lots.Select(l => (decimal)l.LivingArea), " m²") });
             }
             if (hasWeb) b.Facts.AddRange(web.Kpis);
         }

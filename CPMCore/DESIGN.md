@@ -1089,6 +1089,17 @@ mirrors it directly rather than the mockup's own simplified 4-column LADEN demo.
     plain-.js file, same pattern already used for `deleteUrl`/`defaultBookyear`.
 
 ### Select / Dropdown
+
+> **Regel: elke keuzelijst in een formulier is een gl-v2-component, NOOIT een `<select>`.** Ook niet als
+> `<select class="gl-v2-field-input">` binnen `.gl-v2-field-box`: het veldcontract (`.gl-v2-field-box > .gl-v2-field-input`)
+> geldt voor tekst-, getal-, datum- en tekstvak-invoer, niet voor keuzelijsten. Een native `<select>` krijgt wel de rand van
+> het veld, maar de open lijst tekent de browser zelf (verkeerde lettertype, kleuren en rijhoogte). Kies:
+> - lijst uit code of database: `Html.PartialAsync("GlV2/_SelectList", new GlV2SelectListVm { Name, Label, Value, Items, Placeholder, EmptyText })`
+>   (voorbeeld: `Views/Account/MijnProfielV2.cshtml`; in een lus geef je `Id` mee);
+> - enum: `EditorFor` met `GlV2Select`;
+> - lange lijst of zoeken: `GlV2/_GlV2Combo` (zie "Keuzelijst met zoekveld en knop").
+> De hoogte volgt vanzelf `--gl-v2-field-h`. Een foto-, fase- of typelijst is dus gewoon een `_SelectList` met `GlV2SelectItem`s.
+
 Design-handoff optie 4h ("Dropdowns — gesloten veld, basis, met zoekveld, met 'nieuw item',
 telkens ook met icoon"). A generic, reusable component (`gl-v2-shell.css`, not page-specific) built
 for the Facturen bookyear filter — the only real instance today — but specified in full per the

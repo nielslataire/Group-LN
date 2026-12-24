@@ -249,4 +249,25 @@ public class UblInvoiceParserTests
   <cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount currencyID=""EUR"">100.00</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID=""EUR"">150.00</cbc:TaxInclusiveAmount></cac:LegalMonetaryTotal></Invoice>";
         Assert.Contains(UblInvoiceParser.Parse(xml).Waarschuwingen, w => w.Contains("niet gelijk"));
     }
+
+    [Fact]
+    public void LeestAdresContactEnBicVanDeLeverancier()
+    {
+        var xml = @"<Invoice xmlns=""urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"" xmlns:cac=""urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"" xmlns:cbc=""urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"">
+<cbc:ID>X1</cbc:ID><cbc:IssueDate>2026-12-17</cbc:IssueDate>
+<cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>Dakwerken Demeyer Bv</cbc:Name></cac:PartyName>
+<cac:PostalAddress><cbc:StreetName>Egemsesteenweg 85</cbc:StreetName><cbc:CityName>Tielt</cbc:CityName><cbc:PostalZone>8700</cbc:PostalZone><cac:Country><cbc:IdentificationCode>BE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+<cac:PartyTaxScheme><cbc:CompanyID>BE0657812725</cbc:CompanyID></cac:PartyTaxScheme>
+<cac:Contact><cbc:Telephone>0473/503428</cbc:Telephone><cbc:ElectronicMail>info@dakwerkendemeyer.be</cbc:ElectronicMail></cac:Contact></cac:Party></cac:AccountingSupplierParty>
+<cac:PaymentMeans><cac:PayeeFinancialAccount><cbc:ID>BE78363162615486</cbc:ID><cac:FinancialInstitutionBranch><cbc:ID>BBRUBEBB</cbc:ID></cac:FinancialInstitutionBranch></cac:PayeeFinancialAccount></cac:PaymentMeans>
+</Invoice>";
+        var f = UblInvoiceParser.Parse(xml);
+        Assert.Equal("Egemsesteenweg 85", f.LeverancierStraat);
+        Assert.Equal("8700", f.LeverancierPostcode);
+        Assert.Equal("Tielt", f.LeverancierPlaats);
+        Assert.Equal("BE", f.LeverancierLand);
+        Assert.Equal("info@dakwerkendemeyer.be", f.LeverancierEmail);
+        Assert.Equal("0473/503428", f.LeverancierTelefoon);
+        Assert.Equal("BBRUBEBB", f.LeverancierBic);
+    }
 }

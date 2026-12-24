@@ -72,6 +72,15 @@ Een creditnota herkent CPM zelf en zet het type op **Creditnota**.
 
 CPM boekt de factuur met de PDF als bijlage. Kent het testdossier de leverancier nog niet, dan maakt CPM ze aan. Je keuzes onthoudt CPM per leverancier voor de volgende factuur. Een factuur kan maar één keer geboekt worden.
 
+CPM stelt de rekening en de btw-code voor in deze volgorde:
+
+1. wat je bij de vorige boeking van deze leverancier bevestigde;
+2. wat het dossier van het facturatiebedrijf van de factuur eerder voor deze leverancier boekte. CPM leert per dossier, omdat elk dossier een eigen rekeningstelsel heeft. Die gegevens komen uit de Octopus-synchronisatie. Voor oudere boekingen kies je in het venster **Sync Octopus** een vroege **vanaf datum** (bijvoorbeeld 01/01/2025) en klik je op **Enkel boekingsgeschiedenis ophalen**. Dat bewaart alleen rekeningen en btw-codes en maakt geen facturen of bijlagen aan;
+3. de omschrijving van de factuur;
+4. een standaardrekening (604000).
+
+Bij verlegging van heffing kiest CPM de medecontractantcode van 21 %, bij voorkeur die voor diensten.
+
 ## Let op
 
 - Klopt iets niet in het bestand, bijvoorbeeld de regels tellen niet op tot het totaal, dan leest CPM het toch in en zet de afwijking in de notitie. Kijk die notitie na.

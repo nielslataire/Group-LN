@@ -1,0 +1,160 @@
+@inject BcoProjectProvider Projecten
+@{
+    var meta = ViewData["Meta"] as PageMeta ?? new PageMeta();
+    var site = (Configuration["SiteUrl"] ?? "https://www.bouwenconstructie.be").TrimEnd('/');
+    var titel = string.IsNullOrWhiteSpace(meta.Title) ? "BCO Bouw en Constructie" : meta.Title;
+    var pad = meta.Pad ?? Context.Request.Path.Value ?? "/";
+    var canoniek = site + (pad == "/" ? "/" : pad.TrimEnd('/'));
+    var og = string.IsNullOrWhiteSpace(meta.OgImage) ? site + "/assets/img/deelbeeld.png" : meta.OgImage;
+    var menu = ViewData["Menu"] as string;
+    string Actief(string naam) => menu == naam ? " actief" : "";
+    string Huidig(string naam) => menu == naam ? " aria-current=\"page\"" : "";
+    var werven = Projecten.Werven();
+    var typesMetProjecten = BcoTypes.Alle.Where(t => Projecten.Realisaties().Any(p => p.Type == t)).ToList();
+
+    // Gestructureerde gegevens: bedrijf op startpagina en contact, website op de startpagina, kruimelpad overal elders
+    var graph = new List<object>();
+    if (meta.Home || menu == "contact")
+    {
+        graph.Add(new Dictionary<string, object>
+        {
+            ["@type"] = "GeneralContractor", ["@id"] = site + "/#bedrijf", ["name"] = "BCO Bouw en Constructie",
+            ["alternateName"] = new[] { "BCO", "Bouw en Constructie", "BCO Aannemingen" }, ["legalName"] = "BCO", ["url"] = site + "/",
+            ["logo"] = site + "/assets/logo/icoon-512.png", ["image"] = site + "/assets/img/deelbeeld.png",
+            ["telephone"] = "+32 9 216 49 50", ["email"] = "info@bouwenconstructie.be", ["vatID"] = "BE0464670778",
+            ["address"] = new Dictionary<string, object> { ["@type"] = "PostalAddress", ["streetAddress"] = "Klaverdries 53", ["postalCode"] = "9031", ["addressLocality"] = "Drongen", ["addressRegion"] = "Oost-Vlaanderen", ["addressCountry"] = "BE" },
+            ["areaServed"] = new[] { new Dictionary<string, object> { ["@type"] = "AdministrativeArea", ["name"] = "Oost-Vlaanderen" }, new Dictionary<string, object> { ["@type"] = "AdministrativeArea", ["name"] = "West-Vlaanderen" } },
+            ["parentOrganization"] = new Dictionary<string, object> { ["@type"] = "Organization", ["@id"] = "https://www.groupln.be/#organization", ["name"] = "Group LN", ["url"] = "https://www.groupln.be/" }
+        });
+    }
+    if (meta.Home)
+    {
+        graph.Add(new Dictionary<string, object>
+        {
+            ["@type"] = "WebSite", ["@id"] = site + "/#website", ["name"] = "BCO Bouw en Constructie",
+            ["alternateName"] = new[] { "BCO", "Bouw en Constructie", "BCO Aannemingen" }, ["url"] = site + "/", ["inLanguage"] = "nl-BE",
+            ["publisher"] = new Dictionary<string, object> { ["@id"] = site + "/#bedrijf" }
+        });
+    }
+    if (meta.Kruimels.Count > 0)
+    {
+        var items = new List<object> { new Dictionary<string, object> { ["@type"] = "ListItem", ["position"] = 1, ["name"] = "Home", ["item"] = site + "/" } };
+        for (var i = 0; i < meta.Kruimels.Count; i++)
+        {
+            var k = meta.Kruimels[i];
+            items.Add(new Dictionary<string, object> { ["@type"] = "ListItem", ["position"] = i + 2, ["name"] = k.Naam, ["item"] = site + k.Pad });
+        }
+        graph.Add(new Dictionary<string, object> { ["@type"] = "BreadcrumbList", ["itemListElement"] = items });
+    }
+}
+<!doctype html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@titel</title>
+@if (!string.IsNullOrWhiteSpace(meta.Description)) { <meta name="description" content="@meta.Description"> }
+@if (!string.IsNullOrWhiteSpace(meta.Robots)) { <meta name="robots" content="@meta.Robots"> }
+<link rel="canonical" href="@canoniek">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BCO Bouw en Constructie">
+<meta property="og:locale" content="nl_BE">
+<meta property="og:title" content="@titel">
+@if (!string.IsNullOrWhiteSpace(meta.Description)) { <meta property="og:description" content="@meta.Description"> }
+<meta property="og:url" content="@canoniek">
+<meta property="og:image" content="@og">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#00532D">
+<link rel="icon" href="/assets/logo/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/logo/favicon-groen.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon-180.png">
+<link rel="preload" href="/assets/font/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/groen.css" asp-append-version="true">
+<link rel="stylesheet" href="/assets/css/consent.css" asp-append-version="true">
+<script src="/assets/js/groen.js" defer asp-append-version="true"></script>
+<script src="/assets/js/consent.js" defer asp-append-version="true"></script>
+@if (graph.Count > 0 || meta.JsonLd.Count > 0)
+{
+    var ld = new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@graph"] = graph.Concat(meta.JsonLd.Select(j => (object)System.Text.Json.JsonDocument.Parse(j).RootElement.Clone())).ToList() };
+    <text><!script type="application/ld+json">@Html.Raw(Bco.ToJson(ld))</!script></text>
+}
+</head>
+<body>
+<a class="skip" href="#inhoud">Naar de inhoud</a>
+<header class="kop">
+  <div class="container-site kop-in">
+    <a class="logo" href="/" aria-label="Bco, naar de startpagina"><img src="/assets/groen/logo-bco-kleur.webp" alt="Bco, a part of Group LN" width="560" height="245"></a>
+    <nav class="hoofdnav" aria-label="Hoofdnavigatie">
+      <ul>
+        <li><a href="/op-de-werf" @Html.Raw(Huidig("werf"))>Onze werven</a></li>
+        <li><a href="/realisaties" @Html.Raw(Huidig("realisaties"))>Realisaties</a></li>
+        <li><a href="/over-bco" @Html.Raw(Huidig("over"))>Over Bco</a></li>
+        <li><a href="/contact" @Html.Raw(Huidig("contact"))>Contact</a></li>
+      </ul>
+    </nav>
+    <div class="kop-acties">
+      <a class="koop" href="https://www.groupln.be/woonprojecten" target="_blank" rel="noopener">Te koop via Group LN @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a>
+      <a class="bel" href="tel:+3292164950">@Bco.Icoon("telefoon")+32 (0)9 216 49 50</a>
+    </div>
+    <button class="menuknop" type="button" aria-expanded="false" aria-controls="mobiel-menu">@Bco.Icoon("menu", "icoon icoon-5 icoon-open")@Bco.Icoon("sluiten", "icoon icoon-5 icoon-sluit")<span class="sr-only">Menu openen</span></button>
+  </div>
+  <nav id="mobiel-menu" class="mobiel-menu" aria-label="Mobiele navigatie" hidden>
+    <ul class="container-site">
+      <li><a href="/op-de-werf" @Html.Raw(Huidig("werf"))>Onze werven</a></li>
+      <li><a href="/realisaties" @Html.Raw(Huidig("realisaties"))>Realisaties</a></li>
+      <li><a href="/over-bco" @Html.Raw(Huidig("over"))>Over Bco</a></li>
+      <li><a href="/contact" @Html.Raw(Huidig("contact"))>Contact</a></li>
+      <li><a class="klein" href="https://www.groupln.be/woonprojecten" target="_blank" rel="noopener">Te koop via Group LN @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a></li>
+    </ul>
+  </nav>
+</header>
+<main id="inhoud" tabindex="-1">
+  @RenderBody()
+</main>
+<footer class="voet">
+  <div class="container-site rooster">
+    <div class="kol-1">
+      <img src="/assets/groen/logo-bco-wit.webp" alt="Bco, a part of Group LN" width="560" height="245" loading="lazy">
+      <p class="over-tekst">Aannemer in de residentiële sector. Wij bouwen nieuwbouwappartementen en -woningen in Oost- en West-Vlaanderen.</p>
+    </div>
+    <div class="kol-2">
+      <h2 class="eyebrow">Contact</h2>
+      <address>
+        <p>Klaverdries 53<br>9031 Drongen</p>
+        <p><a href="tel:+3292164950">+32 (0)9 216 49 50</a></p>
+        <p><a href="mailto:info@bouwenconstructie.be">info@bouwenconstructie.be</a></p>
+        <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Klaverdries+53+9031+Drongen" target="_blank" rel="noopener">Routebeschrijving<span class="sr-only"> (opent in een nieuw venster)</span></a></p>
+      </address>
+    </div>
+    <div class="kol-3">
+      <h2 class="eyebrow">Op deze site</h2>
+      <ul>
+        <li><a href="/op-de-werf">Onze werven</a></li>
+        <li><a href="/realisaties">Realisaties</a></li>
+        <li><a href="https://www.groupln.be">groupln.be</a></li>
+        <li><a href="/privacybeleid">Privacybeleid</a></li>
+        <li><a href="/cookiebeleid">Cookiebeleid</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="onderbalk">
+    <div class="container-site">
+      <p>© @DateTime.Now.Year Bco, een bedrijf van Group LN</p>
+      <p>Ondernemingsnummer BE 0464.670.778</p>
+    </div>
+  </div>
+</footer>
+<div aria-hidden="true" class="voet-ruimte"></div>
+<div class="belbalk">
+  <a class="bel" href="tel:+3292164950">@Bco.Icoon("telefoon", "icoon icoon-5")Bel +32 (0)9 216 49 50</a>
+  <a class="mail" href="mailto:info@bouwenconstructie.be">@Bco.Icoon("mail", "icoon icoon-5")<span class="sr-only">Stuur een e-mail naar info@bouwenconstructie.be</span></a>
+</div>
+<div class="cookiemelding" id="cookiemelding" role="dialog" aria-modal="true" aria-labelledby="cookie-kop" hidden>
+  <div class="cookiemelding-in">
+    <h2 class="cookiemelding-kop" id="cookie-kop">Cookies</h2>
+    <p class="cookiemelding-tekst" id="cookie-tekst">Wij meten met Google Tag Manager hoe de website gebruikt wordt, maar enkel als u dat toestaat. Zonder uw toestemming plaatsen we geen meetcookies. Lees ons <a href="/cookiebeleid">cookiebeleid</a>.</p>
+    <div class="cookiemelding-acties"><button class="action-link" data-keuze="ja" type="button">Aanvaarden</button><button class="action-link knop-stil" data-keuze="nee" type="button">Weigeren</button></div>
+  </div>
+</div>
+</body>
+</html>

@@ -27,6 +27,14 @@ namespace ServiceCore.IncomingInvoices
         public string? LeverancierNaam { get; set; }
         public string? LeverancierBtw { get; set; }
         public string? LeverancierIban { get; set; }
+        public string? LeverancierBic { get; set; }
+        public string? LeverancierStraat { get; set; }
+        public string? LeverancierPostcode { get; set; }
+        public string? LeverancierPlaats { get; set; }
+        /// <summary>Landcode van de leverancier (ISO, bv. BE).</summary>
+        public string? LeverancierLand { get; set; }
+        public string? LeverancierEmail { get; set; }
+        public string? LeverancierTelefoon { get; set; }
         public string? KlantNaam { get; set; }
         public string? KlantBtw { get; set; }
         public string? BestelReferentie { get; set; }
@@ -86,6 +94,15 @@ namespace ServiceCore.IncomingInvoices
             var leverancier = Child(Child(root, "AccountingSupplierParty"), "Party");
             f.LeverancierNaam = Naam(leverancier);
             f.LeverancierBtw = Btw(leverancier);
+            var adres = Child(leverancier, "PostalAddress");
+            var straat = new[] { Text(adres, "StreetName"), Text(adres, "AdditionalStreetName") }.Where(x => x != null);
+            f.LeverancierStraat = straat.Any() ? string.Join(" ", straat) : null;
+            f.LeverancierPostcode = Text(adres, "PostalZone");
+            f.LeverancierPlaats = Text(adres, "CityName");
+            f.LeverancierLand = Text(Child(adres, "Country"), "IdentificationCode");
+            var contact = Child(leverancier, "Contact");
+            f.LeverancierEmail = Text(contact, "ElectronicMail");
+            f.LeverancierTelefoon = Text(contact, "Telephone");
             var klant = Child(Child(root, "AccountingCustomerParty"), "Party");
             f.KlantNaam = Naam(klant);
             f.KlantBtw = Btw(klant);
@@ -95,6 +112,7 @@ namespace ServiceCore.IncomingInvoices
 
             // Er kunnen meerdere betaalwijzen zijn: neem de eerste die iets bruikbaars heeft.
             var betalingen = root.Elements().Where(e => e.Name.LocalName == "PaymentMeans").ToList();
+            f.LeverancierBic = betalingen.Select(b => Text(Child(Child(b, "PayeeFinancialAccount"), "FinancialInstitutionBranch"), "ID")).FirstOrDefault(v => v != null)?.Replace(" ", "");
             f.LeverancierIban = betalingen.Select(b => Text(Child(b, "PayeeFinancialAccount"), "ID")).FirstOrDefault(v => v != null)?.Replace(" ", "");
             f.BetalingsMededeling = betalingen.Select(b => Text(b, "PaymentID")).FirstOrDefault(v => v != null);
             f.Vervaldatum = Datum(Text(root, "DueDate")) ?? betalingen.Select(b => Datum(Text(b, "PaymentDueDate"))).FirstOrDefault(v => v != null);

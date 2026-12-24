@@ -1,0 +1,86 @@
+@inject BcoProjectProvider Projecten
+@{
+    ViewData["Menu"] = "over";
+    var kruimels = new List<Crumb> { new() { Naam = "Over BCO", Pad = "/over-bco" } };
+    ViewData["Meta"] = new PageMeta
+    {
+        Title = "Over BCO | Aannemer van Group LN in Drongen",
+        Description = "BCO Bouw en Constructie is het aannemingsbedrijf van Group LN. Een klein team projectleiders leidt elke werf van begin tot einde.",
+        Pad = "/over-bco", Kruimels = kruimels
+    };
+    var basis = Projecten.ImageBase;
+    var lijst = Projecten.Realisaties().Where(x => x.HeeftPagina).Take(3).ToList();
+    BcoProject p0 = lijst.Count > 0 ? lijst[0] : null, p1 = lijst.Count > 1 ? lijst[1] : null, p2 = lijst.Count > 2 ? lijst[2] : null;
+    BcoFoto Tweede(BcoProject x) => Bco.Tweede(x);
+    var heroA = Tweede(p0); var heroB = Tweede(p1); var midden = Tweede(p2);
+}
+
+<div class="green-plane on-dark titelvlak">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">Wie is Bco?</h1>
+    <div class="toelichting"><p>Bco staat voor Bouw en Constructie, het aannemingsbedrijf van Group LN. Een klein team van projectleiders dat elke werf van begin tot einde leidt.</p></div>
+  </div>
+</div>
+<section class="container-site pagina twee" aria-labelledby="wie-titel">
+  <div class="leesblok">
+    <section>
+      <h2 id="wie-titel">Wij leiden de bouw</h2>
+      <p>Voor elk werk kiezen we een gespecialiseerde vakman. De leiding over de werf houden we zelf, van de eerste dag tot de laatste.</p>
+      <p>Koopt u bij Group LN, dan wilt u weten wie er bouwt. Dat zijn wij. Wie uw woning ontwikkelt en wie ze bouwt, zitten aan dezelfde tafel.</p>
+    </section>
+  </div>
+  @if (midden != null)
+  {
+    <div class="foto-blok">@Bco.Foto(midden, basis, "afbeelding", 800, 600, p2.Naam + ", detail", sizes: "(min-width: 1024px) 33vw, 100vw")</div>
+  }
+</section>
+<section class="container-site pagina" style="padding-top:0" aria-labelledby="doet-titel">
+  <h2 id="doet-titel" class="titel-sectie">Wie doet wat</h2>
+  <div class="drie">
+    <div><h3>Group LN ontwikkelt</h3><p>Zoekt de grond, werkt het project uit en verkoopt de woningen. Bij uw aankoop is Group LN uw aanspreekpunt.</p></div>
+    <div><h3>Bco leidt de bouw</h3><p>Doet de bouwcoördinatie: kiest de vakmensen, maakt de planning en bewaakt de kwaliteit, van de eerste spade tot de sleutels.</p></div>
+    <div><h3>Vakmensen voeren uit</h3><p>Metselaars, dakwerkers, elektriciens en schrijnwerkers doen elk waar ze goed in zijn.</p></div>
+  </div>
+</section>
+<section class="container-site pagina" style="padding-top:0" aria-labelledby="pl-titel">
+  <h2 id="pl-titel" class="titel-sectie">Wat een projectleider voor u doet</h2>
+  <div class="drie" style="grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))">
+    <div><h3>Plannen</h3><p>Elke ploeg op het juiste moment, zodat het werk doorloopt.</p></div>
+    <div><h3>Afstemmen</h3><p>Architect, vakmensen en leveranciers werken met dezelfde plannen.</p></div>
+    <div><h3>Controleren</h3><p>Elke fase wordt nagekeken voor de volgende begint.</p></div>
+    <div><h3>Opleveren</h3><p>Samen de woning overlopen, tot alles in orde is.</p></div>
+  </div>
+</section>
+<section class="green-plane on-dark sectie" aria-labelledby="werf-leiden-titel">
+  @await Html.PartialAsync("_Kubus", "kubus-links")
+  <div class="container-site">
+    <h2 id="werf-leiden-titel" class="titel-sectie" style="color:inherit">Zo leiden we een werf</h2>
+    <ol class="stappen" style="margin-top:2.5rem">
+      <li><h3>1. Grondwerk en fundering</h3><p>Het terrein wordt uitgegraven en de fundering gestort. De projectleider controleert de maten.</p></li>
+      <li><h3>2. Ruwbouw</h3><p>Muren, vloeren en dragende structuur. Hier krijgt het plan zijn vorm.</p></li>
+      <li><h3>3. Dak en gevel</h3><p>Het gebouw wordt wind- en waterdicht. We kijken elke aansluiting na.</p></li>
+      <li><h3>4. Technieken</h3><p>Elektriciteit, sanitair, verwarming en ventilatie, op elkaar afgestemd.</p></li>
+      <li><h3>5. Afwerking</h3><p>Pleisterwerk, vloeren, binnendeuren en schilderwerk, in de juiste volgorde gepland.</p></li>
+      <li><h3>6. Oplevering</h3><p>Een laatste controle, en daarna de sleutels.</p></li>
+    </ol>
+  </div>
+</section>
+<section class="container-site pagina" aria-labelledby="vragen-titel">
+  <h2 id="vragen-titel" class="titel-sectie">Vragen over Bco</h2>
+  <div class="vragen leesblok">
+    <div><h3>Kan ik bij Bco een woning kopen?</h3><p>De verkoop loopt via Group LN. Bco bouwt de woning. Het aanbod staat op de website van Group LN.</p></div>
+    <div><h3>Wie is mijn aanspreekpunt tijdens de bouw?</h3><p>Voor uw aankoop is dat Group LN. Op de werf heeft een projectleider van Bco de leiding.</p></div>
+    <div><h3>Waar bouwt Bco?</h3><p>Vooral in Oost- en West-Vlaanderen. We bouwden onder meer in Gent, Merelbeke, Maldegem, Beernem en Wenduine.</p></div>
+    <div><h3>Bouwt Bco enkel voor Group LN?</h3><p>Hoofdzakelijk. Hebt u een vraag over een ander project, neem dan contact met ons op.</p></div>
+  </div>
+</section>
+<section class="projectcontact" aria-labelledby="project-contact-titel">
+  <div class="container-site">
+    <div class="joint">
+      <h2 id="project-contact-titel">Een vraag over Bco?</h2>
+      <p>Neem contact op. Wij helpen u graag verder.</p>
+    </div>
+    <a class="action-link" href="/contact">Contact opnemen @Bco.Icoon("pijl-rechtsboven")</a>
+  </div>
+</section>

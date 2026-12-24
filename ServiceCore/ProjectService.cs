@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -3206,6 +3206,76 @@ namespace ServiceCore
                 .Select(k => new ProjectWebsiteKpiDto { Id = k.Id, Title = k.Title, Text = k.Text })
                 .ToList();
             response.AddValue(dto);
+            return response;
+        }
+
+        // ── BCO-website per project (bouwenconstructie.be) ─────────────────────
+
+        public GetResponse<ProjectBcoWebsiteDto> GetProjectBcoWebsite(int projectId)
+        {
+            var response = new GetResponse<ProjectBcoWebsiteDto>();
+            // Enkel de eigen kolommen ophalen: zo wordt het gekoppelde Project (en zijn auto-includes) niet mee geladen.
+            var w = _uow.ProjectBcoWebsites.GetNoTracking().Where(x => x.ProjectId == projectId)
+                .Select(x => new ProjectBcoWebsite
+                {
+                    ProjectId = x.ProjectId, BcoType = x.BcoType, Omvang = x.Omvang, KorteZin = x.KorteZin,
+                    SeoTitle = x.SeoTitle, SeoDescription = x.SeoDescription, Fase = x.Fase, StartWerken = x.StartWerken,
+                    Opdracht = x.Opdracht, VerhaalTitel = x.VerhaalTitel, VerhaalTekst = x.VerhaalTekst, BcoTekst = x.BcoTekst,
+                    VerkoopLink = x.VerkoopLink, HomeVolgorde = x.HomeVolgorde, UitgelichteFoto = x.UitgelichteFoto, UpdatedOn = x.UpdatedOn
+                }).FirstOrDefault();
+            var dto = new ProjectBcoWebsiteDto
+            {
+                ProjectId = projectId,
+                BcoType = w?.BcoType, Omvang = w?.Omvang, KorteZin = w?.KorteZin, SeoTitle = w?.SeoTitle, SeoDescription = w?.SeoDescription,
+                Fase = w?.Fase, StartWerken = w?.StartWerken is DateTime sd ? DateOnly.FromDateTime(sd) : null,
+                Opdracht = w?.Opdracht, VerhaalTitel = w?.VerhaalTitel, VerhaalTekst = w?.VerhaalTekst, BcoTekst = w?.BcoTekst,
+                VerkoopLink = w?.VerkoopLink, HomeVolgorde = w?.HomeVolgorde, UitgelichteFoto = w?.UitgelichteFoto
+            };
+            dto.Verloop = _uow.ProjectBcoVerlopen.GetNoTracking().Where(v => v.ProjectId == projectId).OrderBy(v => v.Fase)
+                .Select(v => new ProjectBcoVerloopDto { Fase = v.Fase, Periode = v.Periode, Tekst = v.Tekst, Foto1 = v.Foto1, Foto2 = v.Foto2 }).ToList();
+            dto.Fotos = _uow.ProjectPictures.GetNoTracking().Where(p => p.ProjectId == projectId && p.IsPublic && p.MediaType == 0)
+                .OrderBy(p => p.SortOrder).ThenBy(p => p.Id).Select(p => p.Name).ToList();
+            response.AddValue(dto);
+            return response;
+        }
+
+        public Response SaveProjectBcoWebsite(int projectId, ProjectBcoWebsiteDto bco)
+        {
+            var response = new Response();
+            if (bco == null) return response;
+            string Clean(string v, int max) { v = v?.Trim(); if (string.IsNullOrEmpty(v)) return null; return v.Length > max ? v.Substring(0, max) : v; }
+            string Long(string v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+            var w = _uow.ProjectBcoWebsites.GetNormal().FirstOrDefault(x => x.ProjectId == projectId);
+            if (w == null) { w = new ProjectBcoWebsite { ProjectId = projectId }; _uow.ProjectBcoWebsites.Add(w); }
+            var type = (bco.BcoType ?? "").Trim().ToLowerInvariant();
+            w.BcoType = type is "nieuwbouw" or "meergezins" or "verkaveling" or "verbouwing" ? type : null;
+            w.Omvang = Clean(bco.Omvang, 100);
+            w.KorteZin = Clean(bco.KorteZin, 200);
+            w.SeoTitle = Clean(bco.SeoTitle, 120);
+            w.SeoDescription = Clean(bco.SeoDescription, 300);
+            w.Fase = bco.Fase is >= 1 and <= 6 ? (byte?)bco.Fase : null;
+            w.StartWerken = bco.StartWerken?.ToDateTime(TimeOnly.MinValue);
+            w.Opdracht = Long(bco.Opdracht);
+            w.VerhaalTitel = Clean(bco.VerhaalTitel, 200);
+            w.VerhaalTekst = Long(bco.VerhaalTekst);
+            w.BcoTekst = Long(bco.BcoTekst);
+            w.VerkoopLink = Clean(bco.VerkoopLink, 300);
+            w.HomeVolgorde = bco.HomeVolgorde is > 0 ? bco.HomeVolgorde : null;
+            w.UitgelichteFoto = Clean(bco.UitgelichteFoto, 260);
+            w.UpdatedOn = DateTime.Now;
+
+            var bestaand = _uow.ProjectBcoVerlopen.GetNormal().Where(v => v.ProjectId == projectId).ToList();
+            foreach (var b in bestaand) _uow.ProjectBcoVerlopen.Remove(b);
+            foreach (var v in (bco.Verloop ?? new List<ProjectBcoVerloopDto>()).Where(v => v.Fase is >= 1 and <= 6).GroupBy(v => v.Fase).Select(g => g.First()))
+            {
+                var periode = Clean(v.Periode, 100); var tekst = Long(v.Tekst); var f1 = Clean(v.Foto1, 260); var f2 = Clean(v.Foto2, 260);
+                if (periode == null && tekst == null && f1 == null && f2 == null) continue;
+                _uow.ProjectBcoVerlopen.Add(new ProjectBcoVerloop { ProjectId = projectId, Fase = (byte)v.Fase, Periode = periode, Tekst = tekst, Foto1 = f1, Foto2 = f2 });
+            }
+
+            var result = _uow.SaveChanges();
+            response.AddSaveChangesResult(result, "BCO-website opgeslagen", "BCO-website niet opgeslagen");
             return response;
         }
 

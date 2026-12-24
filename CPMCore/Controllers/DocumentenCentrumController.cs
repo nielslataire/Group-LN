@@ -28,6 +28,7 @@ namespace CPMCore.Controllers
         private readonly IRetainmentCheckService _retainmentCheckService;
         private readonly cpmRunningContext _db;
         private readonly CPMCore.Services.Octopus.IPeppolTestBoekingService _peppolTest;
+        private readonly ServiceCore.IncomingInvoices.IOctopusIncomingInvoiceSyncService _octopusSync;
 
         public DocumentenCentrumController(
             IIncomingInvoiceService incomingInvoiceService,
@@ -36,9 +37,11 @@ namespace CPMCore.Controllers
             IInvoiceEnrichmentPipelineService enrichmentPipeline,
             IRetainmentCheckService retainmentCheckService,
             cpmRunningContext db,
-            CPMCore.Services.Octopus.IPeppolTestBoekingService peppolTest)
+            CPMCore.Services.Octopus.IPeppolTestBoekingService peppolTest,
+            ServiceCore.IncomingInvoices.IOctopusIncomingInvoiceSyncService octopusSync)
         {
             _peppolTest = peppolTest;
+            _octopusSync = octopusSync;
             _incomingInvoiceService = incomingInvoiceService;
             _issuerCompanyService = issuerCompanyService;
             _permissionService = permissionService;
@@ -312,6 +315,24 @@ namespace CPMCore.Controllers
         }
 
         // ─── Sync vanuit Octopus ──────────────────────────────────────────────────
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SyncBoekingsGeschiedenis(int issuerCompanyId, DateOnly? dateFrom, CancellationToken ct = default)
+        {
+            await _permissionService.EnsureLoadedAsync();
+            if (!_permissionService.HasWrite(PermissionCodes.DocumentCenter) &&
+                !_permissionService.HasWrite(PermissionCodes.DocumentCenterByBillingCompany))
+                return Forbid();
+
+            var vanaf = dateFrom ?? new DateOnly(DateTime.Today.Year - 1, 1, 1);
+            var r = await _octopusSync.SyncBoekingsGeschiedenisAsync(issuerCompanyId, vanaf, ct);
+            if (r.Success)
+                AddMessage("success", $"Boekingsgeschiedenis opgehaald vanaf {vanaf:dd/MM/yyyy}: {r.Boekingen} boekingen, {r.Regels} boekingsregels, {r.Leveranciers} leveranciers. Er zijn geen facturen of bijlagen aangemaakt.", "Geschiedenis opgehaald");
+            else
+                AddMessage("danger", r.ErrorMessage ?? "Onbekende fout.", "Ophalen mislukt");
+            return RedirectToAction(nameof(Index), new { issuerCompanyId });
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -738,6 +759,45 @@ namespace CPMCore.Controllers
             return RedirectToAction(nameof(Detail), new { id = incomingInvoiceId });
         }
 
+
+        /// <summary>Zoekt het facturatiebedrijf bij "aan wie is de factuur gericht" in een UBL-bestand (op btw-nummer).</summary>
+        private async Task<(int? Id, string Naam, string Reden)> BepaalIssuerUitUblAsync(byte[] xml, CancellationToken ct)
+        {
+            string klantBtw, klantNaam;
+            try { var g = ServiceCore.IncomingInvoices.UblInvoiceParser.Parse(xml); klantBtw = g.KlantBtw; klantNaam = g.KlantNaam; }
+            catch { return (null, null, "Het xml-bestand kon niet gelezen worden."); }
+
+            var doel = ServiceCore.IncomingInvoices.SupplierCompanyLookup.Cijfers(klantBtw);
+            if (doel == null)
+                return (null, null, "In het bestand staat geen (leesbaar) btw-nummer van de klant.");
+
+            var bedrijven = await _db.IssuerCompany.AsNoTracking()
+                .Where(c => c.VatNumber != null && c.VatNumber != "")
+                .Select(c => new { c.Id, c.Name, c.VatNumber }).ToListAsync(ct);
+            var treffers = bedrijven.Where(c => ServiceCore.IncomingInvoices.SupplierCompanyLookup.Cijfers(c.VatNumber) == doel).ToList();
+            if (treffers.Count == 1) return (treffers[0].Id, treffers[0].Name, null);
+            return (null, null, treffers.Count == 0
+                ? $"De factuur is gericht aan {klantNaam} ({klantBtw}), maar geen enkel facturatiebedrijf heeft dat btw-nummer ingevuld."
+                : $"De factuur is gericht aan {klantNaam} ({klantBtw}), maar {treffers.Count} facturatiebedrijven hebben dat btw-nummer.");
+        }
+
+        /// <summary>Voor het uploadvenster: leest het facturatiebedrijf uit een gekozen UBL-bestand.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UblFacturatiebedrijf(Microsoft.AspNetCore.Http.IFormFile bestand, CancellationToken ct = default)
+        {
+            await _permissionService.EnsureLoadedAsync();
+            if (!_permissionService.HasWrite(PermissionCodes.DocumentCenter) &&
+                !_permissionService.HasWrite(PermissionCodes.DocumentCenterByBillingCompany))
+                return Forbid();
+            if (bestand == null || bestand.Length == 0 || bestand.Length > 20_000_000)
+                return Json(new { gevonden = false, reden = "Geen bestand." });
+            using var ms = new System.IO.MemoryStream();
+            await bestand.CopyToAsync(ms, ct);
+            var r = await BepaalIssuerUitUblAsync(ms.ToArray(), ct);
+            return Json(new { gevonden = r.Id.HasValue, id = r.Id, naam = r.Naam, reden = r.Reden });
+        }
+
         // ─── Handmatige upload ────────────────────────────────────────────────────
 
         [HttpPost]
@@ -793,25 +853,11 @@ namespace CPMCore.Controllers
                     // Facturatiebedrijf: niet gekozen => lezen uit "aan wie is de factuur gericht" in het UBL-bestand.
                     if (issuerCompanyId <= 0)
                     {
-                        string redenGeenBedrijf = null;
-                        string klantBtw = null, klantNaam = null;
-                        try { var gelezen = ServiceCore.IncomingInvoices.UblInvoiceParser.Parse(content); klantBtw = gelezen.KlantBtw; klantNaam = gelezen.KlantNaam; } catch { /* onleesbaar: UploadUblAsync meldt dat */ }
-                        var doel = ServiceCore.IncomingInvoices.SupplierCompanyLookup.Cijfers(klantBtw);
-                        if (doel != null)
+                        var bepaald = await BepaalIssuerUitUblAsync(content, ct);
+                        if (bepaald.Id.HasValue) issuerCompanyId = bepaald.Id.Value;
+                        else
                         {
-                            var bedrijven = await _db.IssuerCompany.AsNoTracking()
-                                .Where(c => c.VatNumber != null && c.VatNumber != "")
-                                .Select(c => new { c.Id, c.VatNumber }).ToListAsync(ct);
-                            var treffers = bedrijven.Where(c => ServiceCore.IncomingInvoices.SupplierCompanyLookup.Cijfers(c.VatNumber) == doel).ToList();
-                            if (treffers.Count == 1) issuerCompanyId = treffers[0].Id;
-                            else redenGeenBedrijf = treffers.Count == 0
-                                ? $"De factuur is gericht aan {klantNaam} ({klantBtw}), maar geen enkel facturatiebedrijf heeft dat btw-nummer ingevuld."
-                                : $"De factuur is gericht aan {klantNaam} ({klantBtw}), maar {treffers.Count} facturatiebedrijven hebben dat btw-nummer.";
-                        }
-                        else redenGeenBedrijf = "In het bestand staat geen (leesbaar) btw-nummer van de klant.";
-                        if (issuerCompanyId <= 0)
-                        {
-                            AddMessage("warning", (redenGeenBedrijf ?? "Het facturatiebedrijf kon niet bepaald worden.") + " Kies het facturatiebedrijf zelf en laad het opnieuw op.", "Upload");
+                            AddMessage("warning", bepaald.Reden + " Kies het facturatiebedrijf zelf en laad het opnieuw op.", "Upload");
                             return RedirectToAction(nameof(Index));
                         }
                     }

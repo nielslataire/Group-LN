@@ -1,0 +1,286 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ * --popover colours dropdown, select, menu and popover panels and follows --card;
+ * --accent colours their highlighted item.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --color-lime: var(--lime);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0rem;
+  --background: oklch(0.985 0.004 100);
+  --foreground: oklch(0.2 0.015 155);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.015 155);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  /* Merkkleur BCO: #00532D */
+  --primary: oklch(0.389 0.096 155.2);
+  --primary-foreground: oklch(0.985 0.004 100);
+  --secondary: oklch(0.955 0.006 110);
+  --secondary-foreground: oklch(0.2 0.015 155);
+  --muted: oklch(0.955 0.006 110);
+  --muted-foreground: oklch(0.43 0.015 155);
+  --accent: oklch(0.945 0.028 155);
+  --accent-foreground: oklch(0.389 0.096 155.2);
+  --destructive: oklch(0.5 0.19 27);
+  --destructive-foreground: oklch(0.985 0.004 100);
+  --border: oklch(0.88 0.008 120);
+  --input: oklch(0.6 0.01 150);
+  --ring: oklch(0.389 0.096 155.2);
+  /* Lichtgroen accent uit het logo, enkel als lijn of markering */
+  --lime: oklch(0.82 0.17 118);
+  --chart-1: oklch(0.389 0.096 155.2);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0.004 100);
+  --sidebar-foreground: oklch(0.2 0.015 155);
+  --sidebar-primary: oklch(0.389 0.096 155.2);
+  --sidebar-primary-foreground: oklch(0.985 0.004 100);
+  --sidebar-accent: oklch(0.955 0.006 110);
+  --sidebar-accent-foreground: oklch(0.2 0.015 155);
+  --sidebar-border: oklch(0.88 0.008 120);
+  --sidebar-ring: oklch(0.389 0.096 155.2);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.208 0.042 265.755);
+  --card-foreground: oklch(0.984 0.003 247.858);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --primary: oklch(0.929 0.013 255.508);
+  --primary-foreground: oklch(0.208 0.042 265.755);
+  --secondary: oklch(0.279 0.041 260.031);
+  --secondary-foreground: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.279 0.041 260.031);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --accent: oklch(0.279 0.041 260.031);
+  --accent-foreground: oklch(0.984 0.003 247.858);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.551 0.027 264.364);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.208 0.042 265.755);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    scroll-padding-top: 6rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 3px;
+  }
+
+  .on-dark mark {
+    background-color: transparent;
+    color: var(--color-lime);
+    padding-inline: 0;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-primary-foreground);
+  }
+}
+
+/* Rustige labels bij projecten en contactgegevens. */
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+
+}
+
+@utility container-site {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Het openingsbeeld vult het scherm onder de vaste navigatie. */
+.home-opening {
+  height: calc(100svh - 4rem - 3.5rem);
+  min-height: 34rem;
+}
+.opening-shade {
+  background: linear-gradient(to top, color-mix(in oklab, var(--foreground) 85%, transparent), transparent 72%);
+}
+@media (width >= 48rem) {
+  .home-opening { height: calc(100svh - 5rem); min-height: 40rem; }
+}
+
+.opening-title {
+  font-size: clamp(2.75rem, 6.5vw, 5.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+@utility page-title {
+  font-size: clamp(2.5rem, 5.5vw, 4.75rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+@utility action-link {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0.75rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  &:hover { text-decoration: underline; text-underline-offset: 0.25rem; }
+}
+
+/* Groen vlak met lichte tekst: titelvlakken en het blok "Over Bco". */
+@utility green-plane {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* De kubus uit het logo als dunne lijntekening op een groen vlak. */
+.cube-lines {
+  aspect-ratio: 1;
+  color: color-mix(in oklab, var(--primary-foreground) 13%, transparent);
+}
+
+/* De voeg uit het logo: een rechte lijn links van een tekstblok. De kleur komt van border-*. */
+@utility joint {
+  border-left-width: 2px;
+  padding-left: 1.25rem;
+  @media (width >= 48rem) {
+    padding-left: 2rem;
+  }
+}
+
+/* [AAN TE VULLEN] op een groen vlak: lichte tekst zonder markeervlak, voor voldoende contrast. */
+.on-dark mark {
+  background-color: transparent;
+  color: var(--lime);
+  padding-inline: 0;
+}

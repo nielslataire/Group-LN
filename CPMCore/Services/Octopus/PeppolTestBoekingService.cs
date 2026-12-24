@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using System.Globalization;
 using DALCore.Models;
 using FacadeCore;
@@ -90,10 +91,12 @@ namespace CPMCore.Services.Octopus
         private readonly OctopusOptions _octopus;
         private readonly ILogger<PeppolTestBoekingService> _logger;
 
-        public PeppolTestBoekingService(IOctopusApiClient client, cpmRunningContext db, IOptions<PeppolTestOptions> opt, IOptions<OctopusOptions> octopus, ILogger<PeppolTestBoekingService> logger)
+        public PeppolTestBoekingService(IOctopusApiClient client, cpmRunningContext db, IOptions<PeppolTestOptions> opt, IOptions<OctopusOptions> octopus, ILogger<PeppolTestBoekingService> logger, Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
         {
-            _client = client; _db = db; _opt = opt.Value; _octopus = octopus.Value; _logger = logger;
+            _client = client; _db = db; _opt = opt.Value; _octopus = octopus.Value; _logger = logger; _cache = cache;
         }
+
+        private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache _cache;
 
         public bool IsConfigured => !string.IsNullOrWhiteSpace(_opt.Username) && !string.IsNullOrWhiteSpace(_opt.Password);
 
@@ -145,6 +148,14 @@ namespace CPMCore.Services.Octopus
             return (LeverancierBoekingsGeheugen.FromJson(regel?.Notes), regel);
         }
 
+        private static string GeenBoekjaar(DateOnly datum, System.Collections.Generic.IEnumerable<OctopusBookyearItem> jaren)
+        {
+            var lijst = jaren?.Select(j => $"{j.StartDate:dd/MM/yyyy}–{j.EndDate:dd/MM/yyyy}" + (j.Closed ? " (afgesloten)" : "")).ToList() ?? new();
+            return $"Geen open boekjaar in het testdossier voor {datum:dd/MM/yyyy}. "
+                + (lijst.Count == 0 ? "Het testdossier heeft nog geen boekjaren. " : "Gevonden boekjaren: " + string.Join(", ", lijst) + ". ")
+                + "Maak in Octopus een boekjaar aan dat deze datum omvat (CPM maakt zelf geen boekjaren aan).";
+        }
+
         public async Task<PeppolTestVoorbereiding> VoorbereidenAsync(int invoiceId, CancellationToken ct = default)
         {
             var (inv, ubl, _, _) = await LaadAsync(invoiceId, ct);
@@ -153,7 +164,7 @@ namespace CPMCore.Services.Octopus
 
             var jaren = await _client.GetBookyearsAsync(v.Auth, v.Token, v.Dossier, ct);
             var jaar = jaren.FirstOrDefault(j => !j.Closed && DateOnly.FromDateTime(j.StartDate) <= datum && datum <= DateOnly.FromDateTime(j.EndDate))
-                ?? throw new InvalidOperationException($"Geen open boekjaar in het testdossier voor {datum:dd/MM/yyyy}.");
+                ?? throw new InvalidOperationException(GeenBoekjaar(datum, jaren));
             var periode = jaar.Periods.FirstOrDefault(p => DateOnly.FromDateTime(p.StartDate) <= datum && datum <= DateOnly.FromDateTime(p.EndDate))
                 ?? throw new InvalidOperationException($"Geen boekhoudperiode voor {datum:dd/MM/yyyy} in het testdossier.");
 
@@ -165,25 +176,45 @@ namespace CPMCore.Services.Octopus
             if (journalen.Count == 0) throw new InvalidOperationException($"Geen open aankoopdagboek (begint met '{prefix}') in het testdossier.");
             var gekozen = journalen.FirstOrDefault(j => j.Key == _opt.JournalKey) ?? journalen[0];
 
-            var codes = (await _client.GetVatCodesAsync(v.Auth, v.Token, v.Dossier, ct))
+            // Octopus laat voor btw-codes maar 2 oproepen per dag toe: de lijst van het dossier bewaren we 24 uur in het geheugen.
+            var ruweCodes = await _cache.GetOrCreateAsync($"peppoltest-btwcodes-{v.Dossier}", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24);
+                return await _client.GetVatCodesAsync(v.Auth, v.Token, v.Dossier, ct);
+            }) ?? Array.Empty<OctopusVatCodeItem>();
+            var codes = ruweCodes
                 .Where(c => !string.IsNullOrWhiteSpace(c.Code))
-                .Select(c => new BtwCodeOptie(c.Code!, c.Description ?? c.Code!, c.BasePercentage, c.Type))
+                .Select(c => new BtwCodeOptie(c.Code!, c.Description ?? c.Code!, c.AfgeleidPercentage() ?? 0m, c.Type))
                 .OrderBy(c => c.Code, StringComparer.Ordinal).ToList();
 
             var relatie = string.IsNullOrWhiteSpace(inv.SupplierVatNumber) ? null
                 : await _client.FindRelationAsync(v.Token, v.Dossier, new OctopusRelationLookup { VatNumber = FormatBtw(inv.SupplierVatNumber) }, ct);
             var (geheugen, _) = await GeheugenAsync(inv, ct);
+            // Leren per dossier: wat deze leverancier in het dossier van het facturatiebedrijf van de factuur gewoonlijk krijgt.
+            var historiek = inv.IssuerCompanyId.HasValue
+                ? await BoekingsGeschiedenisLezer.LeesAsync(_db, inv.IssuerCompanyId.Value, inv.CompanyId, ct)
+                : BoekingsGeschiedenis.Leeg;
+            var dossierNaam = inv.IssuerCompanyId.HasValue
+                ? await _db.IssuerCompany.AsNoTracking().Where(c => c.Id == inv.IssuerCompanyId.Value).Select(c => c.Name).FirstOrDefaultAsync(ct)
+                : null;
 
             var vm = new PeppolTestVoorbereiding
             {
                 InvoiceId = invoiceId, Dossier = v.Dossier, Ubl = ubl, BtwCodes = codes, Journalen = journalen,
                 GekozenJournaal = gekozen.Key, BookyearId = jaar.BookyearKey!.Id, BookyearOmschrijving = jaar.BookyearDescription ?? "",
                 Periode = periode.BookyearPeriod, VolgendNr = (gekozen.LaatsteNr ?? 0) + 1,
-                LeverancierBestaatInOctopus = relatie != null, HeeftGeheugen = geheugen != null,
-                Regels = PeppolBoekingsVoorstel.Maak(ubl, codes, geheugen).ToList()
+                LeverancierBestaatInOctopus = ZelfdeBtw(relatie, FormatBtw(inv.SupplierVatNumber)), HeeftGeheugen = geheugen != null,
+                Regels = PeppolBoekingsVoorstel.Maak(ubl, codes, geheugen, historiek, dossierNaam).ToList()
             };
             if (ubl.IsCreditnota) vm.Opmerkingen.Add("Creditnota: de bedragen worden negatief geboekt.");
-            if (relatie == null) vm.Opmerkingen.Add("De leverancier bestaat nog niet in het testdossier en wordt bij het boeken aangemaakt.");
+            if (!ZelfdeBtw(relatie, FormatBtw(inv.SupplierVatNumber))) vm.Opmerkingen.Add("De leverancier bestaat nog niet in het testdossier en wordt bij het boeken aangemaakt.");
+            // Technische hulp: welke velden Octopus bij een btw-code meegeeft (voor het afleiden van het percentage).
+            var extraVelden = ruweCodes.Where(c => c.Extra != null).SelectMany(c => c.Extra!.Keys).Distinct().OrderBy(k => k).ToList();
+            vm.Opmerkingen.Add(extraVelden.Count == 0
+                ? "Technisch: Octopus geeft bij de btw-codes enkel code, omschrijving, type en basispercentage mee; het percentage van medecontractantcodes wordt dan uit de naam afgeleid."
+                : "Technisch: Octopus geeft bij de btw-codes ook deze velden mee: " + string.Join(", ", extraVelden) + ".");
+            if (historiek.AantalRegels == 0)
+                vm.Opmerkingen.Add("Van deze leverancier zijn er in CPM nog geen boekingen uit het dossier van het facturatiebedrijf. Draai de Octopus-synchronisatie (met een vroege 'vanaf datum') om de rekening en btw-code te laten voorstellen.");
             vm.Opmerkingen.AddRange(ubl.Waarschuwingen);
             return vm;
         }
@@ -206,19 +237,21 @@ namespace CPMCore.Services.Octopus
                     throw new InvalidOperationException($"Kies een btw-code voor '{l.Omschrijving}'.");
                 lijnen.Add(new OctopusBuySellBookingLineServiceData
                 {
-                    AccountKey = rekening, BaseAmount = teken * l.Netto, VatCodeKey = l.BtwCode, VatAmount = teken * l.Btw,
+                    // Octopus: bij een creditnota is enkel het totaal negatief; de bedragen op de regels blijven positief.
+                    AccountKey = rekening, BaseAmount = l.Netto, VatCodeKey = l.BtwCode, VatAmount = l.Btw,
                     Comment = Kort(l.Omschrijving, 100), VatRecupPercentage = 100m
                 });
             }
             var som = lijnen.Sum(x => x.BaseAmount + x.VatAmount);
-            if (Math.Abs(som - teken * ubl.Totaal) > 0.01m)
-                throw new InvalidOperationException($"De boekingsregels tellen op tot {som:0.00}, maar het factuurtotaal is {teken * ubl.Totaal:0.00}. Pas de bedragen aan.");
+            if (Math.Abs(som - ubl.Totaal) > 0.01m)
+                throw new InvalidOperationException($"De boekingsregels tellen op tot {som:0.00}, maar het factuurtotaal is {ubl.Totaal:0.00}. Pas de bedragen aan.");
 
             var v = await VerbindAsync(ct);
             var datum = ubl.Factuurdatum ?? inv.Date;
-            var jaar = (await _client.GetBookyearsAsync(v.Auth, v.Token, v.Dossier, ct))
+            var jaren2 = await _client.GetBookyearsAsync(v.Auth, v.Token, v.Dossier, ct);
+            var jaar = jaren2
                 .FirstOrDefault(j => !j.Closed && DateOnly.FromDateTime(j.StartDate) <= datum && datum <= DateOnly.FromDateTime(j.EndDate))
-                ?? throw new InvalidOperationException($"Geen open boekjaar in het testdossier voor {datum:dd/MM/yyyy}.");
+                ?? throw new InvalidOperationException(GeenBoekjaar(datum, jaren2));
             var periode = jaar.Periods.FirstOrDefault(p => DateOnly.FromDateTime(p.StartDate) <= datum && datum <= DateOnly.FromDateTime(p.EndDate))
                 ?? throw new InvalidOperationException($"Geen boekhoudperiode voor {datum:dd/MM/yyyy}.");
             var journaal = (await _client.GetJournalsAsync(v.Auth, v.Token, jaar.BookyearKey!.Id, v.Dossier, ct))
@@ -226,7 +259,7 @@ namespace CPMCore.Services.Octopus
                 ?? throw new InvalidOperationException($"Dagboek '{r.JournalKey}' is niet beschikbaar in het testdossier.");
             var nr = (journaal.LastBookedDocumentNr ?? 0) + 1;
 
-            var relatieId = await ZorgVoorLeverancierAsync(v, inv, ubl, ct);
+            var (relatieId, relatieExtern, relatieInfo) = await ZorgVoorLeverancierAsync(v, inv, ubl, lijnen.Select(x => x.AccountKey).FirstOrDefault(), ct);
 
             var payload = new OctopusBuySellBookingAndAttachmentRequest
             {
@@ -234,9 +267,10 @@ namespace CPMCore.Services.Octopus
                 {
                     BookyearKey = new OctopusBookyearKeyRef { Id = jaar.BookyearKey.Id },
                     JournalKey = journaal.JournalKey, DocumentSequenceNr = nr,
-                    RelationIdentificationServiceData = new OctopusRelationIdentificationServiceData { RelationKey = new OctopusRelationKeyRef { Id = relatieId } },
+                    // Zoals bij de verkoopfacturen: zowel de sleutel als het externe relatienummer meegeven, anders blijft de relatie op de boeking leeg.
+                    RelationIdentificationServiceData = new OctopusRelationIdentificationServiceData { RelationKey = new OctopusRelationKeyRef { Id = relatieId }, ExternalRelationId = relatieExtern },
                     BookyearPeriodeNr = periode.BookyearPeriod, DocumentDate = datum, ExpiryDate = ubl.Vervaldatum ?? datum,
-                    Comment = Kort($"{ubl.LeverancierNaam} {ubl.Nummer}", 100), OrderReference = Kort(ubl.BestelReferentie, 50), Reference = Kort(ubl.Nummer, 50),
+                    Comment = Kort($"{ubl.Nummer} {ubl.BetalingsMededeling} {ubl.LeverancierNaam}".Replace("  ", " ").Trim(), 100), OrderReference = Kort(ubl.BestelReferentie, 50), Reference = Kort(ubl.Nummer, 50),
                     Amount = teken * ubl.Totaal, CurrencyCode = ubl.Valuta, ExchangeRate = 1m, BookingLines = lijnen, PaymentMethod = 0
                 }
             };
@@ -265,32 +299,80 @@ namespace CPMCore.Services.Octopus
             await BewaarGeheugenAsync(inv, ubl, r, ct);
             await _db.SaveChangesAsync(ct);
             _logger.LogInformation("Peppol-factuur {Id} geboekt in testdossier {Dossier}, dagboek {Journal}, nr {Nr} door {User}.", inv.Id, v.Dossier, journaal.JournalKey, nr, r.User);
-            return $"Geboekt in testdossier {v.Dossier}, dagboek {journaal.JournalKey}, nummer {nr}.";
+            return $"Geboekt in testdossier {v.Dossier}, dagboek {journaal.JournalKey}, nummer {nr}. Relatie: {relatieInfo}.";
         }
 
-        private async Task<int> ZorgVoorLeverancierAsync(Verbinding v, IncommingInvoices inv, UblFactuur ubl, CancellationToken ct)
+        private static string Cijfers(string? s) => new string((s ?? "").Where(char.IsDigit).ToArray());
+
+        /// <summary>Alleen een relatie die echt dezelfde btw heeft telt: een zoekopdracht die niets filtert, mag nooit een willekeurige relatie opleveren.</summary>
+        private static bool ZelfdeBtw(OctopusRelation? r, string? btw)
+            => r != null && Cijfers(btw).Length >= 9 && Cijfers(r.VatNr).EndsWith(Cijfers(btw)[^9..], StringComparison.Ordinal);
+
+        private static string Beschrijf(OctopusRelation r, int id)
+            => $"{(string.IsNullOrWhiteSpace(r.Name) ? "?" : r.Name)} (sleutel {id}, btw {r.VatNr ?? "—"}, actief: {(r.Active ? "ja" : "nee")}, leverancier: {(r.Supplier ? "ja" : "nee")}, klant: {(r.Client ? "ja" : "nee")}, leveranciersrekening: {(r.DefaultBookingAccountSupplier is > 0 ? r.DefaultBookingAccountSupplier.ToString() : "niet ingesteld")}, extern nr {r.RelationIdentificationServiceData?.ExternalRelationId?.ToString() ?? "—"})";
+
+        /// <summary>Zoekt de leverancier in het testdossier op btw-nummer; bestaat ze niet, dan wordt ze aangemaakt en opnieuw opgezocht. De boeking krijgt pas een relatie die Octopus bevestigd heeft.</summary>
+        private async Task<(int Id, int Extern, string Info)> ZorgVoorLeverancierAsync(Verbinding v, IncommingInvoices inv, UblFactuur ubl, int rekening, CancellationToken ct)
         {
             var btw = FormatBtw(inv.SupplierVatNumber);
-            OctopusRelation? rel = btw == null ? null : await _client.FindRelationAsync(v.Token, v.Dossier, new OctopusRelationLookup { VatNumber = btw }, ct);
-            if (rel == null && !string.IsNullOrWhiteSpace(inv.SupplierName))
-                rel = await _client.FindRelationAsync(v.Token, v.Dossier, new OctopusRelationLookup { Name = inv.SupplierName }, ct);
-            var id = rel?.RelationIdentificationServiceData?.RelationKey?.Id;
-            if (id > 0) return id.Value;
+            if (btw == null) throw new InvalidOperationException("Deze factuur heeft geen btw-nummer van de leverancier; een relatie in het testdossier is dan niet te bepalen.");
 
-            var cijfers = new string((inv.SupplierVatNumber ?? "").Where(char.IsDigit).ToArray());
+            async Task<OctopusRelation?> ZoekAsync()
+            {
+                var gevonden = await _client.FindRelationAsync(v.Token, v.Dossier, new OctopusRelationLookup { VatNumber = btw }, ct);
+                return ZelfdeBtw(gevonden, btw) && gevonden!.RelationIdentificationServiceData?.RelationKey?.Id > 0 ? gevonden : null;
+            }
+
+            var rel = await ZoekAsync();
+            if (rel != null)
+            {
+                var gid = rel.RelationIdentificationServiceData!.RelationKey!.Id!.Value;
+                return (gid, rel.RelationIdentificationServiceData.ExternalRelationId ?? 0, Beschrijf(rel, gid) + ", bestond al");
+            }
+
+            var cijfers = Cijfers(inv.SupplierVatNumber);
             var extern_ = OctopusExternalRelationIds.CompanyOffset + (int)(long.TryParse(cijfers, out var n) ? n % 900_000_000L : 0L);
             var land = (inv.SupplierVatNumber ?? "BE").Length >= 2 && char.IsLetter(inv.SupplierVatNumber![0]) ? inv.SupplierVatNumber[..2] : "BE";
-            var aangemaakt = await _client.UpsertRelationAsync(v.Token, v.Dossier, new OctopusRelationRequest
+            await _client.UpsertRelationAsync(v.Token, v.Dossier, new OctopusRelationRequest
             {
                 RelationIdentificationServiceData = new OctopusRelationIdentificationData { ExternalRelationId = extern_ },
-                Name = inv.SupplierName, Firstname = inv.SupplierName, Supplier = true, Client = false, Active = true,
-                VatNr = btw, Country = land, CurrencyCode = "EUR", IbanAccountNr = ubl.LeverancierIban,
-                VatType = land == "BE" ? 1 : 4, DefaultBookingAccountClient = 0, DefaultBookingAccountSupplier = 0, SupplierPaymentMethod = 0
+                Name = ZonderVennootschapsvorm(inv.SupplierName), Firstname = ZonderVennootschapsvorm(inv.SupplierName), Supplier = true, Client = false, Active = true,
+                VatNr = btw, Country = string.IsNullOrWhiteSpace(ubl.LeverancierLand) ? land : ubl.LeverancierLand!.Trim().ToUpperInvariant(), CurrencyCode = ubl.Valuta ?? "EUR",
+                IbanAccountNr = ubl.LeverancierIban, BicCode = ubl.LeverancierBic,
+                StreetAndNr = ubl.LeverancierStraat, PostalCode = ubl.LeverancierPostcode, City = ubl.LeverancierPlaats,
+                Email = ubl.LeverancierEmail, Telephone = ubl.LeverancierTelefoon,
+                CorporationType = VennootschapsvormUitNaam(inv.SupplierName),
+                VatType = land == "BE" ? 1 : 4, DefaultBookingAccountClient = 0,
+                // De rekening die je bij het boeken bevestigde, wordt de standaardrekening van de leverancier (Octopus: "Automatische boeking als leverancier").
+                DefaultBookingAccountSupplier = rekening > 0 ? rekening : 0, SupplierPaymentMethod = 0
             }, ct);
-            id = aangemaakt?.RelationIdentificationServiceData?.RelationKey?.Id;
-            if (!(id > 0) && btw != null)
-                id = (await _client.FindRelationAsync(v.Token, v.Dossier, new OctopusRelationLookup { VatNumber = btw }, ct))?.RelationIdentificationServiceData?.RelationKey?.Id;
-            return id > 0 ? id.Value : throw new InvalidOperationException("De leverancier kon niet in het testdossier aangemaakt worden.");
+
+            // Pas boeken als Octopus de nieuwe relatie ook teruggeeft.
+            rel = await ZoekAsync();
+            if (rel == null)
+                throw new InvalidOperationException($"De leverancier werd naar het testdossier gestuurd (btw {btw}, extern nr {extern_}), maar Octopus geeft ze bij het opzoeken niet terug. Er is niet geboekt. Controleer in Octopus onder Relaties of ze bestaat.");
+            var id = rel.RelationIdentificationServiceData!.RelationKey!.Id!.Value;
+            return (id, rel.RelationIdentificationServiceData.ExternalRelationId ?? extern_, Beschrijf(rel, id) + ", nieuw aangemaakt");
+        }
+
+        /// <summary>Leest de vennootschapsvorm uit het laatste woord van de naam (Bv, NV, Bvba, VZW, ...); onbekend = niets meesturen.</summary>
+        internal static int? VennootschapsvormUitNaam(string? naam)
+        {
+            var laatste = (naam ?? "").Trim().TrimEnd('.', ',').Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Replace(".", "").ToUpperInvariant();
+            return laatste switch
+            {
+                "BV" => 9, "BVBA" => 2, "NV" => 1, "CVBA" => 3, "CVOA" => 4, "VOF" => 7, "VZW" => 8,
+                "GMBH" => 11, "LTD" => 16, "SRL" => 21, "INC" => 19, _ => null
+            };
+        }
+
+        /// <summary>Naam zonder de vennootschapsvorm achteraan (die gaat apart naar Octopus); bij een onbekende vorm blijft de naam ongewijzigd.</summary>
+        internal static string ZonderVennootschapsvorm(string? naam)
+        {
+            var n = (naam ?? "").Trim();
+            if (VennootschapsvormUitNaam(n) == null) return n;
+            var i = n.TrimEnd('.', ',').LastIndexOf(' ');
+            return i > 0 ? n[..i].TrimEnd(',', ' ') : n;
         }
 
         /// <summary>Onthoudt de bevestigde rekening en btw-codes zodat de volgende factuur van deze leverancier ze meteen voorgesteld krijgt.</summary>

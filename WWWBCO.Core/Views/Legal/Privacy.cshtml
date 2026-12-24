@@ -1,0 +1,28 @@
+@{
+    ViewData["Menu"] = "";
+    var kruimels = new List<Crumb> { new() { Naam = "Privacybeleid", Pad = "/privacybeleid" } };
+    ViewData["Meta"] = new PageMeta { Title = "Privacybeleid | BCO Bouw en Constructie", Description = "Hoe BCO Bouw en Constructie omgaat met uw persoonsgegevens: welke gegevens we bewaren, waarom en welke rechten u hebt.", Pad = "/privacybeleid", Kruimels = kruimels };
+}
+<div class="green-plane on-dark titelvlak">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">Privacybeleid</h1>
+    <div class="toelichting"><p>Wat we met uw gegevens doen, en wat u daar zelf over kunt beslissen.</p></div>
+  </div>
+</div>
+<section class="container-site pagina">
+  <div class="leesblok">
+    <section><h2>Wie is verantwoordelijk</h2>
+      <p>BCO Bouw en Constructie, Klaverdries 53, 9031 Drongen, ondernemingsnummer 0464.670.778, is verantwoordelijk voor de verwerking van uw gegevens via deze website. BCO is het aannemingsbedrijf van Group LN. U bereikt ons op <a href="mailto:info@bouwenconstructie.be">info@bouwenconstructie.be</a> of op 09 216 49 50.</p></section>
+    <section><h2>Welke gegevens we bewaren</h2>
+      <p>Via het contactformulier vragen we uw naam, e-mailadres, telefoonnummer (niet verplicht) en uw vraag. Meer vragen we niet. Zonder uw toestemming plaatsen we geen meetcookies (zie ons <a href="/cookiebeleid">cookiebeleid</a>).</p></section>
+    <section><h2>Waarom</h2>
+      <p>We gebruiken uw gegevens om uw vraag te beantwoorden en om contact met u op te nemen. De grondslag is ons gerechtvaardigd belang om op vragen van bezoekers te antwoorden, of de voorbereiding van een overeenkomst als uw vraag daarop gericht is.</p></section>
+    <section><h2>Met wie we ze delen</h2>
+      <p>Uw vraag komt terecht bij onze medewerkers en bij Group LN, waarmee we samenwerken. We gebruiken een mailprovider om uw bevestiging en onze melding te versturen. We verkopen uw gegevens niet. Het formulier is beveiligd met Google reCAPTCHA, dat enkel laadt wanneer u het formulier gebruikt.</p></section>
+    <section><h2>Hoe lang we ze bewaren</h2>
+      <p>We bewaren uw vraag niet langer dan nodig is om ze af te handelen en om ons eventuele vervolgcontact te kunnen herinneren.</p></section>
+    <section><h2>Uw rechten</h2>
+      <p>U kunt uw gegevens inkijken, laten verbeteren of laten wissen, de verwerking beperken of er bezwaar tegen maken. Stuur daarvoor een mail naar <a href="mailto:info@bouwenconstructie.be">info@bouwenconstructie.be</a>. Bent u niet tevreden over ons antwoord, dan kunt u klacht indienen bij de Gegevensbeschermingsautoriteit, Drukpersstraat 35, 1000 Brussel, <a href="https://www.gegevensbeschermingsautoriteit.be">www.gegevensbeschermingsautoriteit.be</a>.</p></section>
+  </div>
+</section>

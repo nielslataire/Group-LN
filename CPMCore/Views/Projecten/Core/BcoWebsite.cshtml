@@ -1,0 +1,206 @@
+@using CPMCore.Models.GlV2
+@using System.Globalization
+@model FacadeCore.ProjectBcoWebsiteDto
+@*
+    gl-v2 — BCO-website per project (bouwenconstructie.be). Eén formulier met kaarten: soort project, eigen teksten, zoekmachines,
+    werf (fase, opdracht, verloop). Alles wat leeg blijft valt op de BCO-site terug op de gewone projectgegevens.
+*@
+@{
+    var projectName = ViewData["ProjectName"] as string ?? "";
+    var statusNaam = ViewData["ProjectStatus"] as string ?? "";
+    var unitCount = ViewData["ProjectUnitCount"] as int? ?? 0;
+    var menuVm = new GlV2ProjectMenuVm
+    {
+        ProjectId = Model.ProjectId,
+        ProjectName = projectName,
+        ProjectSubtitle = $"project · {unitCount} eenhe{(unitCount == 1 ? "id" : "den")}"
+    };
+    var types = new[] { ("nieuwbouw", "Nieuwbouwwoningen"), ("meergezins", "Meergezinswoningen"), ("verkaveling", "Verkavelingen"), ("verbouwing", "Verbouwingen") };
+    var fases = new[] { (1, "1. Grondwerk en fundering"), (2, "2. Ruwbouw"), (3, "3. Dak en gevel"), (4, "4. Technieken"), (5, "5. Afwerking"), (6, "6. Oplevering") };
+    var fotos = Model.Fotos ?? new List<string>();
+    var typeItems = types.Select(t => new GlV2SelectItem { Value = t.Item1, Text = t.Item2 }).ToList();
+    var faseItems = fases.Select(f => new GlV2SelectItem { Value = f.Item1.ToString(), Text = f.Item2 }).ToList();
+    List<GlV2SelectItem> FotoItems(string huidige)
+    {
+        var lijst = new List<GlV2SelectItem>();
+        if (!string.IsNullOrEmpty(huidige) && !fotos.Contains(huidige)) lijst.Add(new GlV2SelectItem { Value = huidige, Text = huidige, Sub = "niet meer bij dit project" });
+        for (var k = 0; k < fotos.Count; k++) lijst.Add(new GlV2SelectItem { Value = fotos[k], Text = "Foto " + (k + 1), Sub = fotos[k] });
+        return lijst;
+    }
+    string Fout(string key) => ViewContext.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+}
+@section PageStyle
+{
+    <link rel="stylesheet" href="~/css/gl-v2-project-inner-menu.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/gl-v2-projecten-form.css" asp-append-version="true" />
+}
+@section MobileTopbarAction
+{
+}
+@section ProjectMenu
+{
+    @{ menuVm.Mode = GlV2ProjectMenuMode.Outer; }
+    @await Html.PartialAsync("GlV2/_ProjectInnerMenuV2", menuVm)
+}
+@{ menuVm.Mode = GlV2ProjectMenuMode.Phone; }
+@await Html.PartialAsync("GlV2/_ProjectInnerMenuV2", menuVm)
+
+<form method="post" asp-action="BcoWebsite" asp-controller="Projecten" asp-route-projectid="@Model.ProjectId" class="gl-v2-project-form" id="bco-website-form" novalidate>
+    @Html.AntiForgeryToken()
+    <div class="gl-v2-project-scroll">
+        <p class="gl-v2-pf-formhint">
+            Dit zijn de gegevens voor <strong>bouwenconstructie.be</strong>. De status van het project (nu: <strong>@(string.IsNullOrEmpty(statusNaam) ? "onbekend" : statusNaam)</strong>) bepaalt of het een realisatie
+            (Opgeleverd) of een werf (In uitvoering) is. Foto's, ligging, architect en oplevering komen uit het project zelf. Wat u hier leeg laat, valt terug op die gegevens.
+        </p>
+
+        <div class="gl-v2-section-card">
+            <div class="gl-v2-section-card-header">
+                <span class="gl-v2-section-card-icon"><i class="ph ph-house-line" aria-hidden="true"></i></span>
+                <h2 class="gl-v2-section-card-title">Soort project</h2>
+                <span class="gl-v2-field-divider"></span>
+                <span class="gl-v2-section-card-desc">Bepaalt onder welk type het project op de site staat.</span>
+            </div>
+            <div class="gl-v2-section-grid">
+                <div class="gl-v2-col-6">
+                    @await Html.PartialAsync("GlV2/_SelectList", new GlV2SelectListVm { Name = "BcoType", Label = "Type", Value = Model.BcoType, Items = typeItems, Placeholder = "Kies een type", EmptyText = "Geen type kiezen" })
+                </div>
+                <div class="gl-v2-col-6">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="Omvang">Omvang</label>
+                        <div class="gl-v2-field-box"><input id="Omvang" name="Omvang" value="@Model.Omvang" maxlength="100" class="gl-v2-field-input" placeholder=" " autocomplete="off" /></div>
+                        <span class="gl-v2-field-help">bv. "9 woningen" · leeg = de site telt de eenheden zelf (appartementen en woningen)</span></div>
+                </div>
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="KorteZin">Korte zin onder de titel</label>
+                        <div class="gl-v2-field-box"><input id="KorteZin" name="KorteZin" value="@Model.KorteZin" maxlength="200" class="gl-v2-field-input" placeholder=" " autocomplete="off" /></div>
+                        <span class="gl-v2-field-help">hoogstens 120 tekens · bv. "Negen woningen in een historisch kasteeldomein in Mariakerke."</span>
+                        @if (Fout("KorteZin") is string f0) { <span class="gl-v2-field-help is-error">@f0</span> }</div>
+                </div>
+                <div class="gl-v2-col-8">
+                    @await Html.PartialAsync("GlV2/_SelectList", new GlV2SelectListVm { Name = "UitgelichteFoto", Label = "Uitgelichte foto", Value = Model.UitgelichteFoto, Items = FotoItems(Model.UitgelichteFoto), Placeholder = "Automatisch", EmptyText = "Automatisch (tweede foto van het project)", Help = "de grote foto op de startpagina, Over BCO en Contact als dit project daar getoond wordt" })
+                </div>
+                <div class="gl-v2-col-4">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="HomeVolgorde">Plaats op de startpagina</label>
+                        <div class="gl-v2-field-box"><input id="HomeVolgorde" name="HomeVolgorde" type="number" min="1" max="99" value="@Model.HomeVolgorde" class="gl-v2-field-input is-tabular" placeholder=" " /></div>
+                        <span class="gl-v2-field-help">1 = eerste · leeg = niet uitgekozen, dan volgt de nieuwste realisatie</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="gl-v2-section-card">
+            <div class="gl-v2-section-card-header">
+                <span class="gl-v2-section-card-icon"><i class="ph ph-article" aria-hidden="true"></i></span>
+                <h2 class="gl-v2-section-card-title">Eigen tekst voor BCO</h2>
+                <span class="gl-v2-field-divider"></span>
+                <span class="gl-v2-section-card-desc">Niet dezelfde tekst als op groupln.be: Google toont anders maar één van de twee.</span>
+            </div>
+            <div class="gl-v2-section-grid">
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="VerhaalTitel">Titel van het verhaal</label>
+                        <div class="gl-v2-field-box"><input id="VerhaalTitel" name="VerhaalTitel" value="@Model.VerhaalTitel" maxlength="200" class="gl-v2-field-input" placeholder=" " autocomplete="off" /></div></div>
+                </div>
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="VerhaalTekst">Verhaal over het bouwen</label>
+                        <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea id="VerhaalTekst" name="VerhaalTekst" rows="6" class="gl-v2-field-input" placeholder=" ">@Model.VerhaalTekst</textarea></div>
+                        <span class="gl-v2-field-help">de opdracht, de aanpak en wat er bijzonder was · alinea's scheidt u met een lege regel</span></div>
+                </div>
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="BcoTekst">Extra tekst over de bouw (optioneel)</label>
+                        <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea id="BcoTekst" name="BcoTekst" rows="4" class="gl-v2-field-input" placeholder=" ">@Model.BcoTekst</textarea></div>
+                        <span class="gl-v2-field-help">wordt gebruikt als het verhaal hierboven leeg is</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="gl-v2-section-card">
+            <div class="gl-v2-section-card-header">
+                <span class="gl-v2-section-card-icon"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></span>
+                <h2 class="gl-v2-section-card-title">Zoekmachines</h2>
+                <span class="gl-v2-field-divider"></span>
+                <span class="gl-v2-section-card-desc">Laat leeg om automatisch te genereren.</span>
+            </div>
+            <div class="gl-v2-section-grid">
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="SeoTitle">Titel in Google</label>
+                        <div class="gl-v2-field-box"><input id="SeoTitle" name="SeoTitle" value="@Model.SeoTitle" maxlength="120" class="gl-v2-field-input" placeholder=" " autocomplete="off" /></div>
+                        <span class="gl-v2-field-help">hoogstens 60 tekens · elke titel komt maar één keer voor op de site</span>
+                        @if (Fout("SeoTitle") is string f1) { <span class="gl-v2-field-help is-error">@f1</span> }</div>
+                </div>
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="SeoDescription">Beschrijving in Google</label>
+                        <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea id="SeoDescription" name="SeoDescription" rows="3" maxlength="300" class="gl-v2-field-input" placeholder=" ">@Model.SeoDescription</textarea></div>
+                        <span class="gl-v2-field-help">hoogstens 155 tekens</span>
+                        @if (Fout("SeoDescription") is string f2) { <span class="gl-v2-field-help is-error">@f2</span> }</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="gl-v2-section-card">
+            <div class="gl-v2-section-card-header">
+                <span class="gl-v2-section-card-icon"><i class="ph ph-hard-hat" aria-hidden="true"></i></span>
+                <h2 class="gl-v2-section-card-title">Werf</h2>
+                <span class="gl-v2-field-divider"></span>
+                <span class="gl-v2-section-card-desc">Enkel voor projecten met status In uitvoering: dan staat het op "Op de werf".</span>
+            </div>
+            <div class="gl-v2-section-grid">
+                <div class="gl-v2-col-6">
+                    @await Html.PartialAsync("GlV2/_SelectList", new GlV2SelectListVm { Name = "Fase", Label = "Bouwfase nu", Value = Model.Fase?.ToString(), Items = faseItems, Placeholder = "Geen fase tonen", EmptyText = "Geen fase tonen" })
+                </div>
+                <div class="gl-v2-col-6">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="StartWerken">Start werken</label>
+                        <div class="gl-v2-field-box"><input id="StartWerken" name="StartWerken" type="date" value="@(Model.StartWerken?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" class="gl-v2-field-input" placeholder=" " /></div>
+                        <span class="gl-v2-field-help">op de site enkel maand en jaar</span></div>
+                </div>
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="Opdracht">Wat we hier bouwen</label>
+                        <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea id="Opdracht" name="Opdracht" rows="5" class="gl-v2-field-input" placeholder=" ">@Model.Opdracht</textarea></div></div>
+                </div>
+                <div class="gl-v2-col-12">
+                    <div class="gl-v2-field"><label class="gl-v2-field-label" for="VerkoopLink">Link naar het aanbod bij Group LN</label>
+                        <div class="gl-v2-field-box"><input id="VerkoopLink" name="VerkoopLink" value="@Model.VerkoopLink" maxlength="300" class="gl-v2-field-input" placeholder=" " autocomplete="off" /></div>
+                        <span class="gl-v2-field-help">bv. https://www.groupln.be/woonprojecten/verkaveling-keerstraat-vlekkem</span>
+                        @if (Fout("VerkoopLink") is string f3) { <span class="gl-v2-field-help is-error">@f3</span> }</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="gl-v2-section-card">
+            <div class="gl-v2-section-card-header">
+                <span class="gl-v2-section-card-icon"><i class="ph ph-list-numbers" aria-hidden="true"></i></span>
+                <h2 class="gl-v2-section-card-title">Verloop van de werf</h2>
+                <span class="gl-v2-field-divider"></span>
+                <span class="gl-v2-section-card-desc">Per fase een periode, een korte tekst en tot twee foto's van dit project. Lege fases worden niet getoond; fases na de huidige ook niet.</span>
+            </div>
+            <div class="gl-v2-section-grid">
+                @for (var i = 0; i < fases.Length; i++)
+                {
+                    var fase = fases[i].Item1;
+                    var rij = (Model.Verloop ?? new List<FacadeCore.ProjectBcoVerloopDto>()).FirstOrDefault(v => v.Fase == fase) ?? new FacadeCore.ProjectBcoVerloopDto { Fase = fase };
+                    <div class="gl-v2-col-12"><h3 class="gl-v2-field-label" style="margin:12px 0 0">@fases[i].Item2</h3><input type="hidden" name="Verloop[@i].Fase" value="@fase" /></div>
+                    <div class="gl-v2-col-4">
+                        <div class="gl-v2-field"><label class="gl-v2-field-label" for="Verloop_@(i)_Periode">Periode</label>
+                            <div class="gl-v2-field-box"><input id="Verloop_@(i)_Periode" name="Verloop[@i].Periode" value="@rij.Periode" maxlength="100" class="gl-v2-field-input" placeholder=" " autocomplete="off" /></div>
+                            <span class="gl-v2-field-help">bv. "maart tot mei 2026"</span></div>
+                    </div>
+                    <div class="gl-v2-col-8">
+                        <div class="gl-v2-field"><label class="gl-v2-field-label" for="Verloop_@(i)_Tekst">Korte tekst</label>
+                            <div class="gl-v2-field-box gl-v2-field-box-textarea"><textarea id="Verloop_@(i)_Tekst" name="Verloop[@i].Tekst" rows="2" class="gl-v2-field-input" placeholder=" ">@rij.Tekst</textarea></div></div>
+                    </div>
+                    @foreach (var (veld, waarde, nr) in new[] { ("Foto1", rij.Foto1, 1), ("Foto2", rij.Foto2, 2) })
+                    {
+                        <div class="gl-v2-col-6">
+                            @await Html.PartialAsync("GlV2/_SelectList", new GlV2SelectListVm { Name = "Verloop[" + i + "]." + veld, Id = "Verloop_" + i + "_" + veld, Label = "Foto " + nr, Value = waarde, Items = FotoItems(waarde), Placeholder = "Geen foto", EmptyText = "Geen foto" })
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="gl-v2-form-actionbar">
+        <span class="gl-v2-form-actionbar-spacer"></span>
+        <div class="gl-v2-form-actionbar-actions">
+            <a href="@Url.Action("Detail", "Projecten", new { projectid = Model.ProjectId })" class="gl-v2-btn gl-v2-btn-text">Annuleren</a>
+            <button type="submit" class="gl-v2-btn gl-v2-btn-primary">Opslaan</button>
+        </div>
+    </div>
+</form>

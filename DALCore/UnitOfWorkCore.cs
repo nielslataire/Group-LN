@@ -1,4 +1,4 @@
-﻿using BOCore;
+using BOCore;
 using DALCore.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -87,6 +87,8 @@ namespace DALCore
         public GenericRepository<ProjectHourlyRate>    ProjectHourlyRates    { get; }
         public GenericRepository<ProjectWebsite>       ProjectWebsites       { get; }
         public GenericRepository<ProjectWebsiteKpi>    ProjectWebsiteKpis    { get; }
+        public GenericRepository<ProjectBcoWebsite>   ProjectBcoWebsites   { get; }
+        public GenericRepository<ProjectBcoVerloop>   ProjectBcoVerlopen   { get; }
         public GenericRepository<ProjectWebsiteLot>    ProjectWebsiteLots    { get; }
         public GenericRepository<ProjectWebsiteStoryItem> ProjectWebsiteStoryItems { get; }
         public GenericRepository<ProjectWebsiteQuote>  ProjectWebsiteQuotes  { get; }
@@ -222,6 +224,8 @@ namespace DALCore
             ProjectHourlyRates     = new GenericRepository<ProjectHourlyRate>(_context);
             ProjectWebsites        = new GenericRepository<ProjectWebsite>(_context);
             ProjectWebsiteKpis     = new GenericRepository<ProjectWebsiteKpi>(_context);
+            ProjectBcoWebsites     = new GenericRepository<ProjectBcoWebsite>(_context);
+            ProjectBcoVerlopen     = new GenericRepository<ProjectBcoVerloop>(_context);
             ProjectWebsiteLots     = new GenericRepository<ProjectWebsiteLot>(_context);
             ProjectWebsiteStoryItems = new GenericRepository<ProjectWebsiteStoryItem>(_context);
             ProjectWebsiteQuotes   = new GenericRepository<ProjectWebsiteQuote>(_context);

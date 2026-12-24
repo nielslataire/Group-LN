@@ -1,0 +1,43 @@
+@{
+    ViewData["Menu"] = "realisaties";
+    var lijst = (List<BcoProject>)ViewData["Lijst"];
+    var kruimels = new List<Crumb> { new() { Naam = "Realisaties", Pad = "/realisaties" } };
+    ViewData["Meta"] = new PageMeta
+    {
+        Title = "Realisaties | BCO Bouw en Constructie",
+        Description = "Woningen, residenties, verkavelingen en verbouwingen die BCO bouwde en opleverde in Oost- en West-Vlaanderen.",
+        Pad = "/realisaties", Kruimels = kruimels
+    };
+    var regios = lijst.Where(p => !string.IsNullOrWhiteSpace(p.Provincie) && !string.IsNullOrWhiteSpace(p.Gemeente))
+        .GroupBy(p => p.Provincie).OrderByDescending(g => g.Count()).ToList();
+    string Opsomming(IEnumerable<string> namen)
+    {
+        var l = namen.Distinct().OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
+        return l.Count <= 1 ? string.Join("", l) : string.Join(", ", l.Take(l.Count - 1)) + " en " + l.Last();
+    }
+}
+<div class="green-plane on-dark titelvlak">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">Realisaties</h1>
+    <div class="toelichting"><p>Woningen, residenties, verkavelingen en verbouwingen, gebouwd en opgeleverd.</p></div>
+  </div>
+</div>
+<section aria-label="Realisaties" class="container-site lijst-sectie">
+  <partial name="_Filter" model="(BcoType?)null" />
+  <partial name="_Kaarten" model="lijst" />
+</section>
+@if (regios.Count > 0)
+{
+  <section class="regios" aria-labelledby="regios-titel">
+    <div class="container-site">
+      <h2 id="regios-titel">Waar we bouwden</h2>
+      <ul>
+        @foreach (var r in regios)
+        {
+          <li><strong>@r.Key</strong><span>@Opsomming(r.Select(p => p.Gemeente))</span></li>
+        }
+      </ul>
+    </div>
+  </section>
+}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -208,6 +208,10 @@ namespace FacadeCore
         // Website-inhoud per project (locatie, titel, subtitel, inleiding, eigen kerncijfers)
         GetResponse<ProjectWebsiteDto> GetProjectWebsite(int projectId);
         Response SaveProjectWebsite(int projectId, ProjectWebsiteDto website);
+
+        // BCO-website (bouwenconstructie.be): type, werffase, teksten en verloop per project (migratie 191)
+        GetResponse<ProjectBcoWebsiteDto> GetProjectBcoWebsite(int projectId);
+        Response SaveProjectBcoWebsite(int projectId, ProjectBcoWebsiteDto bco);
 
         // Coordinatieproject - regie-uren (tijdregistratie)
         GetResponse<ProjectRegieUurBO> GetRegieUren(int projectId);

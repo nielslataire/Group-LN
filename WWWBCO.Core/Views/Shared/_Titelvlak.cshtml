@@ -1,0 +1,11 @@
+@model TitelModel
+<div class="green-plane on-dark titelvlak@(Model.Overlap ? " overlap" : "")">
+  @await Html.PartialAsync("_Kubus", "kubus-rechts")
+  <div class="container-site">
+    <h1 class="page-title">@Model.Titel</h1>
+    <div class="toelichting">
+      @if (!string.IsNullOrWhiteSpace(Model.Tekst)) { <p>@Model.Tekst</p> }
+      @if (!string.IsNullOrWhiteSpace(Model.KnopTekst)) { <p><a class="action-link" href="@Model.KnopHref">@Model.KnopTekst</a></p> }
+    </div>
+  </div>
+</div>

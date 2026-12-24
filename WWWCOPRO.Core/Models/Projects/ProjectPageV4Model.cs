@@ -102,6 +102,8 @@ public class ProjectPageV4Model
             var n = AvailableLots.Count;
             if (n == 0) return "Uitverkocht";
             if (n == 1) return "Laatste woning beschikbaar";
+            // Alles nog vrij: "Nog 5 van 5 woningen vrij" zegt vooral dat er nog niets verkocht is
+            if (n == Lots.Count) return "Nieuw: " + n + " woningen";
             return "Nog " + n + " van " + Lots.Count + " woningen vrij";
         }
     }

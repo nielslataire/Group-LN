@@ -1,0 +1,13 @@
+/* Cookiemelding als venster midden op het scherm, met een donkere laag erachter. De rest van de pagina is dan niet bruikbaar (inert, zie consent.js). */
+.cookiemelding { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 1.25rem; background: color-mix(in oklab, var(--foreground) 70%, transparent); font-family: var(--font); overflow-y: auto; }
+.cookiemelding[hidden] { display: none; }
+.cookiemelding-in { width: 100%; max-width: 34rem; box-sizing: border-box; background: var(--background); color: var(--foreground); border-top: 4px solid var(--primary); padding: 1.75rem; }
+.cookiemelding-kop { margin: 0 0 .75rem; font-size: 1.5rem; line-height: 1.25; font-weight: 500; letter-spacing: -.025em; color: var(--primary); }
+.cookiemelding-tekst { margin: 0; font-size: 1rem; line-height: 1.5; }
+.cookiemelding-tekst a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.cookiemelding-acties { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.cookiemelding .action-link { flex: 1 1 10rem; border: 1px solid var(--primary); }
+.cookiemelding .knop-stil { background: transparent; color: var(--primary); }
+.cookiemelding .knop-stil:hover { background: var(--accent); }
+body.cookie-open { overflow: hidden; }
+@media (min-width: 48rem) { .cookiemelding-in { padding: 2.25rem; } }

@@ -10,6 +10,9 @@ Overzicht van wat nog gebouwd moet worden. Nieuwe features krijgen onderaan het 
 | 2 | Documentencentrum: facturen via Peppol, goedkeuringsflow, doorsturen naar Octopus | Uit te werken | 01/12/2026 | – |
 | 3 | Tijdsregistratie met geofencing: bureel en werven, regie naar facturatie | Uit te werken, **dringend (2027)** | 03/12/2026 | – |
 | 4 | Outlook en Mijn taken: koppeling afwerken | Idee | 09/12/2026 | – |
+| 5 | Meetstaten, lastenboeken en vorderingsstaten | Idee | 24/12/2026 | – |
+| 6 | Bankkoppeling | Idee | 24/12/2026 | – |
+| 7 | Kanban-weergave (bord met kolommen per status) | Idee | 24/12/2026 | – |
 
 ## Hier hervatten (stand 03/12/2026)
 
@@ -255,3 +258,56 @@ Aandachtspunt: de werkelijke reistijd is enkel te meten tussen verlaten van het 
 - Wat werkt vandaag niet of voelt onaf aan?
 - Moet de koppeling in één richting (Outlook naar taken) blijven, of in twee richtingen?
 - Moeten Outlook-afspraken taken kunnen worden, en omgekeerd?
+
+---
+
+## 5. Meetstaten, lastenboeken en vorderingsstaten
+
+**Doel:** per project een lastenboek en meetstaat (posten met hoeveelheid en eenheidsprijs) opmaken, en de vordering per post bijhouden om vorderingsstaten en facturatie op te baseren.
+
+**Aanleiding:** Bouwflow heeft dit in zijn Business-pakket (vergelijking van 24/12/2026, enkel op basis van derde-partij-lijsten). Niels plant dit voor later.
+
+**Bestaat al (uit het geheugen, niet nagekeken in de code):** de budgetwizard, betalingsschijven, offertes en wijzigingen en nacalculatie. Die dekken dit niet: ze werken niet met posten, hoeveelheden en vordering per post.
+
+**Nog uit te werken**
+
+- [ ] Afbakenen: lastenboek, meetstaat en vorderingsstaat, en hoe ze zich verhouden tot de budgetwizard, offertes en betalingsschijven
+- [ ] Nagaan welke bestaande onderdelen herbruikt kunnen worden
+- [ ] Beslissen wat de vorderingsstaat voedt: facturatie, betalingsschijven, nacalculatie
+
+---
+
+## 6. Bankkoppeling
+
+**Doel:** banktransacties automatisch inlezen en koppelen aan facturen (verkoop en aankoop), zodat "Betaald" niet manueel moet.
+
+**Aanleiding:** Bouwflow heeft een bank- en boekhoudkoppeling in het basispakket (vergelijking van 24/12/2026). Niels plant dit voor later.
+
+**Bestaat al (uit het geheugen, niet nagekeken in de code):** koppeling met Octopus en Peppol. Een rechtstreekse bankkoppeling is er niet.
+
+**Nog uit te werken**
+
+- [ ] Nagaan wat Octopus zelf al aan bankkoppeling doet, om dubbel werk te vermijden
+- [ ] Kiezen tussen een PSD2-aanbieder, CODA-bestanden of de bankkoppeling van Octopus
+- [ ] Afbakenen: enkel inlezen en voorstellen, of ook betalingen starten
+
+---
+
+## 7. Kanban-weergave
+
+**Doel:** een bord met kolommen per status, waarop kaartjes staan die je naar een andere kolom sleept. Een alternatieve weergave naast de lijst, zonder nieuwe functionaliteit.
+
+**Aanleiding:** Bouwflow heeft Kanban-borden (vergelijking van 24/12/2026). De statussen bestaan bij ons al.
+
+**Mogelijke plaatsen (uit het geheugen, niet nagekeken in de code)**
+
+- Verkoop: pijplijn van lead tot akte, waarschijnlijk de meest nuttige plek
+- Punten op de werf: Open, In behandeling, Opgelost
+- Mijn taken
+- Projecten per fase
+
+**Nog uit te werken**
+
+- [ ] Kiezen waar het eerst komt (voorstel: Verkoop)
+- [ ] Nagaan of statuswijziging door slepen dezelfde regels volgt als de bestaande statuswijziging
+- [ ] Werking op tablet en gsm (slepen met aanraking)

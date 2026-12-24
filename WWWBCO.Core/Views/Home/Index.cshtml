@@ -1,0 +1,141 @@
+@inject BcoProjectProvider Projecten
+@{
+    ViewData["Menu"] = "";
+    ViewData["Meta"] = new PageMeta
+    {
+        Title = "BCO Bouw en Constructie | Aannemer in Drongen",
+        Description = "BCO bouwt wat Group LN ontwikkelt: woningen, appartementen, verkavelingen en verbouwingen. Aannemer in Drongen bij Gent.",
+        Pad = "/", Home = true
+    };
+    var muur = (List<BcoProject>)ViewData["Muur"];
+    var lijst = (List<BcoProject>)ViewData["Lijst"];
+    var werfHoofd = ViewData["Werf"] as BcoProject;
+    var basis = Projecten.ImageBase;
+    var werven = Projecten.Werven().Where(w => w.Hoofdfoto != null).Take(3).ToList();
+    var heroProject = werfHoofd ?? (muur.Count > 0 ? muur[0] : null);
+    var heroFoto = heroProject == null ? null : (!string.IsNullOrWhiteSpace(heroProject.UitgelichteFoto) ? Bco.Tweede(heroProject) : heroProject.Hoofdfoto);
+    var metVideo = heroProject != null && heroProject.Slug.Contains("keerstraat", StringComparison.OrdinalIgnoreCase);
+    string Plaats(BcoProject p) => string.Join(", ", new[] { p.Gemeente, p.Jaar?.ToString() }.Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+<section aria-labelledby="hero-titel" class="opening on-dark">
+  <div class="opening-beeld">
+    @if (heroFoto != null) { @Bco.Foto(heroFoto, basis, "", 1280, 859, heroProject.Naam + (string.IsNullOrWhiteSpace(heroProject.Gemeente) ? "" : " in " + heroProject.Gemeente), prioriteit: true, sizes: "100vw") }
+    @if (metVideo)
+    {
+      <video src="/assets/groen/keerstraat-loop.mp4" width="1280" height="858" muted loop playsinline preload="none" aria-label="Projectbeeld Verkaveling Keerstraat"></video>
+      <button class="videoknop" type="button" data-speelt="nee" aria-label="Video afspelen">@Bco.Icoon("pauze", "icoon icoon-pauze")@Bco.Icoon("speel", "icoon icoon-speel")</button>
+    }
+    <div aria-hidden="true" class="opening-schaduw"></div>
+    <div class="container-site">
+      <div class="joint">
+        <h1 id="hero-titel" class="opening-title"><span style="display:block">Nieuwbouw</span><span style="display:block">met Bco.</span></h1>
+        <p>Woningen en appartementen in Oost- en West-Vlaanderen.</p>
+      </div>
+    </div>
+  </div>
+  <div class="opening-balk">
+    <div class="container-site">
+      <p>@(heroProject == null ? "" : heroProject.Naam + (string.IsNullOrWhiteSpace(heroProject.Gemeente) ? "" : " — " + heroProject.Gemeente))</p>
+      <a href="@(werven.Count > 0 ? "#werven" : "#realisaties")">@(werven.Count > 0 ? "Onze werven" : "Onze realisaties") @Bco.Icoon("pijl-onder")</a>
+    </div>
+  </div>
+</section>
+
+@if (werven.Count > 0)
+{
+  <section id="werven" aria-labelledby="werven-titel" class="sectie">
+    <div class="container-site">
+      <div class="sectie-kop">
+        <h2 id="werven-titel" class="titel-sectie">Onze werven</h2>
+        <p>Per werf ziet u in welke bouwfase wij zitten. De verkoop van de woningen en appartementen verloopt via Group LN.</p>
+      </div>
+      <ul class="werven">
+        @foreach (var w in werven)
+        {
+          var update = Bco.LaatsteUpdate(w);
+          var koop = string.IsNullOrWhiteSpace(w.VerkoopLink) ? "https://www.groupln.be/woonprojecten" : w.VerkoopLink;
+          var samenvatting = !string.IsNullOrWhiteSpace(w.KorteZin) ? w.KorteZin : w.Omvang;
+          <li>
+            <article class="werf">
+              @Bco.Foto(w.Hoofdfoto, basis, "afbeelding", 800, 600, w.Hoofdfoto.Alt, sizes: "(min-width: 1024px) 30vw, (min-width: 768px) 46vw, 100vw")
+              <p class="eyebrow muted">@w.Gemeente</p>
+              <h3>@if (w.HeeftPagina) { <a href="/op-de-werf/@w.Slug">@w.Naam</a> } else { @w.Naam }</h3>
+              <p class="samenvatting">@samenvatting@(string.IsNullOrWhiteSpace(w.Architect) ? "" : " · Architect: " + w.Architect)</p>
+              @if (w.Fase.HasValue)
+              {
+                <div class="stand">
+                  <p class="fase">Huidige bouwfase: @Bco.FaseNaam(w.Fase.Value) (fase @w.Fase van 6)</p>
+                  @if (!string.IsNullOrWhiteSpace(update)) { <p class="update">Laatste werfupdate: @update</p> }
+                </div>
+              }
+              <a class="kleinlink" href="@koop" target="_blank" rel="noopener">Aanbod bekijken op groupln.be @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">voor @w.Naam (opent in een nieuw venster)</span></a>
+            </article>
+          </li>
+        }
+      </ul>
+      <a class="tekstlink" href="/op-de-werf">Alle werven bekijken @Bco.Icoon("pijl-rechtsboven")</a>
+    </div>
+  </section>
+}
+
+<section id="over-bco" aria-labelledby="over-titel" class="green-plane on-dark over">
+  @await Html.PartialAsync("_Kubus", "kubus-links")
+  <div class="container-site">
+    <h2 id="over-titel">Over Bco</h2>
+    <div class="joint">
+      <p>Bco bouwt al meer dan 25 jaar nieuwbouwappartementen en woningen in Oost- en West-Vlaanderen. Wij maken deel uit van Group LN.</p>
+      <p>Wij begeleiden de uitvoering en stemmen de werken af met de architect en de onderaannemers. Voor de verkoop van onze woningen en appartementen kunt u terecht bij Group LN.</p>
+      <a href="/over-bco">Meer over Bco</a>
+    </div>
+  </div>
+</section>
+
+@if (muur.Count > 0)
+{
+  <section id="realisaties" aria-labelledby="realisaties-titel" class="sectie">
+    <div class="container-site">
+      <h2 id="realisaties-titel" class="titel-sectie">Realisaties</h2>
+      <div class="muur-sectie"><partial name="~/Views/Realisaties/_Kaarten.cshtml" model="muur" /></div>
+      @if (lijst.Count > 0)
+      {
+        <div class="andere">
+          <h3 class="eyebrow">Andere realisaties</h3>
+          <ul>
+            @foreach (var p in lijst)
+            {
+              <li><a href="/realisaties/@p.Slug">@p.Naam</a><span class="muted">@p.Gemeente</span></li>
+            }
+          </ul>
+        </div>
+      }
+      <a class="tekstlink" href="/realisaties">Alle realisaties bekijken @Bco.Icoon("pijl-rechtsboven")</a>
+    </div>
+  </section>
+}
+
+<section aria-labelledby="groupln-titel" class="banner">
+  <div class="container-site">
+    <div class="joint">
+      <h2 id="groupln-titel">Woningen en appartementen te koop</h2>
+      <p>Het volledige aanbod, de plannen en de beschikbaarheid vindt u bij Group LN.</p>
+    </div>
+    <a class="action-link" href="https://www.groupln.be/woonprojecten" target="_blank" rel="noopener">Naar het aanbod op groupln.be @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a>
+  </div>
+</section>
+
+<section id="contact" aria-labelledby="contact-titel" class="sectie contactblok">
+  <div class="container-site">
+    <div class="links">
+      <h2 id="contact-titel" class="titel-sectie">Contact</h2>
+      <p class="intro">Heeft u een vraag over een project? Bel ons of stuur een e-mail.</p>
+      <a class="tekstlink" href="/contact">Naar de contactpagina @Bco.Icoon("pijl-rechtsboven")</a>
+    </div>
+    <address>
+      <ul class="gegevens">
+        <li><p class="eyebrow">Telefoon</p><a class="telefoon" href="tel:+3292164950">@Bco.Icoon("telefoon", "icoon icoon-5")+32 (0)9 216 49 50</a></li>
+        <li><p class="eyebrow">E-mail</p><a class="mail" href="mailto:info@bouwenconstructie.be">@Bco.Icoon("mail", "icoon icoon-5")info@bouwenconstructie.be</a></li>
+        <li><p class="eyebrow">Adres</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Klaverdries+53+9031+Drongen" target="_blank" rel="noopener">@Bco.Icoon("plek", "icoon icoon-5")<span>Klaverdries 53, 9031 Drongen</span><span class="sr-only">(routebeschrijving, opent in een nieuw venster)</span></a></li>
+      </ul>
+    </address>
+  </div>
+</section>

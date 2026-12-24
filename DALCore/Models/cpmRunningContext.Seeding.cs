@@ -32,6 +32,7 @@ namespace DALCore.Models
             ConfigureKostprijsMaterialenEntities(modelBuilder);
             ConfigureHomeHeroProjectEntities(modelBuilder);
             ConfigureProjectWebsiteEntities(modelBuilder);
+            ConfigureProjectBcoWebsiteEntities(modelBuilder);
             ConfigureTrajectEntities(modelBuilder);
             ConfigureDossierEntities(modelBuilder);
             ConfigureWerfverslagEntities(modelBuilder);

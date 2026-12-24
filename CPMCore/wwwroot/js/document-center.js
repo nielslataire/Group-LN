@@ -126,6 +126,30 @@
             $('#uploadModal [data-ubl-optioneel]').prop('required', !isUbl);
             $('#uploadModal .dc-ubl-hint').toggleClass('d-none', !isUbl);
             $('#uploadModal .dc-ubl-handmatig').toggleClass('d-none', isUbl);
+            if (isUbl) kiesFacturatiebedrijfUitUbl(files);
+        }
+
+        // Leest uit het UBL-bestand aan wie de factuur gericht is en kiest dat facturatiebedrijf meteen.
+        function kiesFacturatiebedrijfUitUbl(files) {
+            var xml = Array.prototype.find.call(files || [], function (f) { return /\.xml$/i.test(f.name); });
+            var $select = $('#uploadModal select[name="issuerCompanyId"]');
+            var $melding = $('#uploadModal .dc-ubl-bedrijf');
+            if (!xml || !$select.length) return;
+            $melding.removeClass('text-danger text-success').text('Facturatiebedrijf wordt gelezen…');
+            var fd = new FormData();
+            fd.append('bestand', xml);
+            fd.append('__RequestVerificationToken', $('#uploadModal input[name="__RequestVerificationToken"]').val());
+            fetch('/DocumentenCentrum/UblFacturatiebedrijf', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d && d.gevonden) {
+                        $select.val(String(d.id));
+                        $melding.addClass('text-success').text('Facturatiebedrijf uit het bestand: ' + d.naam);
+                    } else {
+                        $melding.addClass('text-danger').text((d && d.reden ? d.reden + ' ' : '') + 'Kies het facturatiebedrijf zelf.');
+                    }
+                })
+                .catch(function () { $melding.text(''); });
         }
 
         $fileInput.on('change', function () {

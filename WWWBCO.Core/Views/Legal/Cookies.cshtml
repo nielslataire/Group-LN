@@ -1,0 +1,25 @@
+@{
+    ViewData["Menu"] = "";
+    var kruimels = new List<Crumb> { new() { Naam = "Cookiebeleid", Pad = "/cookiebeleid" } };
+    ViewData["Meta"] = new PageMeta { Title = "Cookiebeleid | BCO Bouw en Constructie", Description = "Welke cookies de website van BCO Bouw en Constructie gebruikt en hoe u uw keuze kunt wijzigen.", Pad = "/cookiebeleid", Kruimels = kruimels };
+}
+<div class="green-plane on-dark titelvlak">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">Cookiebeleid</h1>
+    <div class="toelichting"><p>Welke cookies we gebruiken, en hoe u uw keuze wijzigt.</p></div>
+  </div>
+</div>
+<section class="container-site pagina">
+  <div class="leesblok">
+    <section><h2>Noodzakelijke cookies</h2>
+      <p>Om uw keuze te onthouden plaatsen we één cookie, <strong>bco_toestemming</strong>. Ze bewaart of u meetcookies aanvaardt of weigert en blijft 180 dagen staan. Zonder dit cookie zouden we u bij elk bezoek opnieuw moeten vragen.</p></section>
+    <section><h2>Meetcookies</h2>
+      <p>Met Google Tag Manager meten we hoe de website gebruikt wordt, zodat we ze kunnen verbeteren. Dit laadt enkel nadat u op Aanvaarden hebt geklikt. Weigert u, dan wordt er niets geladen.</p></section>
+    <section><h2>Contactformulier</h2>
+      <p>Als u het contactformulier gebruikt, laadt Google reCAPTCHA om spam tegen te houden. Dat is nodig om het formulier veilig te houden. Meer daarover leest u in ons <a href="/privacybeleid">privacybeleid</a>.</p></section>
+    <section><h2>Uw keuze wijzigen</h2>
+      <p>U kunt uw keuze op elk moment aanpassen.</p>
+      <button class="action-link" data-cookie-instellingen type="button">Cookie-instellingen openen</button></section>
+  </div>
+</section>

@@ -1,0 +1,11 @@
+@{
+    ViewData["Menu"] = "";
+    ViewData["Meta"] = new PageMeta { Title = "Pagina niet gevonden | BCO Bouw en Constructie", Robots = "noindex" };
+}
+<div class="green-plane on-dark titelvlak">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">Deze pagina bestaat niet.</h1>
+    <div class="toelichting"><p>De pagina die u zoekt is verplaatst of bestaat niet meer. Ga terug naar de startpagina of bekijk onze realisaties.</p><p><a class="action-link" href="/">Naar de startpagina</a></p></div>
+  </div>
+</div>

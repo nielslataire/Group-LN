@@ -377,3 +377,5 @@ FodyWeavers.xsd
 /Storage/appsettings.Production.json
 /WWWCOPRO.Core/appsettings.Production.json
 /WWWCOPRO.Core/App_Data/
+/WWWBCO.Core/appsettings.Production.json
+/WWWBCO.Core/App_Data/

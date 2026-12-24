@@ -698,10 +698,15 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Vanaf datum <span class="text-muted fw-normal">(optioneel)</span></label>
                         <input type="date" name="dateFrom" class="form-control form-control-modern" />
+                        <div class="form-text">Bij <em>Enkel boekingsgeschiedenis ophalen</em> gebruik je best een vroege datum (bv. 01/01/2025): er worden dan alleen rekeningen en btw-codes bewaard, geen facturen.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="button" class="btn btn-outline-secondary me-auto" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="btn btn-outline-primary" asp-action="SyncBoekingsGeschiedenis" formnovalidate="false"
+                            title="Haalt enkel de rekeningen en btw-codes van de boekingen op, zodat CPM per dossier leert. Maakt geen facturen aan.">
+                        <i class="bx bx-brain me-1"></i>Enkel boekingsgeschiedenis ophalen
+                    </button>
                     <button type="submit" class="btn btn-primary"><i class="bx bx-refresh me-1"></i>Synchroniseren</button>
                 </div>
             </form>
@@ -710,5 +715,5 @@
 </div>
 
 @section PageScripts {
-    <script src="~/js/document-center.js"></script>
+    <script src="~/js/document-center.js" asp-append-version="true"></script>
 }

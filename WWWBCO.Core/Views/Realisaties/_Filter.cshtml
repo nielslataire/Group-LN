@@ -1,0 +1,8 @@
+@model BcoType?
+@inject BcoProjectProvider Projecten
+@{
+    var alle = Projecten.Realisaties();
+}
+<nav aria-label="Filter op type project" class="filter">
+  <a href="/realisaties" aria-current="@(Model == null ? "page" : null)">Alle</a>@foreach (var t in BcoTypes.Alle.Where(t => alle.Any(p => p.Type == t))){<a href="/realisaties/@BcoTypes.Slug(t)" aria-current="@(Model == t ? "page" : null)">@BcoTypes.Naam(t)</a>}
+</nav>

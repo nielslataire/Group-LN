@@ -118,7 +118,7 @@ public class V4IntroBlock
     public string TitleEmphasis { get; set; }
     public List<string> Paragraphs { get; set; }
     public List<V4Fact> Facts { get; set; }
-    public string PrimaryCtaLabel { get; set; } = "Informatie aanvragen";
+    public string PrimaryCtaLabel { get; set; } = "Ontvang plannen en prijzen";
     public string SecondaryCtaLabel { get; set; } = "Bekijk de prijzen";
 }
 

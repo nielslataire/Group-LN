@@ -51,7 +51,7 @@
         living = l.LivingArea, land = l.LandArea, bed = l.Bedrooms, bath = l.Bathrooms,
         garden = l.GardenOrientation, status = l.Status, avail = l.IsAvailable,
         desc = l.Description, polygon = l.Polygon, lx = l.LabelX, ly = l.LabelY, zoom = l.Zoom,
-        hasPlan = l.HasPlan, hasPrice = l.HasPrice, hasRender = !string.IsNullOrWhiteSpace(l.RenderUrl),
+        hasPlan = l.HasPlan, hasPrice = l.HasPrice, hasRender = !string.IsNullOrWhiteSpace(l.RenderUrl), renderUrl = l.RenderUrl,
         finishes = l.Finishes.Select(f => new { shortLabel = f.ShortLabel, label = f.Label, price = f.Price, desc = f.Description }).ToList()
     }).ToList();
     var pageData = new {
@@ -175,6 +175,17 @@
                     @V4Html.Img(m.ImageUrl, m.Alt, i > 0, m.Pic, "(max-width: 999px) 100vw, 50vw", i == 0)
                 </div>
             }
+            @if (layers.Count > 1 && homes.Visible && homes.ShowPriceList)
+            {
+                @* Eindkaart na de laatste foto: wie door de galerij bladert krijgt een logische volgende stap *@
+                <div class="pdv4-layer pdv4-layer--end" data-key="end-cta" data-end-card>
+                    <div class="pdv4-endcard">
+                        <p class="pdv4-eyebrow pdv4-eyebrow--gold">@p.Name</p>
+                        <h3 class="pdv4-endcard__title">Bekijk de plannen en prijzen</h3>
+                        <a href="#prijslijst" class="pdv4-btn pdv4-btn--white">Naar de prijslijst</a>
+                    </div>
+                </div>
+            }
         </div>
         <div class="pdv4-media__shade"></div>
         <div class="pdv4-media__top">
@@ -196,7 +207,7 @@
                     <div class="pdv4-media__line">@p.HeroLine</div>
                     <div class="pdv4-media__price">@p.HeroPrice</div>
                 </div>
-                <a href="#contact" class="pdv4-btn pdv4-btn--white">Informatie aanvragen</a>
+                <a href="#contact" class="pdv4-btn pdv4-btn--white">Ontvang plannen en prijzen</a>
             </div>
         </div>
         @if (layers.Count > 1)
@@ -416,7 +427,7 @@
                         <div class="pdv4-table" role="table" aria-label="@listTitle @p.Name" id="pdv4Table">
                             <div class="pdv4-table__row pdv4-table__row--head" role="row">
                                 <span role="columnheader">Woning</span>
-                                <span role="columnheader" class="r">Bewoonbaar</span>
+                                <span role="columnheader" class="r">Oppervlakte</span>
                                 <span role="columnheader" class="r">Grond</span>
                                 <span role="columnheader" title="Slaapkamers">Slaapk.</span>
                                 <span role="columnheader" class="r">Prijs</span>
@@ -540,8 +551,8 @@
                         }
 
                         <dl class="pdv4-summary">
-                            <div><dt>Woningen</dt><dd>@p.Lots.Count</dd><dd class="s">@available.Count beschikbaar</dd></div>
-                            <div><dt>Bewoonbaar</dt><dd>@sumLiving</dd><dd class="s">per woning</dd></div>
+                            <div><dt>Woningen</dt><dd>@p.Lots.Count</dd><dd class="s">@(available.Count == p.Lots.Count ? "allemaal beschikbaar" : available.Count + " beschikbaar")</dd></div>
+                            <div><dt>Oppervlakte</dt><dd>@sumLiving</dd><dd class="s">per woning</dd></div>
                             <div><dt>Grond</dt><dd>@sumLand</dd><dd class="s">per perceel</dd></div>
                             <div><dt>Slaapkamers</dt><dd>@sumBeds</dd><dd class="s">per woning</dd></div>
                             @if (homes.ShowPrices)
@@ -876,7 +887,7 @@
     <div class="pdv4-bar" id="pdv4Bar" hidden>
         <span class="pdv4-bar__text"><strong>@p.MobileBarLine</strong><span>@p.Name</span></span>
         <a href="tel:@p.PhoneHref" class="pdv4-bar__call" aria-label="Bel ons">✆</a>
-        <a href="#contact" class="pdv4-btn pdv4-btn--primary">Info aanvragen</a>
+        <a href="#contact" class="pdv4-btn pdv4-btn--primary">Ontvang plannen en prijzen</a>
     </div>
 }
 
@@ -915,8 +926,15 @@
     <div class="pdv4-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="pdv4PlanTitle">
         <button type="button" class="pdv4-modal__close" data-plan-close aria-label="Sluiten">&times;</button>
         <p class="pdv4-eyebrow" data-plan-eyebrow>Grondplan @p.Name</p>
-        <h2 id="pdv4PlanTitle" class="pdv4-modal__title">Ontvang het grondplan in je mailbox</h2>
-        <p class="pdv4-modal__intro">Vul je gegevens in en we sturen je het grondplan van <span data-plan-lot>deze woning</span> meteen per e-mail.</p>
+        <h2 id="pdv4PlanTitle" class="pdv4-modal__title">Ontvang het volledige grondplan als pdf</h2>
+        <div class="pdv4-planget">
+            <div class="pdv4-planget__thumb" data-plan-thumb hidden><img src="" alt="" loading="lazy" /><span class="pdv4-planget__tag">PDF</span></div>
+            <ul class="pdv4-planget__list">
+                <li>Het grondplan van <strong data-plan-lot>deze woning</strong> met indeling en afmetingen</li>
+                <li>Meteen in je mailbox, binnen enkele minuten</li>
+                <li>Een projectadviseur die je vragen beantwoordt</li>
+            </ul>
+        </div>
         <form id="pdv4PlanForm" class="pdv4-modal__form" novalidate>
             <input type="hidden" name="UnitId" value="" />
             <input type="hidden" name="g-recaptcha-response" id="pdv4PlanToken" />
@@ -927,7 +945,7 @@
                 <label><span class="pdv4-lbl">E-mail <span class="pdv4-req" aria-hidden="true">*</span></span><input name="Email" type="email" inputmode="email" autocomplete="email" placeholder="naam@voorbeeld.be" required aria-required="true" /><em class="pdv4-field-error" hidden></em></label>
                 <label><span class="pdv4-lbl">Telefoon <span class="pdv4-req" aria-hidden="true">*</span></span><input name="Phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+32 4…" required aria-required="true" /><em class="pdv4-field-error" hidden></em></label>
             </div>
-            <p class="pdv4-modal__note"><span class="pdv4-req" aria-hidden="true">*</span> Verplichte velden</p>
+            <p class="pdv4-modal__note"><span class="pdv4-req" aria-hidden="true">*</span> Verplichte velden. Je telefoonnummer gebruiken we enkel zodat je projectadviseur je vragen over dit project kan beantwoorden.</p>
             <p class="pdv4-modal__privacy">Group LN gebruikt je gegevens enkel om je het grondplan te bezorgen en je over dit project te informeren. Lees meer in ons <a href="/privacybeleid" target="_blank" rel="noopener">privacybeleid</a>.</p>
             <p class="pdv4-form-error" role="alert" id="pdv4PlanError" hidden></p>
             <button type="submit" class="pdv4-btn pdv4-btn--primary pdv4-btn--xl pdv4-modal__submit" id="pdv4PlanSubmit">Stuur mij het grondplan</button>

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Collections.Generic;
@@ -852,6 +852,32 @@ namespace CPMCore.Services.Octopus
 
         [JsonPropertyName("defaultSellBookingAccountNr")]
         public int? DefaultSellBookingAccountNr { get; set; }
+
+        /// <summary>Alle andere velden die Octopus meegeeft (bv. credit- en debetpercentage, btw-vakken), zodat we ze kunnen gebruiken zonder te gokken.</summary>
+        [JsonExtensionData]
+        public Dictionary<string, System.Text.Json.JsonElement>? Extra { get; set; }
+
+        /// <summary>
+        /// Het echte btw-percentage van de code. Bij medecontractantcodes is het basispercentage 0 en staat het percentage in het credit- en debetpercentage
+        /// (zoals in het Octopus-scherm "Btw-codes"). Geeft null als Octopus zo'n veld niet meegeeft.
+        /// </summary>
+        public decimal? AfgeleidPercentage()
+        {
+            if (BasePercentage > 0m) return BasePercentage;
+            if (Extra == null) return null;
+            decimal? Zoek(params string[] woorden)
+            {
+                foreach (var kv in Extra)
+                {
+                    var naam = kv.Key.ToLowerInvariant();
+                    if (!(naam.Contains("percent") || naam.Contains("pct"))) continue;
+                    if (!woorden.Any(w => naam.Contains(w))) continue;
+                    if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.Number && kv.Value.TryGetDecimal(out var d) && d > 0m) return d;
+                }
+                return null;
+            }
+            return Zoek("credit") ?? Zoek("debit", "debet");
+        }
     }
 
     public class OctopusCustomFieldItem
@@ -943,6 +969,10 @@ namespace CPMCore.Services.Octopus
         public int? VatType { get; set; }
         [JsonPropertyName("currencyCode")]
         public string? CurrencyCode { get; set; }
+
+        /// <summary>Octopus-vennootschapsvorm: 0 NP, 1 NV, 2 BVBA, 3 CVBA, 4 CVOA, 7 VOF, 8 VZW, 9 BV, 11 GmbH, 15 Plc, 16 Ltd, 21 SRL, ...</summary>
+        [JsonPropertyName("corporationType")]
+        public int? CorporationType { get; set; }
 
         [JsonPropertyName("contactPerson")]
         public string? Contactperson { get; set; }

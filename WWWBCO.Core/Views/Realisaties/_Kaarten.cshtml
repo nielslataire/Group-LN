@@ -1,0 +1,18 @@
+@model List<BcoProject>
+@inject BcoProjectProvider Projecten
+@if (Model.Count == 0)
+{
+  <p class="leeg">Binnenkort vindt u hier onze realisaties.</p>
+}
+else
+{
+  <div class="wand" data-verband>
+    @for (var i = 0; i < Model.Count; i++)
+    {
+      var p = Model[i];
+      <a class="steen @Bco.WandKlasse(i, Model.Count)" href="/realisaties/@p.Slug">
+        @Bco.Foto(p.Hoofdfoto, Projecten.ImageBase, "foto-vul", 800, 800, p.Hoofdfoto.Alt, lazy: i > 1, prioriteit: i == 0, sizes: "(min-width: 1024px) 40vw, (min-width: 768px) 50vw, 100vw")<span class="plaat"><strong>@p.Naam</strong><span>@string.Join(", ", new[] { p.Gemeente, p.Jaar?.ToString() }.Where(x => !string.IsNullOrWhiteSpace(x)))</span></span>
+      </a>
+    }
+  </div>
+}

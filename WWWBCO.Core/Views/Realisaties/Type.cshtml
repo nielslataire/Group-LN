@@ -1,0 +1,28 @@
+@{
+    ViewData["Menu"] = "realisaties";
+    var type = (BcoType)ViewData["Type"];
+    var lijst = (List<BcoProject>)ViewData["Lijst"];
+    var naam = BcoTypes.Naam(type);
+    var kruimels = new List<Crumb> { new() { Naam = "Realisaties", Pad = "/realisaties" }, new() { Naam = naam, Pad = "/realisaties/" + BcoTypes.Slug(type) } };
+    var gemeenten = lijst.Select(p => p.Gemeente).Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().OrderBy(g => g).ToList();
+    var intro = lijst.Count == 0 ? "Binnenkort vindt u hier onze " + naam.ToLowerInvariant() + "." :
+        lijst.Count + (lijst.Count == 1 ? " project" : " projecten") + (gemeenten.Count > 0 ? " in " + (gemeenten.Count == 1 ? gemeenten[0] : string.Join(", ", gemeenten.Take(gemeenten.Count - 1)) + " en " + gemeenten.Last()) : "") + ".";
+    ViewData["Meta"] = new PageMeta
+    {
+        Title = naam + " | BCO Bouw en Constructie",
+        Description = BcoTypes.Zin(type) + " Bekijk de " + naam.ToLowerInvariant() + " die BCO bouwde.",
+        Pad = "/realisaties/" + BcoTypes.Slug(type), Kruimels = kruimels,
+        Robots = lijst.Count < 3 ? "noindex, follow" : null
+    };
+}
+<div class="green-plane on-dark titelvlak">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">@naam</h1>
+    <div class="toelichting"><p>@intro</p></div>
+  </div>
+</div>
+<section aria-label="@naam" class="container-site lijst-sectie">
+  <partial name="_Filter" model="(BcoType?)type" />
+  <partial name="_Kaarten" model="lijst" />
+</section>

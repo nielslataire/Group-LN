@@ -1,0 +1,76 @@
+@model BcoProject
+@inject BcoProjectProvider Projecten
+@{
+    ViewData["Menu"] = "realisaties";
+    var p = Model;
+    var basis = Projecten.ImageBase;
+    var kruimels = new List<Crumb> { new() { Naam = "Realisaties", Pad = "/realisaties" }, new() { Naam = p.Naam, Pad = "/realisaties/" + p.Slug } };
+    var typeNaam = p.Type.HasValue ? BcoTypes.Naam(p.Type.Value) : null;
+    var intro = !string.IsNullOrWhiteSpace(p.KorteZin) ? p.KorteZin
+        : string.Join(" ", new[] { typeNaam == null ? null : (p.Omvang != null ? char.ToUpper(p.Omvang[0]) + p.Omvang.Substring(1) : typeNaam) + (string.IsNullOrWhiteSpace(p.Gemeente) ? "" : " in " + p.Gemeente) + "." }.Where(s => s != null));
+    var fotos = p.Fotos.Count > 0 ? p.Fotos : new List<BcoFoto> { p.Hoofdfoto };
+    var hero = fotos.Take(2).ToList();
+    var rest = fotos.Skip(2).Take(6).ToList();
+    var titel = !string.IsNullOrWhiteSpace(p.SeoTitle) ? p.SeoTitle : p.Naam + (string.IsNullOrWhiteSpace(p.Gemeente) ? "" : ", " + p.Gemeente) + " | BCO";
+    var beschr = !string.IsNullOrWhiteSpace(p.SeoDescription) ? p.SeoDescription : (intro.Length > 155 ? intro.Substring(0, 152) + "..." : intro);
+    var ogUrl = new V4Pic { Base = basis, Name = p.Hoofdfoto.Naam, Width = p.Hoofdfoto.Breedte, Height = p.Hoofdfoto.Hoogte, HasVariants = p.Hoofdfoto.HeeftVarianten }.BestUrl(1280);
+    ViewData["Meta"] = new PageMeta { Title = titel, Description = beschr, Pad = "/realisaties/" + p.Slug, OgImage = ogUrl, Kruimels = kruimels };
+    var meer = Projecten.Realisaties().Where(x => x.HeeftPagina && x.Id != p.Id).OrderByDescending(x => x.Type == p.Type).ThenByDescending(x => x.Jaar).Take(2).ToList();
+    string Alt(BcoFoto f, int i) => !string.IsNullOrWhiteSpace(f.Alt) ? f.Alt : p.Naam + (string.IsNullOrWhiteSpace(p.Gemeente) ? "" : " in " + p.Gemeente);
+    var verhaal = !string.IsNullOrWhiteSpace(p.VerhaalTekst) ? p.VerhaalTekst : p.BcoTekst;
+    string[] Alinea(string t) => (t ?? "").Split(new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+<div class="green-plane on-dark titelvlak detail overlap">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <a class="terug" href="/realisaties">@Bco.Icoon("pijl-links")Alle realisaties</a>
+    <div class="titelrij">
+      <h1 class="page-title">@p.Naam</h1>
+      <p class="plaats">@p.Ligging</p>
+    </div>
+  </div>
+</div>
+<div class="container-site overlap-in">
+  @Bco.Foto(hero[0], basis, "afbeelding verhouding-43", 1280, 853, Alt(hero[0], 0), lazy: false, prioriteit: true, sizes: "100vw")
+</div>
+<section class="container-site projectinfo" aria-labelledby="projectinformatie">
+  <div class="tekst">
+    <h2 id="projectinformatie">@(!string.IsNullOrWhiteSpace(p.VerhaalTitel) ? p.VerhaalTitel : "Over deze realisatie")</h2>
+    @if (!string.IsNullOrWhiteSpace(intro)) { <p class="lead">@intro</p> }
+    @if (!string.IsNullOrWhiteSpace(verhaal)) { foreach (var a in Alinea(verhaal)) { <p>@a</p> } }
+  </div>
+  <dl class="joint feiten">
+    @if (p.Type.HasValue) { <div><dt class="eyebrow">Type</dt><dd>@BcoTypes.Enkelvoud(p.Type.Value)</dd></div> }
+    @if (!string.IsNullOrWhiteSpace(p.Omvang)) { <div><dt class="eyebrow">Omvang</dt><dd>@p.Omvang</dd></div> }
+    @if (!string.IsNullOrWhiteSpace(p.Ligging)) { <div><dt class="eyebrow">Ligging</dt><dd>@p.Ligging</dd></div> }
+    @if (p.Jaar.HasValue) { <div><dt class="eyebrow">Opgeleverd</dt><dd>@p.Jaar</dd></div> }
+    <div><dt class="eyebrow">Ontwikkelaar</dt><dd>Group LN</dd></div>
+    @if (!string.IsNullOrWhiteSpace(p.Architect)) { <div><dt class="eyebrow">Architect</dt><dd>@p.Architect</dd></div> }
+  </dl>
+</section>
+@{ var galerij = fotos.Skip(1).Take(6).ToList(); }
+@if (galerij.Count > 0)
+{
+  <section class="container-site galerij" aria-label="Foto's van @p.Naam">
+    @for (var i = 0; i < galerij.Count; i++)
+    {
+      <div class="@(i == 0 && galerij.Count % 2 == 1 ? "eerste" : null)">@Bco.Foto(galerij[i], basis, "afbeelding", 800, 600, Alt(galerij[i], i + 1), sizes: "(min-width: 768px) 50vw, 100vw")</div>
+    }
+  </section>
+}
+@if (meer.Count > 0)
+{
+  <section class="container-site meer-realisaties" aria-labelledby="meer-titel">
+    <div class="verloop-kop"><h2 id="meer-titel" class="titel-sectie">Meer realisaties</h2><a class="tekstlink" href="/realisaties">Alle realisaties @Bco.Icoon("pijl-rechtsboven")</a></div>
+    <partial name="_Kaarten" model="meer" />
+  </section>
+}
+<section class="projectcontact" aria-labelledby="project-contact-titel">
+  <div class="container-site">
+    <div class="joint">
+      <h2 id="project-contact-titel">Een vraag over dit project?</h2>
+      <p>Neem contact op met Bco. Wij helpen u graag verder.</p>
+    </div>
+    <a class="action-link" href="/contact">Contact opnemen @Bco.Icoon("pijl-rechtsboven")</a>
+  </div>
+</section>

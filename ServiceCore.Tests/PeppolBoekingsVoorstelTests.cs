@@ -11,6 +11,8 @@ public class PeppolBoekingsVoorstelTests
         new("A06", "Aankoop 6%", 6m, 3),
         new("A00", "Aankoop vrijgesteld 0%", 0m, 3),
         new("MC", "Aankoop medecontractant", 0m, 3),
+        new("DMC06", "Aankoop Diensten Medecontractant 6%", 6m, 3),
+        new("DMC21", "Aankoop Diensten Medecontractant 21%", 21m, 3),
     };
 
     private static UblFactuur Factuur(params UblRegel[] regels)
@@ -26,7 +28,7 @@ public class PeppolBoekingsVoorstelTests
     {
         var f = Factuur(new UblRegel("Dakwerk", 1, 100m, 0m, "AE"));
         var v = Assert.Single(PeppolBoekingsVoorstel.Maak(f, Codes, null));
-        Assert.Equal("MC", v.BtwCode);
+        Assert.Equal("DMC21", v.BtwCode);
         Assert.Equal(0m, v.Btw);
     }
 
@@ -92,5 +94,26 @@ public class PeppolBoekingsVoorstelTests
         var terug = LeverancierBoekingsGeheugen.FromJson(g.ToJson());
         Assert.Equal("A21", terug!.Btw["S21"]);
         Assert.Null(LeverancierBoekingsGeheugen.FromJson("kapot{"));
+    }
+}
+
+public class EffectiefPercentageTests
+{
+    [Theory]
+    [InlineData("DMC21", "Aankoop Diensten Medecontractant", 0, 21)]
+    [InlineData("DMC06", "Aankoop Diensten Medecontractant", 0, 6)]
+    [InlineData("X", "Medecontractant 21%", 0, 21)]
+    [InlineData("A21", "Aankoop", 21, 21)]
+    [InlineData("MC", "Medecontractant", 0, 0)]
+    public void LeestPercentageUitCodeOfOmschrijving(string code, string omschrijving, int basis, int verwacht)
+        => Assert.Equal((decimal)verwacht, PeppolBoekingsVoorstel.EffectiefPercentage(new BtwCodeOptie(code, omschrijving, basis, 3)));
+
+    [Fact]
+    public void Verlegging_KiestCodeVan21_AlsBasispercentageOveralNulIs()
+    {
+        var codes = new BtwCodeOptie[] { new("DMC06", "Aankoop Diensten Medecontractant", 0m, 3), new("DMC21", "Aankoop Diensten Medecontractant", 0m, 3) };
+        var f = new UblFactuur { Nummer = "F1", LeverancierNaam = "X" };
+        f.Regels.Add(new UblRegel("Dakwerk", 1, 100m, 0m, "AE")); f.Netto = 100m;
+        Assert.Equal("DMC21", Assert.Single(PeppolBoekingsVoorstel.Maak(f, codes, null)).BtwCode);
     }
 }

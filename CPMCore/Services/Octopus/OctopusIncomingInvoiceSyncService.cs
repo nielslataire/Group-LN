@@ -172,9 +172,12 @@ namespace CPMCore.Services.Octopus
                         bookings.Count, filtered.Count, prefix);
 
                     // ── 5. Upsert per boeking ───────────────────────────────────────────────
+                    var relatieCache = new Dictionary<int, int?>();
                     foreach (var booking in filtered)
                     {
                         ct.ThrowIfCancellationRequested();
+                        // Rekening en btw-code per boekingsregel onthouden (per dossier), zodat CPM kan leren wat een leverancier gewoonlijk krijgt.
+                        await BewaarBoekingsRegelsAsync(issuerCompanyId, booking, relatieCache, ct);
                         try
                         {
                             var (outcome, newInvoiceId) = await UpsertAsync(issuerCompanyId, dossierNumber, booking, ct);
@@ -250,6 +253,133 @@ namespace CPMCore.Services.Octopus
             }
 
             return result;
+        }
+
+        public async Task<BoekingsGeschiedenisSyncResult> SyncBoekingsGeschiedenisAsync(int issuerCompanyId, DateOnly vanaf, CancellationToken ct = default)
+        {
+            var result = new BoekingsGeschiedenisSyncResult();
+            var company = await _issuerCompanyService.GetAsync(issuerCompanyId);
+            if (company == null) { result.ErrorMessage = $"Facturatiebedrijf {issuerCompanyId} niet gevonden."; return result; }
+            var dossierNumber = company.OctopusDossierNumber;
+            if (string.IsNullOrWhiteSpace(dossierNumber))
+            { result.ErrorMessage = $"Facturatiebedrijf '{company.Name}' heeft geen Octopus dossiernummer geconfigureerd."; return result; }
+
+            try
+            {
+                var modifiedSince = new DateTime(vanaf.Year, vanaf.Month, vanaf.Day, 0, 0, 0, DateTimeKind.Utc);
+                var bookings = await _tokenManager.ExecuteWithDossierTokensAsync(
+                    issuerCompanyId, dossierNumber,
+                    (authToken, dossierToken) => _octopus.GetPurchaseInvoicesAsync(dossierToken, dossierNumber, bookyearId: -1, journalKey: null, modifiedSince: modifiedSince, ct: ct),
+                    ct);
+
+                var prefix = !string.IsNullOrWhiteSpace(company.OctopusPurchaseJournalKeyPrefix)
+                    ? company.OctopusPurchaseJournalKeyPrefix
+                    : _options.PurchaseJournalKeyPrefix;
+                var filtered = (bookings ?? Array.Empty<OctopusBuySellBookingItem>())
+                    .Where(b => string.IsNullOrWhiteSpace(prefix) || b.JournalKey?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) == true)
+                    .Where(b => b.DocumentDate >= vanaf)
+                    .ToList();
+
+                var relatieCache = new Dictionary<int, int?>();
+
+                // Relaties die nog niet aan een leverancier in CPM gekoppeld zijn, herkennen we op btw-nummer (één extra oproep).
+                var sleutels = filtered.Where(b => b.SupplierRelationKey.HasValue).Select(b => b.SupplierRelationKey!.Value).Distinct().ToList();
+                foreach (var key in sleutels)
+                {
+                    relatieCache[key] = await _db.CompanyInfo
+                        .Where(c => c.IsActive && c.CompanyIssuerCompany.Any(l => l.IssuerCompanyId == issuerCompanyId && l.OctopusRelationId == key))
+                        .Select(c => (int?)c.CompanyId).FirstOrDefaultAsync(ct);
+                }
+                var onbekend = sleutels.Where(k => relatieCache[k] == null).ToList();
+                if (onbekend.Count > 0)
+                {
+                    try
+                    {
+                        var relaties = await _tokenManager.ExecuteWithDossierTokensAsync(
+                            issuerCompanyId, dossierNumber,
+                            (authToken, dossierToken) => _octopus.GetRelationsAsync(dossierToken, dossierNumber, ct), ct);
+                        var perBtw = (await _db.CompanyInfo.AsNoTracking().Where(c => c.IsActive && c.VatNumber != null && c.VatNumber != "")
+                                .Select(c => new { c.CompanyId, c.VatNumber }).ToListAsync(ct))
+                            .GroupBy(c => SupplierCompanyLookup.Cijfers(c.VatNumber))
+                            .Where(g => g.Key != null && g.Count() == 1)
+                            .ToDictionary(g => g.Key!, g => g.First().CompanyId);
+                        foreach (var rel in relaties ?? Array.Empty<OctopusRelation>())
+                        {
+                            var rk = rel.RelationIdentificationServiceData?.RelationKey?.Id;
+                            if (rk is int k && onbekend.Contains(k) && SupplierCompanyLookup.Cijfers(rel.VatNr) is { } cijfers && perBtw.TryGetValue(cijfers, out var cid))
+                                relatieCache[k] = cid;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Relaties van dossier {Dossier} konden niet opgehaald worden; niet-gekoppelde leveranciers blijven zonder geschiedenis.", dossierNumber);
+                    }
+                }
+
+                foreach (var booking in filtered)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    await BewaarBoekingsRegelsAsync(issuerCompanyId, booking, relatieCache, ct);
+                    result.Boekingen++;
+                    result.Regels += booking.BookingLines?.Count ?? 0;
+                }
+                result.Leveranciers = relatieCache.Values.Where(v => v.HasValue).Distinct().Count();
+                result.Success = true;
+            }
+            catch (Exception ex)
+            {
+                result.ErrorMessage = ex.Message;
+                _logger.LogError(ex, "Boekingsgeschiedenis ophalen mislukt voor IssuerCompany {Id}.", issuerCompanyId);
+            }
+            return result;
+        }
+
+        /// <summary>Bewaart de boekingsregels (rekening, btw-code) van een boeking; mislukt dit, dan loopt de synchronisatie gewoon verder.</summary>
+        private async Task BewaarBoekingsRegelsAsync(int issuerCompanyId, OctopusBuySellBookingItem booking, Dictionary<int, int?> relatieCache, CancellationToken ct)
+        {
+            try
+            {
+                if (booking.BookingLines == null || booking.BookingLines.Count == 0) return;
+                var extId = booking.ExternalId;
+
+                int? companyId = null;
+                if (booking.SupplierRelationKey is int key)
+                {
+                    if (!relatieCache.TryGetValue(key, out companyId))
+                    {
+                        companyId = await _db.CompanyInfo
+                            .Where(c => c.IsActive && c.CompanyIssuerCompany.Any(l => l.IssuerCompanyId == issuerCompanyId && l.OctopusRelationId == key))
+                            .Select(c => (int?)c.CompanyId)
+                            .FirstOrDefaultAsync(ct);
+                        relatieCache[key] = companyId;
+                    }
+                }
+
+                var oud = await _db.Set<OctopusBoekingsRegel>()
+                    .Where(r => r.IssuerCompanyId == issuerCompanyId && r.OctopusExternalId == extId).ToListAsync(ct);
+                if (oud.Count > 0) { _db.RemoveRange(oud); await _db.SaveChangesAsync(ct); }
+
+                var nu = DateTime.UtcNow;
+                var nr = 0;
+                foreach (var l in booking.BookingLines)
+                {
+                    _db.Add(new OctopusBoekingsRegel
+                    {
+                        IssuerCompanyId = issuerCompanyId, OctopusExternalId = extId, LineNr = ++nr,
+                        SupplierRelationKey = booking.SupplierRelationKey, CompanyId = companyId,
+                        DocumentDate = booking.DocumentDate, AccountKey = l.AccountKey, VatCodeKey = l.VatCodeKey,
+                        BaseAmount = (decimal)l.BaseAmount, VatAmount = (decimal)l.VatAmount,
+                        Comment = l.Comment is { Length: > 300 } c ? c[..300] : l.Comment, UpdatedAt = nu
+                    });
+                }
+                await _db.SaveChangesAsync(ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Boekingsregels van {ExternalId} konden niet bewaard worden.", booking.ExternalId);
+                foreach (var e in _db.ChangeTracker.Entries<OctopusBoekingsRegel>().ToList())
+                    e.State = EntityState.Detached;
+            }
         }
 
         private async Task<(UpsertOutcome Outcome, int? LocalId)> UpsertAsync(

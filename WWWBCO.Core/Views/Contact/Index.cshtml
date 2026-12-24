@@ -1,0 +1,63 @@
+@inject BcoProjectProvider Projecten
+@{
+    ViewData["Menu"] = "contact";
+    var kruimels = new List<Crumb> { new() { Naam = "Contact", Pad = "/contact" } };
+    ViewData["Meta"] = new PageMeta
+    {
+        Title = "Contact | BCO Bouw en Constructie",
+        Description = "Contact met BCO Bouw en Constructie in Drongen: Klaverdries 53, 09 216 49 50, info@bouwenconstructie.be.",
+        Pad = "/contact", Kruimels = kruimels
+    };
+    var basis = Projecten.ImageBase;
+    var pf = Projecten.Realisaties().FirstOrDefault(x => x.HeeftPagina);
+    var foto = Bco.Tweede(pf);
+}
+
+      <div class="green-plane on-dark titelvlak">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">Contact</h1>
+    <div class="toelichting"><p>Heeft u een vraag over een werf of over Bco? Bel ons of stuur een e-mail.</p></div>
+  </div>
+</div>
+<section aria-label="Contactgegevens en bericht" class="container-site contactpagina">
+  <div class="links">
+    <address>
+      <ul class="gegevens">
+        <li><h2 class="eyebrow">Telefoon</h2><a class="telefoon" href="tel:+3292164950">+32 (0)9 216 49 50</a></li>
+        <li><h2 class="eyebrow">E-mail</h2><a class="mail" href="mailto:info@bouwenconstructie.be">info@bouwenconstructie.be</a></li>
+        <li><h2 class="eyebrow">Ons kantoor</h2><p style="margin-top:.75rem;font-size:1.125rem;line-height:1.625">Klaverdries 53<br>9031 Drongen</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Klaverdries+53+9031+Drongen" target="_blank" rel="noopener" style="font-size:.875rem;text-decoration:underline;color:var(--primary)">Routebeschrijving @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a></li>
+      </ul>
+    </address>
+    <div class="kopen">
+      <div class="joint">
+        <h2>Een woning kopen?</h2>
+        <p>Voor bezoeken, prijzen en plannen helpt het verkoopteam van Group LN u verder.</p>
+        <a href="https://www.groupln.be/woonprojecten" target="_blank" rel="noopener">Aanbod op groupln.be @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a>
+      </div>
+    </div>
+  </div>
+  <div class="formulier">
+    <h2>Stuur ons een bericht</h2>
+    <form action="/contact/verzenden" data-formulier method="post" novalidate aria-label="Contactformulier">
+      <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="website">Website</label><input autocomplete="off" id="website" name="website" tabindex="-1" type="text"/></div>
+      <input id="captcha" name="captcha" type="hidden"/>
+      <div class="velden">
+        <div class="tweekolom">
+          <label for="naam">Uw naam<input autocomplete="name" class="veld" data-fout="Vul uw naam in." id="naam" name="naam" required type="text"/></label>
+          <label for="mail">E-mailadres<input autocomplete="email" class="veld" data-fout="Vul een volledig e-mailadres in, zoals naam@voorbeeld.be." id="mail" name="mail" required type="email"/></label>
+        </div>
+        <label for="tel">Telefoonnummer <span class="optie">(niet verplicht)</span><input autocomplete="tel" class="veld" id="tel" name="tel" type="tel"/></label>
+        <label for="vraag">Uw bericht<textarea class="veld" data-fout="Schrijf hier uw vraag." id="vraag" name="vraag" required rows="6"></textarea></label>
+        <p class="privacy">Wij gebruiken uw gegevens enkel om uw vraag te beantwoorden. Lees ons <a href="/privacybeleid">privacybeleid</a>.</p>
+        <div class="verzendzone">
+          <button class="action-link" data-toestand="rust" type="submit">Bericht verzenden</button>
+          <span class="action-link" data-toestand="bezig" hidden role="status">Versturen&hellip;</span>
+          <p class="melding" data-toestand="klaar" hidden role="status"><strong>Uw vraag is verzonden.</strong>We nemen contact met u op.</p>
+          <p class="melding fout" data-toestand="fout" hidden role="alert"><strong>Versturen is niet gelukt.</strong>Uw tekst is bewaard. Probeer het opnieuw of bel <a href="tel:+3292164950">+32 (0)9 216 49 50</a>.</p>
+        </div>
+      </div>
+    </form>
+    <script src="/assets/js/contact.js" data-sitekey="@ViewData["SiteKey"]" data-actie="@ViewData["Actie"]" defer></script>
+  </div>
+</section>

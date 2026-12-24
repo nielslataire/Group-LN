@@ -1,0 +1,62 @@
+@inject BcoProjectProvider Projecten
+@{
+    ViewData["Menu"] = "werf";
+    var lijst = (List<BcoProject>)ViewData["Lijst"];
+    var kruimels = new List<Crumb> { new() { Naam = "Op de werf", Pad = "/op-de-werf" } };
+    ViewData["Meta"] = new PageMeta
+    {
+        Title = "Op de werf | BCO Bouw en Constructie",
+        Description = "Zo ver staan de werven van BCO: per project ziet u in welke bouwfase het zit, van grondwerk tot oplevering.",
+        Pad = "/op-de-werf", Kruimels = kruimels
+    };
+    var basis = Projecten.ImageBase;
+    string Omschrijving(BcoProject p) => !string.IsNullOrWhiteSpace(p.KorteZin) ? p.KorteZin
+        : string.Join(" ", new[] { p.Omvang, p.Gemeente == null ? null : "in " + p.Gemeente }.Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+<div class="green-plane on-dark titelvlak overlap">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <h1 class="page-title">Onze werven</h1>
+    <div class="toelichting">
+      <p>@(lijst.Count > 0 ? "Nieuwbouwwoningen en appartementen in uitvoering. Bekijk de projecten en volg de werken." : "Op dit moment staat er geen werf online. Bekijk intussen onze realisaties.")</p>
+      @if (lijst.Count == 0) { <p><a class="action-link" href="/realisaties">Bekijk de realisaties</a></p> }
+    </div>
+  </div>
+</div>
+@if (lijst.Count > 0)
+{
+  <section aria-label="Werven in uitvoering" class="container-site overlap-in lijst-sectie">
+    <ul class="kaarten werfkaarten">
+      @for (var i = 0; i < lijst.Count; i++)
+      {
+        var w = lijst[i];
+        var update = Bco.LaatsteUpdate(w);
+        <li class="kaart-li" id="@w.Slug">
+          <article>
+            <a class="kaart" href="@(w.HeeftPagina ? "/op-de-werf/" + w.Slug : null)" aria-label="@(w.HeeftPagina ? "Bekijk " + w.Naam : null)">
+              @if (w.Hoofdfoto != null) { @Bco.Foto(w.Hoofdfoto, basis, "afbeelding", 1280, 960, w.Hoofdfoto.Alt, lazy: i > 0, prioriteit: i == 0, sizes: i == 0 ? "100vw" : "(min-width: 768px) 50vw, 100vw") }
+              <div class="onder">
+                <div><p class="eyebrow">@w.Gemeente</p><h2>@w.Naam</h2></div>
+                @if (w.HeeftPagina) { @Bco.Icoon("pijl-rechtsboven", "icoon icoon-6 pijl") }
+              </div>
+            </a>
+            <div class="kaart"><div class="meer">
+              <p>@Omschrijving(w)</p>
+              @if (w.Fase.HasValue) { <p style="margin-top:.5rem">Bouwfase: @Bco.FaseNaam(w.Fase.Value) (fase @w.Fase van 6)</p> }
+              @if (!string.IsNullOrWhiteSpace(update)) { <p style="margin-top:.5rem">Laatste werfupdate: @update</p> }
+            </div></div>
+          </article>
+        </li>
+      }
+    </ul>
+  </section>
+}
+<section class="projectcontact" aria-labelledby="project-contact-titel">
+  <div class="container-site">
+    <div class="joint">
+      <h2 id="project-contact-titel">Interesse in een nieuwbouwwoning?</h2>
+      <p>Plannen, prijzen en beschikbaarheid vindt u bij Group LN.</p>
+    </div>
+    <a class="action-link" href="https://www.groupln.be/woonprojecten" target="_blank" rel="noopener">Naar Group LN @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a>
+  </div>
+</section>

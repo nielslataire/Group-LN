@@ -188,7 +188,8 @@
     // van beide open staat, blijft de rest van de pagina afgeschermd. De banner sluit
     // niet bij een klik op de overlay — dat zou de verplichte keuze omzeilen.
     function updateOverlay() {
-        var open = banner.classList.contains('is-open') || dialog.classList.contains('is-open');
+        // Enkel het voorkeurenpaneel schermt de pagina af; de banner is een balk onderaan die niets blokkeert.
+        var open = dialog.classList.contains('is-open');
         overlay.classList.toggle('is-open', open);
         document.body.classList.toggle('cc-lock', open);
         // Het voorkeurenpaneel komt voor de banner: die verdwijnt zolang het paneel open staat

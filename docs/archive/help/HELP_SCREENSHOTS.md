@@ -319,3 +319,6 @@ Gemaakt met Playwright op een eigen instantie (poort 7047), project 81 (testproj
 | documenten-beheren | De plannen van het project en de eenheden | `CPMCore/wwwroot/img/help/projecten/documenten-beheren/4-plannen.png` | /Projecten/DetailDocs?projectid=…&folder=plannen | mappenpaneel + tabel van de map Plannen | eenheids- en projectnamen |
 | punten-lijst-overzicht | De lijst op een tablet | .../punten-lijst-overzicht/2-tablet.png | ProjectsIssues/Index (tabletbreedte 1100) | kop, statusknoppen, groene regel en enkele rijen | namen van aannemers |
 | punten-lijst-overzicht | De lijst op een gsm | .../punten-lijst-overzicht/3-gsm.png | ProjectsIssues/Index (gsmbreedte 390) | opnieuw nemen: topbar, secties, zoekregel, statusknoppen en enkele rijen; daarnaast de zoekmodus en het filterblad (hoofdniveau en tweede niveau) | namen van aannemers |
+
+### F. BCO-website per project (22/12/2026, nog niet in de browser getest)
+- `projecten/project-bco-website` stap 1: `/img/help/projecten/project-bco-website/1-scherm.png`: scherm Projecten › Bewerken › SEO & website › BCO-website (Projecten/BcoWebsite?projectid=...) met een BCO-project. Uitsnede: de eerste kaarten. Anonimiseren: nee.

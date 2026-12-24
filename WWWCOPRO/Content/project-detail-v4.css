@@ -713,10 +713,8 @@ html { scroll-padding-top: var(--pdv4-anchor-offset); }
     .pdv4-leaflet .pdv4-pop__meta { font-size: 16px; }
 }
 
-/* Foto schermvullend (mobiel/tablet) */
-@media (max-width: 999px) {
-    .pdv4-figure__img:has(img) { cursor: zoom-in; }
-}
+/* Foto schermvullend */
+.pdv4-figure__img:has(img) { cursor: zoom-in; }
 .pdv4-lightbox { position: fixed; inset: 0; z-index: 3500; background: rgba(0, 0, 0, .94); display: flex; align-items: center; justify-content: center; touch-action: pinch-zoom; }
 .pdv4-lightbox[hidden] { display: none; }
 .pdv4-lightbox img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
@@ -765,3 +763,24 @@ html.pdv4-lightbox-open, html.pdv4-lightbox-open body { overflow: hidden; }
 .pdv4-promo-cond span { display: block; font-size: 14px; line-height: 1.6; color: var(--pdv4-muted); }
 .pdv4-promo-cond span:empty { display: none; }
 .pdv4-promo-explain__note { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--pdv4-muted); }
+
+/* Niet-blokkerende suggestie onder een e-mailveld (typfout-hint) */
+.pdv4-field-error.is-hint { color: var(--pdv4-muted, #5a6b58); }
+
+/* Grondplan-modal: wat je ontvangt (voorproefje + korte lijst) */
+.pdv4-planget { display: flex; align-items: center; gap: 16px; margin: 0 0 20px; padding: 14px; background: var(--pdv4-bg, #F2F4EE); border-radius: 6px; }
+.pdv4-planget__thumb { position: relative; flex: 0 0 112px; height: 84px; border-radius: 4px; overflow: hidden; background: #dfe4dc; }
+.pdv4-planget__thumb[hidden] { display: none; }
+.pdv4-planget__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.85); }
+.pdv4-planget__tag { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 3px; background: var(--pdv4-green, #00532D); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.pdv4-planget__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.45; color: var(--pdv4-ink); }
+.pdv4-planget__list li { position: relative; padding-left: 20px; }
+.pdv4-planget__list li::before { content: ""; position: absolute; left: 0; top: .45em; width: 10px; height: 6px; border-left: 2px solid var(--pdv4-green, #00532D); border-bottom: 2px solid var(--pdv4-green, #00532D); transform: rotate(-45deg); }
+@media (max-width: 479px) { .pdv4-planget { flex-direction: column; align-items: stretch; } .pdv4-planget__thumb { flex-basis: auto; height: 120px; } }
+.pdv4-modal__dialog.is-done .pdv4-planget { display: none; }
+
+/* Eindkaart in de linkse galerij ("Bekijk de plannen en prijzen") */
+.pdv4-layer--end { pointer-events: none; display: flex; align-items: center; justify-content: center; text-align: center; background: var(--pdv4-green-dark); color: #fff; padding: 24px; }
+.pdv4-layer--end.is-active { pointer-events: auto; }
+.pdv4-endcard { display: grid; justify-items: center; gap: 18px; max-width: 420px; }
+.pdv4-endcard__title { margin: 0; font-family: var(--pdv4-serif); font-weight: 500; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.12; color: #fff; }

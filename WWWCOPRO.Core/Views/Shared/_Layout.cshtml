@@ -404,7 +404,7 @@
         End Section*@
 
     @* ── Cookietoestemming ── *@
-    @* Banner staat gecentreerd op het scherm met een blokkerende overlay; op gsm (≤767px) als bottom sheet onderaan (zie cookie-consent.css/.js). *@
+    @* Banner is een smalle balk onderaan, zonder overlay of scroll-lock; enkel het voorkeurenpaneel is een modal (zie cookie-consent.css/.js). *@
     <div id="ccConsent" class="cc">
         <div class="cc-overlay" data-cc-close-prefs></div>
 
@@ -412,15 +412,14 @@
             <div class="cc-banner-inner">
                 <p id="ccBannerTitle" class="cc-banner-title">Cookies op deze website</p>
                 <p id="ccBannerText" class="cc-banner-text">
-                    We gebruiken noodzakelijke cookies om de site te laten werken. Met jouw toestemming
-                    plaatsen we ook cookies voor statistiek en marketing. Meer info in ons
+                    We gebruiken cookies om de site voor je te optimaliseren. Meer info in ons
                     <a href="/cookiebeleid">cookiebeleid</a>.
                 </p>
                 <div class="cc-banner-acties">
                     <button type="button" class="cc-btn cc-btn-ghost" data-cc-action="reject">Alles weigeren</button>
                     <button type="button" class="cc-btn cc-btn-primary" data-cc-action="accept">Alles aanvaarden</button>
                 </div>
-                <button type="button" class="cc-prefs-link" data-cc-action="prefs">Voorkeuren aanpassen</button>
+                <button type="button" class="cc-prefs-link" data-cc-action="prefs">Voorkeuren</button>
             </div>
         </div>
 

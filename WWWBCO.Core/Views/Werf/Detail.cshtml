@@ -1,0 +1,111 @@
+@model BcoProject
+@inject BcoProjectProvider Projecten
+@{
+    ViewData["Menu"] = "werf";
+    var p = Model;
+    var basis = Projecten.ImageBase;
+    var titel = !string.IsNullOrWhiteSpace(p.Gemeente) ? p.Gemeente : p.Naam;
+    var kruimels = new List<Crumb> { new() { Naam = "Op de werf", Pad = "/op-de-werf" }, new() { Naam = titel, Pad = "/op-de-werf/" + p.Slug } };
+    var typeNaam = p.Type.HasValue ? BcoTypes.Naam(p.Type.Value) : null;
+    var intro = !string.IsNullOrWhiteSpace(p.KorteZin) ? p.KorteZin.TrimEnd('.') + ", in opbouw."
+        : string.Join(" ", new[] { p.Omvang, p.Gemeente == null ? null : "in " + p.Gemeente }.Where(s => !string.IsNullOrWhiteSpace(s))) + ", in opbouw.";
+    var beschr = !string.IsNullOrWhiteSpace(p.SeoDescription) ? p.SeoDescription : "Volg de werf van " + p.Naam + (p.Gemeente == null ? "" : " in " + p.Gemeente) + ": fase, verloop en foto's.";
+    var ogUrl = new V4Pic { Base = basis, Name = p.Hoofdfoto.Naam, Width = p.Hoofdfoto.Breedte, Height = p.Hoofdfoto.Hoogte, HasVariants = p.Hoofdfoto.HeeftVarianten }.BestUrl(1280);
+    ViewData["Meta"] = new PageMeta
+    {
+        Title = !string.IsNullOrWhiteSpace(p.SeoTitle) ? p.SeoTitle : "Werf " + titel + " | BCO",
+        Description = beschr.Length > 155 ? beschr.Substring(0, 152) + "..." : beschr,
+        Pad = "/op-de-werf/" + p.Slug, OgImage = ogUrl, Kruimels = kruimels
+    };
+    var fasenamen = new Dictionary<int, string> { [1] = "Grondwerk en fundering", [2] = "Ruwbouw", [3] = "Dak en gevel", [4] = "Technieken", [5] = "Afwerking", [6] = "Oplevering" };
+    string[] Alinea(string t) => (t ?? "").Split(new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    BcoFoto Zoek(string naam) => string.IsNullOrWhiteSpace(naam) ? null : p.Fotos.FirstOrDefault(f => string.Equals(f.Naam, naam, StringComparison.OrdinalIgnoreCase)) ?? new BcoFoto { Naam = naam, Alt = p.Naam };
+    var huidig = p.Fase;
+    var verloop = p.Verloop.Where(v => huidig == null || v.Fase <= huidig).OrderByDescending(v => v.Fase).ToList();
+    var huidigTekst = huidig.HasValue ? p.Verloop.FirstOrDefault(v => v.Fase == huidig)?.Tekst : null;
+    var verkoop = !string.IsNullOrWhiteSpace(p.VerkoopLink) ? p.VerkoopLink : null;
+}
+<div class="green-plane on-dark titelvlak detail overlap">
+  <partial name="_Kubus" model="@("kubus-rechts")" />
+  <div class="container-site">
+    <a class="terug" href="/op-de-werf">@Bco.Icoon("pijl-links")Alle werven</a>
+    <div class="titelrij">
+      <h1 class="page-title">@p.Naam</h1>
+      <p class="plaats">@p.Ligging</p>
+    </div>
+  </div>
+</div>
+<div class="container-site overlap-in">
+  @Bco.Foto(p.Hoofdfoto, basis, "afbeelding verhouding-43", 1280, 853, p.Hoofdfoto.Alt, lazy: false, prioriteit: true, sizes: "100vw")
+</div>
+<section class="container-site projectinfo" aria-labelledby="projectinformatie">
+  <div class="tekst">
+    <h2 id="projectinformatie">Over deze werf</h2>
+    <p class="lead">@intro</p>
+    @if (!string.IsNullOrWhiteSpace(p.Opdracht)) { foreach (var a in Alinea(p.Opdracht)) { <p>@a</p> } }
+    @if (verkoop != null) { <p><a class="action-link" href="@verkoop" target="_blank" rel="noopener">Te koop bij Group LN @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a></p> }
+  </div>
+  <dl class="joint feiten">
+    <div><dt class="eyebrow">Locatie</dt><dd>@p.Ligging</dd></div>
+    @if (typeNaam != null) { <div><dt class="eyebrow">Type</dt><dd>@typeNaam</dd></div> }
+    @if (!string.IsNullOrWhiteSpace(p.Omvang)) { <div><dt class="eyebrow">Omvang</dt><dd>@p.Omvang</dd></div> }
+    @if (huidig.HasValue) { <div><dt class="eyebrow">Bouwfase</dt><dd>@Bco.FaseNaam(huidig.Value) (fase @huidig van 6)</dd></div> }
+    @if (p.StartWerken.HasValue) { <div><dt class="eyebrow">Start werken</dt><dd>@Bco.Maand(p.StartWerken)</dd></div> }
+    <div><dt class="eyebrow">Ontwikkelaar</dt><dd>Group LN</dd></div>
+    @if (!string.IsNullOrWhiteSpace(p.Architect)) { <div><dt class="eyebrow">Architect</dt><dd>@p.Architect</dd></div> }
+  </dl>
+</section>
+@if (huidig.HasValue)
+{
+  <section class="fasewand voortgang" aria-labelledby="voortgang-titel">
+    <div class="container-site" style="display:block">
+      <h2 id="voortgang-titel" class="titel-blok">Werfvoortgang</h2>
+      <div class="huidige" style="margin-top:1.25rem">
+        <p class="fase">Fase @huidig van 6: @Bco.FaseNaam(huidig.Value)</p>
+        @if (!string.IsNullOrWhiteSpace(huidigTekst)) { <p class="tekst">@huidigTekst</p> }
+      </div>
+      <ol class="fasen" aria-label="Bouwfasen">
+        @for (var f = 1; f <= 6; f++)
+        {
+          <li class="@(f < huidig ? "klaar" : f == huidig ? "bezig" : null)" @Html.Raw(f == huidig ? "aria-current=\"step\"" : "")>@f. @Bco.FaseNaam(f)@(f == huidig ? " (bezig)" : "")</li>
+        }
+      </ol>
+    </div>
+  </section>
+}
+@if (verloop.Count > 0)
+{
+  <section class="container-site meer-realisaties" aria-labelledby="verloop-titel">
+    <h2 id="verloop-titel" class="titel-sectie">Verloop van de werf</h2>
+    <ol class="verloop" style="margin-top:2rem">
+      @foreach (var v in verloop)
+      {
+        var f1 = Zoek(v.Foto1); var f2 = Zoek(v.Foto2);
+        <li>
+          <div class="info">
+            <h3>@v.Fase. @fasenamen[v.Fase]</h3>
+            <p class="periode">@(v.Fase == huidig ? "Bezig" : v.Periode)</p>
+            @if (!string.IsNullOrWhiteSpace(v.Tekst)) { <p class="tekst">@v.Tekst</p> }
+          </div>
+          @if (f1 != null && f2 != null)
+          {
+            <div class="fotos">@Bco.Foto(f1, basis, "afbeelding", 800, 600, sizes: "(min-width: 1024px) 33vw, 100vw")@Bco.Foto(f2, basis, "afbeelding", 800, 600, sizes: "(min-width: 1024px) 33vw, 100vw")</div>
+          }
+          else if (f1 != null || f2 != null)
+          {
+            <div class="fotos een">@Bco.Foto(f1 ?? f2, basis, "afbeelding", 800, 600, sizes: "(min-width: 1024px) 66vw, 100vw")</div>
+          }
+        </li>
+      }
+    </ol>
+  </section>
+}
+<section class="projectcontact" aria-labelledby="project-contact-titel">
+  <div class="container-site">
+    <div class="joint">
+      <h2 id="project-contact-titel">Interesse in een nieuwbouwwoning?</h2>
+      <p>Plannen, prijzen en beschikbaarheid vindt u bij Group LN.</p>
+    </div>
+    <a class="action-link" href="@(verkoop ?? "https://www.groupln.be/woonprojecten")" target="_blank" rel="noopener">Naar Group LN @Bco.Icoon("pijl-rechtsboven")<span class="sr-only">(opent in een nieuw venster)</span></a>
+  </div>
+</section>

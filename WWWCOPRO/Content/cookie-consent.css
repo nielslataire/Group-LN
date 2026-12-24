@@ -54,15 +54,18 @@ body.cc-lock {
     }
 }
 
-/* ── Banner (eerste bezoek) — centraal op het scherm, boven een blokkerende overlay ── */
+/* ── Banner (eerste bezoek) — smalle balk onderaan, zonder overlay en zonder scroll-lock ──
+   De wrapper vangt geen klikken af (pointer-events: none): enkel de balk zelf is klikbaar, de pagina erachter blijft bruikbaar. */
 .cc-banner {
     position: fixed;
-    inset: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 2100;
     display: none;
-    align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 0 16px 16px;
+    pointer-events: none;
     font-family: var(--font-sans, 'Avenir', sans-serif);
 }
 .cc-banner.is-open {
@@ -72,28 +75,35 @@ body.cc-lock {
     visibility: hidden;
 }
 .cc-banner-inner {
-    width: 420px;
+    pointer-events: auto;
+    width: 960px;
     max-width: 100%;
-    max-height: calc(100vh - 40px);
-    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
     background: #fff;
     border: 1px solid var(--border, rgba(0, 83, 45, 0.14));
     border-radius: 6px;
-    box-shadow: 0 24px 60px rgba(0, 20, 10, 0.3);
-    padding: 22px 22px 18px;
+    box-shadow: 0 10px 40px rgba(0, 20, 10, 0.22);
+    padding: 14px 18px;
+    animation: cc-bar-up 0.25s ease-out;
 }
+/* Kop enkel voor schermlezers (aria-labelledby); zichtbaar is alleen de korte tekst */
 .cc-banner-title {
-    margin: 0 0 8px;
-    font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--groen-diep, #2C3B2A);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 .cc-banner-text {
+    flex: 1 1 auto;
     margin: 0;
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: var(--tekst-sub, #5a6b58);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--groen-diep, #2C3B2A);
 }
 .cc-banner-text a {
     color: var(--color-primary, #00532D);
@@ -101,24 +111,23 @@ body.cc-lock {
 }
 .cc-banner-acties {
     display: flex;
+    flex: 0 0 auto;
+    align-items: center;
     gap: 10px;
-    margin-top: 16px;
 }
-/* "Alles aanvaarden" krijgt de meeste visuele nadruk (gevuld + breder),
-   "Alles weigeren" blijft een volwaardige, even leesbare knop op dezelfde regel
-   — vereist om conform te zijn. */
-.cc-banner-acties .cc-btn {
-    flex: 1 1 0;
-}
+/* "Alles aanvaarden" krijgt de meeste visuele nadruk (gevuld), "Alles weigeren" blijft een volwaardige,
+   even leesbare knop op dezelfde regel (vereist om conform te zijn). */
 .cc-banner-acties .cc-btn-primary {
-    flex: 1.5 1 0;
+    padding: 12px 20px;
+    font-size: 13px;
+}
+.cc-banner-acties .cc-btn-ghost {
     padding: 12px 16px;
     font-size: 13px;
 }
 
 .cc-prefs-link {
-    display: inline-block;
-    margin-top: 10px;
+    flex: 0 0 auto;
     padding: 4px 0;
     border: none;
     background: none;
@@ -127,6 +136,7 @@ body.cc-lock {
     color: var(--tekst-sub, #5a6b58);
     text-decoration: underline;
     cursor: pointer;
+    white-space: nowrap;
 }
 .cc-prefs-link:hover {
     color: var(--color-primary, #00532D);
@@ -321,33 +331,52 @@ body.cc-lock {
 }
 
 @media (max-width: 575px) {
-    .cc-banner-acties {
-        flex-wrap: wrap;
-    }
-    .cc-banner-acties .cc-btn {
-        flex: 1 1 100%;
-        text-align: center;
-    }
-    .cc-banner-acties .cc-btn-primary {
-        order: -1; /* aanvaarden bovenaan wanneer de knoppen stapelen */
-    }
     .cc-dialog-acties .cc-btn {
         flex: 1 1 auto;
         text-align: center;
     }
 }
 
-/* ── Mobiel: banner en voorkeurenpaneel als "bottom sheet" ──
-   Geen gecentreerde modal meer: een blok dat onderaan het scherm hangt en ongeveer
-   de helft van de hoogte inneemt (min 50%, max 60% zodat de inhoud van het
-   voorkeurenpaneel binnen het blok kan scrollen). Bovenkant afgerond, geen zijmarge. */
+/* ── Tablet/gsm: banner als compacte balk over de volle breedte, zo laag mogelijk (enkel de tekst + knoppen);
+   het voorkeurenpaneel blijft een "bottom sheet" (max 60% van de hoogte, de categorieën scrollen erin). ── */
 @media (max-width: 767px) {
-    .cc-banner,
+    .cc-banner {
+        padding: 0;
+    }
+    .cc-banner-inner {
+        flex-wrap: wrap;
+        gap: 10px 12px;
+        padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+        border-radius: 14px 14px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        box-shadow: 0 -8px 30px rgba(0, 20, 10, 0.22);
+    }
+    .cc-banner-text {
+        flex: 1 1 100%;
+        font-size: 13.5px;
+    }
+    .cc-banner-acties {
+        flex: 1 1 100%;
+    }
+    .cc-banner-acties .cc-btn {
+        flex: 1 1 0;
+        text-align: center;
+    }
+    .cc-banner-acties .cc-btn-primary {
+        flex: 1.4 1 0;
+        order: 2;
+    }
+    .cc-prefs-link {
+        flex: 1 1 100%;
+        text-align: center;
+        font-size: 13px;
+    }
     .cc-dialog {
         align-items: flex-end;
         padding: 0;
     }
-    .cc-banner-inner,
     .cc-dialog-panel {
         width: 100%;
         max-width: none;
@@ -362,26 +391,6 @@ body.cc-lock {
         box-shadow: 0 -12px 40px rgba(0, 20, 10, 0.3);
         animation: cc-sheet-up 0.25s ease-out;
     }
-    /* Banner: tekst bovenaan, knoppen onderaan tegen de rand van het blok */
-    .cc-banner-inner {
-        display: flex;
-        flex-direction: column;
-        padding: 24px 20px calc(18px + env(safe-area-inset-bottom, 0px));
-    }
-    .cc-banner-title {
-        font-size: 20px;
-    }
-    .cc-banner-text {
-        font-size: 14px;
-    }
-    .cc-banner-acties {
-        margin-top: auto;
-        padding-top: 18px;
-    }
-    .cc-prefs-link {
-        align-self: center;
-        font-size: 13px;
-    }
     /* Voorkeurenpaneel: kop en knoppenrij blijven staan, de categorieën scrollen */
     .cc-dialog-head,
     .cc-dialog-acties {
@@ -393,6 +402,11 @@ body.cc-lock {
     .cc-dialog-acties {
         padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     }
+}
+
+@keyframes cc-bar-up {
+    from { transform: translateY(100%); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes cc-sheet-up {
